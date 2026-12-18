@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder TV launcher banner (320x180dp): Midnight background with a lowercase wordmark stand-in. Final brand assets are an open design decision. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#0B111B" android:pathData="M0,0h320v180h-320z" />
+    <!-- Dial symbol -->
+    <path android:fillColor="#F5F1E7" android:pathData="M110,90m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+    <path android:fillColor="#0B111B" android:pathData="M110,90m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <path android:fillColor="#F5F1E7" android:pathData="M150,84h60v12h-60z" />
+</vector>

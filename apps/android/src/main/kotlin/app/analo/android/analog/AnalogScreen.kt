@@ -1,0 +1,145 @@
+package app.analo.android.analog
+
+import android.view.KeyEvent as AndroidKeyEvent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.analo.android.R
+import app.analo.designsystem.AnaloTheme
+import app.analo.domain.analog.AnalogAction
+import app.analo.domain.catalog.Channel
+import kotlinx.coroutines.delay
+
+private const val OVERLAY_MILLIS = 3_000L
+
+/** Maps raw remote keys to semantic actions; the only place Android key codes are referenced. */
+internal fun keyToAction(nativeKeyCode: Int): AnalogAction? = when (nativeKeyCode) {
+    AndroidKeyEvent.KEYCODE_DPAD_UP -> AnalogAction.PreviousChannel
+    AndroidKeyEvent.KEYCODE_DPAD_DOWN -> AnalogAction.NextChannel
+    AndroidKeyEvent.KEYCODE_DPAD_LEFT -> AnalogAction.PreviousCategory
+    AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> AnalogAction.NextCategory
+    else -> null
+}
+
+private fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER ||
+    code == AndroidKeyEvent.KEYCODE_ENTER || code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
+
+@Composable
+fun AnalogScreen(
+    state: AnalogUiState,
+    inputEnabled: Boolean,
+    onAction: (AnalogAction) -> Unit,
+    onToggleInfo: () -> Unit,
+    onHideInfo: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(inputEnabled) { if (inputEnabled) focus.requestFocus() }
+    LaunchedEffect(state.infoRevision, state.infoVisible) {
+        if (state.infoVisible) {
+            delay(OVERLAY_MILLIS)
+            onHideInfo(state.infoRevision)
+        }
+    }
+
+    val channel = state.analog.currentChannel
+    Box(
+        modifier
+            .fillMaxSize()
+            .focusRequester(focus)
+            .focusable()
+            .onKeyEvent { event ->
+                if (!inputEnabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                val code = event.key.nativeKeyCode
+                val action = keyToAction(code)
+                when {
+                    action != null -> { onAction(action); true }
+                    isOk(code) -> { onToggleInfo(); true }
+                    else -> false
+                }
+            },
+    ) {
+        if (channel == null) EmptyState() else {
+            TestCard(channel)
+            if (state.infoVisible) {
+                ChannelInfoOverlay(channel, state.analog.currentCategory?.name.orEmpty(), Modifier.align(Alignment.BottomStart))
+            }
+        }
+    }
+}
+
+/** Placeholder picture for Milestone 1: a generated test card, not media. Replaced by Media3 in Milestone 2. */
+@Composable
+private fun TestCard(channel: Channel) {
+    val hue = (channel.id.value.hashCode().mod(360)).toFloat()
+    val base = Color.hsv(hue, 0.45f, 0.40f)
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(base)
+        val bars = listOf(Color.White, Color.Yellow, Color.Cyan, Color.Green, Color.Magenta, Color.Red, Color.Blue)
+        val barW = size.width / bars.size
+        bars.forEachIndexed { i, c ->
+            drawRect(c.copy(alpha = 0.55f), Offset(i * barW, size.height * 0.2f), Size(barW, size.height * 0.4f))
+        }
+    }
+}
+
+/** Cinema Editorial: compact lower-screen typographic overlay over a dark scrim (DESIGN.md). */
+@Composable
+internal fun ChannelInfoOverlay(channel: Channel, category: String, modifier: Modifier = Modifier) {
+    val number = channel.number?.let { stringResource(R.string.channel_number_format, it) }.orEmpty()
+    val description = stringResource(R.string.overlay_channel_description, number, channel.name, category)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE60B111B))))
+            .padding(start = 48.dp, end = 48.dp, top = 72.dp, bottom = 40.dp)
+            .semantics { contentDescription = description },
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
+            BasicText(number, style = AnaloTheme.typography.display)
+            Column {
+                BasicText(channel.name, style = AnaloTheme.typography.screenTitle)
+                BasicText(category, style = AnaloTheme.typography.bodySecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicText(stringResource(R.string.empty_title), style = AnaloTheme.typography.screenTitle)
+            BasicText(stringResource(R.string.empty_hint), style = AnaloTheme.typography.bodySecondary)
+        }
+    }
+}

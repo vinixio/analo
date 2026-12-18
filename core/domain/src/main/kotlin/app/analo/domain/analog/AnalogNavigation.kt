@@ -1,0 +1,85 @@
+package app.analo.domain.analog
+
+import app.analo.domain.catalog.Category
+import app.analo.domain.catalog.CategoryId
+import app.analo.domain.catalog.Channel
+import app.analo.domain.catalog.ContentId
+
+/** Semantic remote actions, independent of Android key codes (INTERACTION.md section 9). */
+enum class AnalogAction { PreviousChannel, NextChannel, PreviousCategory, NextCategory }
+
+/**
+ * Immutable analog-mode navigation state (PRD F03, INTERACTION.md section 2).
+ *
+ * [categories] must already be filtered to what the active profile is authorized to see; this
+ * type never grants access. Categories without channels are skipped during navigation.
+ */
+data class AnalogState(
+    val categories: List<Category>,
+    val categoryId: CategoryId?,
+    val channelId: ContentId?,
+    val lastChannelByCategory: Map<CategoryId, ContentId> = emptyMap(),
+    val wraparound: Boolean = true,
+) {
+    private val eligible: List<Category> get() = categories.filter { it.channels.isNotEmpty() }
+
+    val currentCategory: Category? get() = eligible.firstOrNull { it.id == categoryId }
+
+    val currentChannel: Channel? get() = currentCategory?.channels?.firstOrNull { it.id == channelId }
+
+    fun reduce(action: AnalogAction): AnalogState = when (action) {
+        AnalogAction.NextChannel -> moveChannel(+1)
+        AnalogAction.PreviousChannel -> moveChannel(-1)
+        AnalogAction.NextCategory -> moveCategory(+1)
+        AnalogAction.PreviousCategory -> moveCategory(-1)
+    }
+
+    private fun moveChannel(step: Int): AnalogState {
+        val category = currentCategory ?: return normalized().takeIf { it != this } ?: this
+        val index = category.channels.indexOfFirst { it.id == channelId }
+        val target = step(index.takeIf { it >= 0 } ?: 0, step, category.channels.size) ?: return this
+        return select(category, category.channels[target].id)
+    }
+
+    private fun moveCategory(step: Int): AnalogState {
+        val list = eligible
+        if (list.isEmpty()) return this
+        val index = list.indexOfFirst { it.id == categoryId }
+        val target = step(index.takeIf { it >= 0 } ?: 0, step, list.size) ?: return this
+        val category = list[target]
+        val remembered = lastChannelByCategory[category.id]
+            ?.takeIf { id -> category.channels.any { it.id == id } }
+        return select(category, remembered ?: category.channels.first().id)
+    }
+
+    /** Recomputes a valid selection, e.g. after the authorized catalog changed. */
+    fun normalized(): AnalogState {
+        val category = currentCategory ?: eligible.firstOrNull() ?: return copy(categoryId = null, channelId = null)
+        val channel = category.channels.firstOrNull { it.id == channelId }
+            ?: lastChannelByCategory[category.id]?.let { id -> category.channels.firstOrNull { it.id == id } }
+            ?: category.channels.first()
+        return select(category, channel.id)
+    }
+
+    private fun select(category: Category, channel: ContentId) = copy(
+        categoryId = category.id,
+        channelId = channel,
+        lastChannelByCategory = lastChannelByCategory + (category.id to channel),
+    )
+
+    /** Returns the new index, or null when navigation must not move (single item or hard edge). */
+    private fun step(index: Int, step: Int, size: Int): Int? {
+        if (size <= 1) return null
+        val raw = index + step
+        return when {
+            raw in 0 until size -> raw
+            wraparound -> (raw + size) % size
+            else -> null
+        }
+    }
+
+    companion object {
+        fun initial(categories: List<Category>, wraparound: Boolean = true): AnalogState =
+            AnalogState(categories, null, null, wraparound = wraparound).normalized()
+    }
+}

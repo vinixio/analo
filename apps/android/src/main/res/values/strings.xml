@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">ANALO</string>
+    <string name="menu_title">Quick menu</string>
+    <string name="menu_live_tv">Live TV</string>
+    <string name="menu_movies">Movies</string>
+    <string name="menu_series">Series</string>
+    <string name="menu_guide">Program Guide</string>
+    <string name="menu_return_to_live">Return to live</string>
+    <string name="menu_unavailable">Not available yet</string>
+    <string name="empty_title">No channels available</string>
+    <string name="empty_hint">Press Back to open the menu.</string>
+    <string name="overlay_channel_description">Channel %1$s, %2$s, category %3$s</string>
+    <string name="channel_number_format">%1$02d</string>
+</resources>

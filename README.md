@@ -39,7 +39,7 @@ Use `develop` as the integration branch. Create short-lived feature/fix branches
 
 ## Status
 
-Product discovery and technical design. This repository currently contains documentation, not a runnable application or APK.
+Milestone 1 (Android foundation) in progress. The repository contains a runnable Android TV debug build with a synthetic-fixture analog navigation slice (D-pad channel and category switching, transient channel overlay, quick menu). Real playback, provider import, profiles and parental controls are not implemented yet; see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for build and test commands.
 
 ANALO is a media client. It does not supply IPTV playlists, credentials, channels, movies or series. Use only sources you own or are authorized to access.
 

@@ -1,6 +1,6 @@
 # ANALO — Development Workflow and Preview Environments
 
-Status: Proposed workflow; the repository initially contains documentation only. The commands and CI jobs below become usable after the Android project is implemented. Creating a branch alone does not start an emulator or deploy anything.
+Status: Proposed workflow; an Android TV foundation (Milestone 1) now exists and the commands in section 6 were verified. Everything else remains proposed. The commands and CI jobs below become usable after the Android project is implemented. Creating a branch alone does not start an emulator or deploy anything.
 
 ## 1. Branch strategy
 
@@ -108,3 +108,15 @@ No CI workflow, APK or emulator has been provisioned yet. When code is introduce
 - [Android Emulator](https://developer.android.com/studio/run/emulator/)
 - [Jetpack Compose previews](https://developer.android.com/develop/ui/compose/tooling/previews)
 - [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+
+## 6. Verified commands (Milestone 1)
+
+Toolchain actually used: JDK 17 (Temurin), Gradle 9.9.4 wrapper, Android Gradle Plugin 9.5.3, Kotlin 2.5.0, Compose BOM 2026.12.00, compileSdk 37.1 (required by Compose 1.13.1), minSdk 26, targetSdk 36. Set `sdk.dir` in an untracked `local.properties` or `ANDROID_HOME`.
+
+```bash
+./gradlew :core:domain:test :apps:android:lintDebug :apps:android:assembleDebug
+adb install -r apps/android/build/outputs/apk/debug/android-debug.apk
+adb shell am start -n app.analo.dev/app.analo.android.MainActivity
+```
+
+The debug build installs as `app.analo.dev` ("ANALO Dev") with data separate from a future stable `app.analo`. Debug builds include imaginary synthetic channels (`src/debug`); release builds ship no content. Runtime screenshots from the Android TV emulator (API 36, x86_64) are in `docs/screenshots/milestone-1/`.
