@@ -137,4 +137,14 @@
     <string name="series_episode_watched">Watched</string>
     <string name="series_episode_progress">%1$s watched</string>
     <string name="series_back_to_episodes">Back to episodes</string>
+    <string name="parental_new_group">New content</string>
+    <string name="parental_new_count">%1$d new</string>
+    <string name="parental_allow_all_new">Allow all new content</string>
+    <string name="parental_hide_all_new">Hide all new content</string>
+    <string name="parental_bulk_allow">Allow everything in this source</string>
+    <string name="parental_bulk_hide">Hide everything</string>
+    <string name="parental_confirm_allow">Allow all %1$d items for %2$s? Everything imported so far becomes visible.</string>
+    <string name="parental_confirm_hide">Hide all %1$d items from %2$s? Nothing will be visible until you allow it again.</string>
+    <string name="parental_confirm_yes">Yes, apply to everything</string>
+    <string name="parental_confirm_cancel">Cancel</string>
 </resources>

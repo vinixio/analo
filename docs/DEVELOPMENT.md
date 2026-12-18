@@ -134,7 +134,7 @@ The debug build installs as `app.analo.dev` ("ANALO Dev") with data separate fro
 
 - Profiles are stored locally (max 8). Roles: Administrator, Standard, Child, Guest. Child and Guest are default-deny: they see no channels until parental administration (Milestone 4) allows content. Presentation never grants privileges.
 - The administrator PIN is 4-8 digits, hashed with PBKDF2WithHmacSHA256 (150,000 iterations, per-install salt). Wrong attempts are rate-limited: 5 free attempts, then a 30 s lock that doubles up to 15 min, persisted across restarts. The unlocked session is memory-only and expires after 5 minutes of inactivity.
-- Settings and profile management require the PIN once one is set. Switching into a PIN-protected administrator requires the PIN; leaving an administrator locks the session. The last administrator cannot be removed; removal asks for confirmation.
+- Settings and profile management are administrator-only but not PIN-protected (owner decision). The PIN protects parental controls and switching into a PIN-protected administrator; leaving an administrator locks the session. The last administrator cannot be removed; removal asks for confirmation.
 - Verified on the Android TV emulator (API 36), not on physical hardware: PIN creation, wrong-PIN error, PIN on relaunch, Child profile showing an empty state, and the PIN being required to return to Admin. Screenshots: `docs/screenshots/milestone-2b/`.
 - Not yet verified at runtime: the 5-attempt lockout on a device (covered by unit tests only) and the Spanish UI.
 - Known limitations: the PIN does not protect against someone with ADB or root access to app storage; if the PIN is forgotten, the only recovery is clearing app data (this also removes the source). Preferences are in SharedPreferences until Room arrives.
@@ -217,3 +217,23 @@ Traceability: PRD F02 (series), F06 (parental), F08 (one Continue Watching card 
 - Mark watched works per episode, not for a whole season or series.
 - Series Continue Watching is shown on the Series screen only (there is no combined Movies + Series home yet).
 - Emulator and Xiaomi TV Box testing pending.
+- Mid-session hiding is now rechecked (see section 11) but only unit-tested, not runtime-verified.
+- Bulk and review queue: see section 11.
+- Series are not imported yet, so they cannot be managed. Spanish UI not reviewed at runtime.
+- Emulator only; the Xiaomi TV Box is untested.
+
+## 12. Review queue, live policy recheck and bulk actions
+
+Traceability: PRD F06 ("newly imported items until reviewed").
+
+- **Review queue:** `ReviewQueue` (pure, tested) computes `pending(catalogIds, reviewed)`. `ReviewStore` persists a device-wide set of reviewed content ids. An import never marks anything reviewed; only an allow or hide decision from the Parental screen does. Restricted profiles keep not seeing pending items through default-deny. The Parental screen shows a "New content" group first, and each profile entry shows "N new". Reviewed ids that left the catalog are pruned, except when the catalog is empty (a failed import cannot make items look new again).
+- **Live recheck:** `PlaybackGuard.recheck` (pure, tested) is evaluated on every policy, profile or catalog change. If the active profile can no longer access the open movie, the player and detail page are closed and the app returns to Movies. The live player URL is re-resolved when the active profile's policy changes, so a hidden channel stops (the live list moves to another authorized channel or none).
+- **Bulk actions:** "Allow everything in this source" and "Hide everything" per profile, each behind a confirmation screen whose initial focus is Cancel; BACK also cancels. They mark all items reviewed.
+
+### Verification
+`./gradlew clean :core:domain:test :core:providers:test :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleRelease` passes. Runtime (emulator/device) behavior and D-pad focus were NOT verified; they are reasoned from code only.
+
+### Known limitations
+- The reviewed set is device-wide, not per profile or per source: deciding for one profile removes the items from "New content" for all. Existing installs will see the whole current catalog as new once.
+- Live-channel stop relies on the existing list normalization and URL re-resolution, not a dedicated UI test.
+- Series are not covered.

@@ -23,7 +23,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import app.analo.domain.preferences.MediaPreferences
+import app.analo.domain.profile.PlaybackCheck
+import app.analo.domain.profile.PlaybackGuard
 import app.analo.domain.profile.PolicyEditor
+import app.analo.domain.review.ReviewQueue
 import app.analo.domain.profile.filterMovies
 import app.analo.domain.progress.PlaybackProgress
 import app.analo.domain.progress.ProgressKey
@@ -83,7 +86,6 @@ enum class PlaybackStatus { Idle, Loading, Playing, Error }
 
 /** What a successful PIN entry unlocks. */
 sealed interface PinPurpose {
-    data object OpenSettings : PinPurpose
     data object ManageProfiles : PinPurpose
     data object OpenParental : PinPurpose
     data object ChangePin : PinPurpose
@@ -129,6 +131,8 @@ data class AnalogUiState(
     /** Last opened series on the list, so focus returns to it. */
     val lastSeriesId: ContentId? = null,
     val policies: Map<ProfileId, app.analo.domain.profile.ParentalPolicy> = emptyMap(),
+    /** Catalog ids the administrator has not decided on yet (review queue). */
+    val pendingReview: List<ContentId> = emptyList(),
 ) {
     val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
 }
@@ -146,18 +150,31 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch {
             // Re-evaluated whenever the catalog or the active profile changes.
-            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state) { c, p -> c to p }
-                .collect { (snap, profiles) -> apply(snap, profiles) }
+            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state, container.review.reviewed) { c, p, r -> Triple(c, p, r) }
+                .collect { (snap, profiles, reviewed) -> apply(snap, profiles, reviewed) }
         }
     }
 
-    private fun apply(snap: app.analo.android.data.CatalogSnapshot, profiles: app.analo.android.data.ProfilesState) {
+    private fun apply(
+        snap: app.analo.android.data.CatalogSnapshot,
+        profiles: app.analo.android.data.ProfilesState,
+        reviewed: Set<ContentId>,
+    ) {
         val entry = profiles.active
+        val catalogIds = snap.catalog.categories.flatMap { c -> c.channels.map { it.id } } +
+            snap.catalog.movies.flatMap { c -> c.movies.map { it.id } } +
+            snap.catalog.series.flatMap { c -> c.series.map { it.id } }
+        if (!snap.loading) container.review.forgetUnknown(catalogIds)
         val visible = Authorization.filter(entry.profile, entry.policy, snap.catalog.categories)
         val visibleMovies = Authorization.filterMovies(entry.profile, entry.policy, snap.catalog.movies)
         val visibleSeries = Authorization.filterSeries(entry.profile, entry.policy, snap.catalog.series)
         _state.update { s ->
             val switched = s.profile.id != entry.profile.id
+            // Live policy recheck: leave a movie page or player the active profile may no longer open.
+            fun stops(id: ContentId?) = PlaybackGuard.recheck(entry.profile, entry.policy, id) == PlaybackCheck.Stop
+            // Episodes are authorized through their series.
+            val vodStopped = s.vod != null && stops(s.vod.seriesId ?: s.vod.contentId)
+            val detailStopped = s.detail != null && s.destination == Destination.Detail && stops(s.detail.movie.id)
             var analog = (if (switched) AnalogState.initial(emptyList()) else s.analog).copy(categories = visible).normalized()
             val key = snap.revision to entry.profile.id
             if (key != restoredKey && !snap.loading) {
@@ -177,10 +194,12 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 episodePage = if (switched) null else s.episodePage,
                 lastSeriesId = if (switched) null else s.lastSeriesId,
                 policies = profiles.entries.associate { it.profile.id to it.policy },
+                pendingReview = ReviewQueue.pending(catalogIds, reviewed),
                 // Never keep another profile's cards, details or player request after a switch.
                 continueItems = if (switched) emptyList() else s.continueItems,
-                detail = if (switched) null else s.detail,
-                vod = if (switched) null else s.vod,
+                detail = if (switched || detailStopped || vodStopped) null else s.detail,
+                vod = if (switched || vodStopped) null else s.vod,
+                destination = if (vodStopped || detailStopped) Destination.Movies else s.destination,
                 playback = if (switched) PlaybackStatus.Idle else s.playback,
                 infoVisible = if (switched) false else s.infoVisible,
                 catalogLoading = snap.loading,
@@ -188,13 +207,13 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 hasSource = snap.hasSource,
                 catalogRevision = snap.revision,
                 pinSet = security.isPinSet,
-                canManageProfiles = entry.profile.role == ProfileRole.Administrator && !security.requiresPin(),
+                canManageProfiles = entry.profile.role == ProfileRole.Administrator,
             )
         }
     }
 
     private fun refreshSecurityFlags() = _state.update {
-        it.copy(pinSet = security.isPinSet, canManageProfiles = it.isAdministrator && !security.requiresPin())
+        it.copy(pinSet = security.isPinSet, canManageProfiles = it.isAdministrator)
     }
 
     // ---- analog navigation -------------------------------------------------------------------
@@ -245,7 +264,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
 
     fun openSettings() {
         if (!_state.value.isAdministrator) return
-        if (security.requiresPin()) prompt(PinPurpose.OpenSettings, PinStep.Verify) else go(Destination.Settings)
+        go(Destination.Settings) // Settings are not PIN-protected; only parental controls and the Admin profile are.
     }
 
     fun openProfiles() = go(Destination.Profiles)
@@ -253,7 +272,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     /** Admin-only management mode on the profiles screen. */
     fun requestManageProfiles() {
         if (!_state.value.isAdministrator) return
-        if (security.requiresPin()) prompt(PinPurpose.ManageProfiles, PinStep.Verify) else refreshSecurityFlags()
+        refreshSecurityFlags()
     }
 
     fun startSetPin() {
@@ -342,7 +361,6 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun onVerified(purpose: PinPurpose) {
         when (purpose) {
-            PinPurpose.OpenSettings -> _state.update { it.copy(pinPrompt = null, destination = Destination.Settings) }
             PinPurpose.ManageProfiles -> _state.update { it.copy(pinPrompt = null) }
             PinPurpose.OpenParental -> _state.update { it.copy(pinPrompt = null, destination = Destination.Parental) }
             PinPurpose.ChangePin -> _state.update { it.copy(pinPrompt = PinPrompt(PinPurpose.ChangePin, PinStep.EnterNew)) }
@@ -367,7 +385,10 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             return false
         }
         security.touch()
-        return profileRepo.updatePolicy(profile) { p, policy -> PolicyEditor.setVisible(p, policy, ids, visible) }
+        val updated = profileRepo.updatePolicy(profile) { p, policy -> PolicyEditor.setVisible(p, policy, ids, visible) }
+        // Allowing or hiding is a decision, so the items leave the review queue; nothing is reviewed implicitly.
+        if (updated) container.review.markReviewed(ids)
+        return updated
     }
 
     // ---- movies and progress ---------------------------------------------------------------------
