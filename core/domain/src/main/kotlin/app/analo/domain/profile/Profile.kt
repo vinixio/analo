@@ -37,3 +37,14 @@ object Authorization {
             if (visible.isEmpty()) null else category.copy(channels = visible)
         }
 }
+
+/** Same rules as [Authorization.filter], for movies. Empty categories are dropped so names and counts do not leak. */
+fun Authorization.filterMovies(
+    profile: Profile,
+    policy: ParentalPolicy,
+    categories: List<app.analo.domain.catalog.MovieCategory>,
+): List<app.analo.domain.catalog.MovieCategory> =
+    categories.mapNotNull { category ->
+        val visible = category.movies.filter { canAccess(profile, policy, it.id) }
+        if (visible.isEmpty()) null else category.copy(movies = visible)
+    }

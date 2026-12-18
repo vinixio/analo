@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ fun QuickMenu(
     profileName: String,
     onReturnToLive: () -> Unit,
     onOpenProfiles: () -> Unit,
+    onOpenMovies: () -> Unit,
     showSettings: Boolean,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -52,14 +54,15 @@ fun QuickMenu(
         contentAlignment = Alignment.CenterStart,
     ) {
         GlassPanel(Modifier.width(520.dp), tintAlpha = 0.86f) {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.focusRestorer(first).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BasicText(stringResource(R.string.menu_title), style = AnaloTheme.typography.sectionTitle)
                 BasicText(stringResource(R.string.menu_profile_label, profileName), style = AnaloTheme.typography.metadata)
                 MenuItem(stringResource(R.string.menu_return_to_live), true, onReturnToLive, Modifier.focusRequester(first))
+                MenuItem(stringResource(R.string.menu_movies), true, onOpenMovies)
                 MenuItem(stringResource(R.string.menu_profiles), true, onOpenProfiles)
                 if (showSettings) MenuItem(stringResource(R.string.menu_settings), true, onOpenSettings)
                 MenuItem(stringResource(R.string.menu_live_tv), false, {})
-                MenuItem(stringResource(R.string.menu_movies), false, {})
+
                 MenuItem(stringResource(R.string.menu_series), false, {})
                 MenuItem(stringResource(R.string.menu_guide), false, {})
             }

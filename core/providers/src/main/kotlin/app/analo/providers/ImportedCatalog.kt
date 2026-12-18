@@ -2,6 +2,7 @@ package app.analo.providers
 
 import app.analo.domain.catalog.Category
 import app.analo.domain.catalog.ContentId
+import app.analo.domain.catalog.MovieCategory
 
 /**
  * Result of a source import. [locators] hold secret-bearing stream URLs, kept apart from the
@@ -10,9 +11,10 @@ import app.analo.domain.catalog.ContentId
 class ImportedCatalog(
     val categories: List<Category>,
     private val locators: Map<ContentId, String>,
+    val movies: List<MovieCategory> = emptyList(),
 ) {
     fun locatorFor(id: ContentId): String? = locators[id]
-    override fun toString() = "ImportedCatalog(categories=${categories.size}, channels=${locators.size})"
+    override fun toString() = "ImportedCatalog(categories=${categories.size}, locators=${locators.size}, movieCategories=${movies.size})"
 
     companion object { val Empty = ImportedCatalog(emptyList(), emptyMap()) }
 }

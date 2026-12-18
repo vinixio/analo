@@ -15,7 +15,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import java.net.URLEncoder
 
-/** Compatible Xtream Codes API adapter, live channels only for now (movies/series: Milestone 4). */
+/** Compatible Xtream Codes API adapter: live channels and movies (series: Milestone 4). */
 class XtreamClient(private val fetcher: HttpFetcher) {
 
     suspend fun importLive(config: SourceConfig.XtreamCodes): ImportedCatalog {
@@ -42,7 +42,8 @@ class XtreamClient(private val fetcher: HttpFetcher) {
         val categories = grouped.map { (cid, channels) ->
             Category(CategoryId("xt:$cid"), names[cid]?.ifBlank { null } ?: "Uncategorized", channels)
         }
-        return ImportedCatalog(categories, locators)
+        val vod = XtreamVod(fetcher).import(config)
+        return ImportedCatalog(categories, locators + vod.locators, vod.categories)
     }
 
     private suspend fun fetchArray(url: String): JsonArray {

@@ -138,3 +138,36 @@ The debug build installs as `app.analo.dev` ("ANALO Dev") with data separate fro
 - Verified on the Android TV emulator (API 36), not on physical hardware: PIN creation, wrong-PIN error, PIN on relaunch, Child profile showing an empty state, and the PIN being required to return to Admin. Screenshots: `docs/screenshots/milestone-2b/`.
 - Not yet verified at runtime: the 5-attempt lockout on a device (covered by unit tests only) and the Spanish UI.
 - Known limitations: the PIN does not protect against someone with ADB or root access to app storage; if the PIN is forgotten, the only recovery is clearing app data (this also removes the source). Preferences are in SharedPreferences until Room arrives.
+
+## 9. Movies, durable progress and preferences (Milestone 3)
+
+Traceability: PRD F07 (audiovisual preferences) and F08 (Continue Watching); ARCHITECTURE.md section 6.
+
+- **Movies:** Xtream sources also import `get_vod_categories` / `get_vod_streams` (ids `xt:vod:<stream_id>`, never derived from URLs; locators stay in `ImportedCatalog`). A failing VOD endpoint never breaks live import. M3U has no VOD distinction, so M3U sources list no movies. Movies go through the same default-deny filter as channels, and the locator is resolved only after re-checking the current profile.
+- **Progress (domain, pure):** `CheckpointWriter` serializes writes, throttles to one per 5 s, accepts samples only from the active session id, ignores a transient zero over a valid position, never writes non-seekable media and never treats an unknown duration as watched. `ProgressRules`: visible after 15 s, complete at 95% or natural end, `maxPosition` kept so rewinding works. `ResumePolicy` clamps to the duration; completed or barely started content starts from the beginning. Only `ProgressActions.startOver` resets a position.
+- **Storage:** `ProgressDb` (SQLite, one atomic upsert per write, keyed by profile + content) behind `ProgressService`, which runs every read and write on one thread in call order, so an exit flush always lands before the next read.
+- **Player:** with controls hidden, directions only reveal them and OK toggles play/pause; with controls visible, seeking (10 s) works only on the focused timeline. BACK closes controls, then leaves the player and flushes. Flush also happens on pause, seek, end, content switch and `ON_STOP`.
+- **Preferences:** per-profile audio and subtitle language codes (`MediaPrefsStore`), applied through `TrackSelectionParameters`; an explicit choice in the player is saved for that profile only.
+- **Focus fix:** closing a PIN dialog used to leave the remote with no focus. `MainActivity` now recovers focus and the quick menu restores its last item.
+
+### Verified (Android TV emulator, API 36 - not physical hardware)
+
+Against a synthetic local Xtream server redirecting to open-licensed public media (Blender "Big Buck Bunny" MP4, Apple's public bipbop HLS test stream); no media or credentials are bundled:
+
+- Movies list, detail page, playback, controls hidden vs revealed (no invisible seek), +10 s seeking, pause.
+- Hard process kill during playback (`am force-stop`): Continue Watching showed 1:36 where playback was at about 1:34-1:37, and Resume continued from 1:36.
+- A subtitle choice made in the player was applied automatically after a restart.
+- A Child profile sees no movies and no Continue Watching cards.
+- Error state for an unplayable movie (localized, no URL shown).
+
+Screenshots: `docs/screenshots/milestone-3/`. Commands: `./gradlew clean :core:domain:test :core:providers:test :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleRelease` (BUILD SUCCESSFUL, 46 unit tests).
+
+### Known limitations
+
+- No power-cycle or Xiaomi TV Box testing; seek step and overlay timing (3 s) are unvalidated proposals.
+- Audio selection is cycled between device default, English and Spanish and was not verified against a real multi-audio file; only subtitles were observed at runtime. Forced-only subtitles and per-content overrides are not implemented.
+- Progress is keyed by stable content id, but a source refresh that changes ids is not yet reconciled.
+- Series, episodes and "one card per series" are not implemented. Mark watched/unwatched, Start over and Remove were verified by unit tests and visible controls, not each exercised on the emulator.
+- Returning from the player restores the detail page but not the exact originating shelf card.
+- The Spanish UI was not reviewed at runtime.
+- The `media_prefs` and profile stores are still SharedPreferences; Room is deferred.
