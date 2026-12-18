@@ -7,6 +7,14 @@ import app.analo.android.data.AnalogPrefs
 import app.analo.domain.analog.AnalogAction
 import app.analo.domain.analog.AnalogState
 import app.analo.domain.catalog.ContentId
+import app.analo.domain.catalog.Movie
+import app.analo.domain.catalog.MovieCategory
+import app.analo.domain.preferences.MediaPreferences
+import app.analo.domain.profile.filterMovies
+import app.analo.domain.progress.PlaybackProgress
+import app.analo.domain.progress.ProgressKey
+import app.analo.domain.progress.ResumeDecision
+import app.analo.domain.progress.ResumePolicy
 import app.analo.domain.profile.Authorization
 import app.analo.domain.profile.Profile
 import app.analo.domain.profile.ProfileId
@@ -21,7 +29,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Destination { Live, Menu, Settings, Profiles }
+enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod }
+
+/** A Continue Watching card: the movie plus its saved progress. */
+data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
+
+data class MovieDetail(val movie: Movie, val progress: PlaybackProgress?)
+
+/** What the VOD player was asked to open. [startMs] is already clamped by the resume policy. */
+data class VodRequest(val movie: Movie, val startMs: Long, val preferences: MediaPreferences)
 
 enum class PlaybackStatus { Idle, Loading, Playing, Error }
 
@@ -61,6 +77,10 @@ data class AnalogUiState(
     val pinSet: Boolean = false,
     val canManageProfiles: Boolean = false,
     val pinPrompt: PinPrompt? = null,
+    val movies: List<MovieCategory> = emptyList(),
+    val continueItems: List<ContinueItem> = emptyList(),
+    val detail: MovieDetail? = null,
+    val vod: VodRequest? = null,
 ) {
     val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
 }
@@ -86,6 +106,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     private fun apply(snap: app.analo.android.data.CatalogSnapshot, profiles: app.analo.android.data.ProfilesState) {
         val entry = profiles.active
         val visible = Authorization.filter(entry.profile, entry.policy, snap.catalog.categories)
+        val visibleMovies = Authorization.filterMovies(entry.profile, entry.policy, snap.catalog.movies)
         _state.update { s ->
             val switched = s.profile.id != entry.profile.id
             var analog = (if (switched) AnalogState.initial(emptyList()) else s.analog).copy(categories = visible).normalized()
@@ -99,6 +120,11 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 analog = analog,
                 profile = entry.profile,
                 profiles = profiles.profiles,
+                movies = visibleMovies,
+                // Never keep another profile's cards, details or player request after a switch.
+                continueItems = if (switched) emptyList() else s.continueItems,
+                detail = if (switched) null else s.detail,
+                vod = if (switched) null else s.vod,
                 playback = if (switched) PlaybackStatus.Idle else s.playback,
                 infoVisible = if (switched) false else s.infoVisible,
                 catalogLoading = snap.loading,
@@ -136,11 +162,18 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     fun back() {
         val s = _state.value
         if (s.pinPrompt != null) { cancelPin(); return }
+        when (s.destination) {
+            Destination.Vod -> { exitVod(); return }
+            Destination.Detail -> { refreshContinue() }
+            else -> Unit
+        }
         _state.update {
             when (it.destination) {
                 Destination.Live -> it.copy(destination = Destination.Menu, infoVisible = false)
                 Destination.Menu -> it.copy(destination = Destination.Live)
-                Destination.Settings, Destination.Profiles -> it.copy(destination = Destination.Menu)
+                Destination.Settings, Destination.Profiles, Destination.Movies -> it.copy(destination = Destination.Menu)
+                Destination.Detail -> it.copy(destination = Destination.Movies)
+                Destination.Vod -> it.copy(destination = Destination.Detail)
             }
         }
     }
@@ -178,6 +211,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun completeSwitch(id: ProfileId) {
         // Leaving an administrator profile always ends the admin session.
+        container.progress.end()
         if (_state.value.isAdministrator) security.lock()
         profileRepo.setActive(id)
         _state.update { it.copy(destination = Destination.Live, pinPrompt = null) }
@@ -253,6 +287,90 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             is PinPurpose.SwitchProfile -> completeSwitch(purpose.id)
         }
         refreshSecurityFlags()
+    }
+
+    // ---- movies and progress ---------------------------------------------------------------------
+
+    private fun allMovies() = _state.value.movies.flatMap { it.movies }
+    private fun keyOf(movie: Movie) = ProgressKey(_state.value.profile.id, movie.id)
+
+    fun openMovies() {
+        go(Destination.Movies)
+        refreshContinue()
+    }
+
+    private fun refreshContinue() {
+        val entry = profileRepo.state.value.active
+        viewModelScope.launch {
+            val progress = container.progress.continueWatching(entry.profile, entry.policy)
+            val movies = allMovies().associateBy { it.id }
+            val items = progress.mapNotNull { p -> movies[p.key.content]?.let { ContinueItem(it, p) } }
+            _state.update { if (it.profile.id == entry.profile.id) it.copy(continueItems = items) else it }
+        }
+    }
+
+    /** Opening a detail page only reads progress; it never resets it. */
+    fun openDetail(id: ContentId) {
+        val entry = profileRepo.state.value.active
+        // Authorization is checked on every entry point, not only on the listing.
+        if (!Authorization.canAccess(entry.profile, entry.policy, id)) return
+        val movie = allMovies().firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            val progress = container.progress.get(ProgressKey(entry.profile.id, id))
+            _state.update {
+                if (it.profile.id != entry.profile.id) it else it.copy(detail = MovieDetail(movie, progress), destination = Destination.Detail)
+            }
+        }
+    }
+
+    private fun reloadDetail() = _state.value.detail?.let { openDetail(it.movie.id) }
+
+    /** [startOver] is the only path that resets a saved position. */
+    fun playMovie(startOver: Boolean) {
+        val detail = _state.value.detail ?: return
+        val movie = detail.movie
+        val entry = profileRepo.state.value.active
+        if (playbackUrl(movie.id) == null) return
+        viewModelScope.launch {
+            if (startOver) container.progress.act { startOver(ProgressKey(entry.profile.id, movie.id)) }
+            val start = if (startOver) 0L else when (val d = ResumePolicy.decide(detail.progress, movie.durationMs)) {
+                is ResumeDecision.Resume -> d.positionMs
+                ResumeDecision.FromStart -> 0L
+            }
+            val prefs = container.mediaPrefs.load(entry.profile.id)
+            _state.update {
+                if (it.profile.id != entry.profile.id) it
+                else it.copy(vod = VodRequest(movie, start, prefs), destination = Destination.Vod, playback = PlaybackStatus.Idle)
+            }
+        }
+    }
+
+    /** The player flushes through [exitVod]; the detail page is reloaded after the flush so it shows fresh progress. */
+    fun exitVod() {
+        container.progress.end()
+        _state.update { it.copy(destination = Destination.Detail, vod = null) }
+        reloadDetail()
+    }
+
+    fun saveMediaPreferences(preferences: MediaPreferences) =
+        container.mediaPrefs.save(_state.value.profile.id, preferences)
+
+    fun markWatched(watched: Boolean) {
+        val movie = _state.value.detail?.movie ?: return
+        val key = keyOf(movie)
+        viewModelScope.launch {
+            container.progress.act { if (watched) markWatched(key) else markUnwatched(key) }
+            reloadDetail()
+        }
+    }
+
+    fun removeFromContinueWatching() {
+        val movie = _state.value.detail?.movie ?: return
+        val key = keyOf(movie)
+        viewModelScope.launch {
+            container.progress.act { removeFromContinueWatching(key) }
+            reloadDetail()
+        }
     }
 
     // ---- playback ------------------------------------------------------------------------------

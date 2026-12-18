@@ -3,7 +3,10 @@ package app.analo.android
 import android.app.Application
 import app.analo.android.data.AnalogPrefs
 import app.analo.android.data.CatalogRepository
+import app.analo.android.data.MediaPrefsStore
 import app.analo.android.data.OkHttpFetcher
+import app.analo.android.data.ProgressDb
+import app.analo.android.data.ProgressService
 import app.analo.android.data.ProfileRepository
 import app.analo.android.data.SecurityPrefs
 import app.analo.android.data.SourceStore
@@ -20,6 +23,8 @@ class AppContainer(app: Application) {
     val catalog = CatalogRepository(SourceStore(app), CatalogImporter(OkHttpFetcher()), ::fallbackCatalog)
     val analogPrefs = AnalogPrefs(app)
     val profiles = ProfileRepository(app)
+    val progress = ProgressService(ProgressDb(app), System::currentTimeMillis)
+    val mediaPrefs = MediaPrefsStore(app)
 
     /** Wall-clock based so a lockout survives process death; the admin session itself is memory-only. */
     val security = AdminSecurity(SecurityPrefs(app), System::currentTimeMillis)

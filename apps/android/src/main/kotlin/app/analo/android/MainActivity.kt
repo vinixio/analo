@@ -8,7 +8,14 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,6 +26,9 @@ import app.analo.android.analog.AnalogScreen
 import app.analo.android.analog.AnalogViewModel
 import app.analo.android.analog.Destination
 import app.analo.android.menu.QuickMenu
+import app.analo.android.movies.DetailScreen
+import app.analo.android.movies.MoviesScreen
+import app.analo.android.playback.VodScreen
 import app.analo.android.playback.PlayerSurface
 import app.analo.android.profiles.ProfilesScreen
 import app.analo.android.security.PinDialog
@@ -47,7 +57,16 @@ class MainActivity : ComponentActivity() {
                     if (live) viewModel.playbackUrl(channelId) else null
                 }
 
-                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                // Dialogs take focus with them when they close; without this the remote would be dead (INTERACTION.md focus rules).
+                val focusManager = LocalFocusManager.current
+                var hasFocus by remember { mutableStateOf(false) }
+                LaunchedEffect(state.pinPrompt == null, state.destination) {
+                    if (state.pinPrompt == null) {
+                        delay(150)
+                        if (!hasFocus) focusManager.moveFocus(FocusDirection.Enter)
+                    }
+                }
+                Box(Modifier.fillMaxSize().background(Color.Black).onFocusChanged { hasFocus = it.hasFocus }) {
                     if (live) {
                         PlayerSurface(url = url, onStatus = { viewModel.onPlaybackStatus(it, channelId) })
                     }
@@ -65,6 +84,36 @@ class MainActivity : ComponentActivity() {
                                 onBack = viewModel::back,
                             )
                         }
+                        Destination.Movies -> MidnightBackground {
+                            MoviesScreen(state, onOpen = viewModel::openDetail, onBack = viewModel::back)
+                        }
+                        Destination.Detail -> state.detail?.let { detail ->
+                            MidnightBackground {
+                                DetailScreen(
+                                    detail,
+                                    onPlay = viewModel::playMovie,
+                                    onMarkWatched = viewModel::markWatched,
+                                    onRemoveFromContinue = viewModel::removeFromContinueWatching,
+                                    onBack = viewModel::back,
+                                )
+                            }
+                        }
+                        Destination.Vod -> state.vod?.let { request ->
+                            // The locator is resolved here, after re-checking authorization for the current profile.
+                            val url = remember(request) { viewModel.playbackUrl(request.movie.id) }
+                            if (url != null) {
+                                VodScreen(
+                                    title = request.movie.title,
+                                    url = url,
+                                    startMs = request.startMs,
+                                    profile = state.profile.id,
+                                    content = request.movie.id,
+                                    progress = container.progress,
+                                    initialPreferences = request.preferences,
+                                    onPreferencesChanged = viewModel::saveMediaPreferences,
+                                )
+                            }
+                        }
                         else -> {
                             AnalogScreen(
                                 state = state,
@@ -78,6 +127,7 @@ class MainActivity : ComponentActivity() {
                                     profileName = state.profile.name,
                                     onReturnToLive = viewModel::goLive,
                                     onOpenProfiles = viewModel::openProfiles,
+                                    onOpenMovies = viewModel::openMovies,
                                     showSettings = state.isAdministrator,
                                     onOpenSettings = viewModel::openSettings,
                                 )

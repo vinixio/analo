@@ -77,4 +77,27 @@
     <string name="pin_error_mismatch">The PINs did not match. Start again.</string>
     <string name="profiles_remove_confirm">Confirm removal</string>
     <string name="state_restricted_empty">Nothing is available in this profile yet. Ask an administrator.</string>
+    <string name="movies_title">Movies</string>
+    <string name="movies_continue">Continue watching</string>
+    <string name="movies_empty">No movies available in this profile.</string>
+    <string name="movies_back">Back</string>
+    <string name="detail_play">Play</string>
+    <string name="detail_resume">Resume from %1$s</string>
+    <string name="detail_start_over">Start over</string>
+    <string name="detail_mark_watched">Mark as watched</string>
+    <string name="detail_mark_unwatched">Mark as not watched</string>
+    <string name="detail_remove_continue">Remove from Continue watching</string>
+    <string name="detail_progress_of">%1$s of %2$s watched</string>
+    <string name="detail_progress_only">%1$s watched</string>
+    <string name="detail_watched">Watched</string>
+    <string name="vod_play">Play</string>
+    <string name="vod_pause">Pause</string>
+    <string name="vod_audio">Audio: %1$s</string>
+    <string name="vod_subtitles">Subtitles: %1$s</string>
+    <string name="vod_default">Default</string>
+    <string name="vod_off">Off</string>
+    <string name="vod_buffering">Loading…</string>
+    <string name="vod_error">This movie could not be played.</string>
+    <string name="vod_not_seekable">Seeking is not available for this video.</string>
+    <string name="vod_seek_bar">Timeline</string>
 </resources>
