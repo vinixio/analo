@@ -44,7 +44,6 @@ enum class PlaybackStatus { Idle, Loading, Playing, Error }
 
 /** What a successful PIN entry unlocks. */
 sealed interface PinPurpose {
-    data object OpenSettings : PinPurpose
     data object ManageProfiles : PinPurpose
     data object OpenParental : PinPurpose
     data object ChangePin : PinPurpose
@@ -136,13 +135,13 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 hasSource = snap.hasSource,
                 catalogRevision = snap.revision,
                 pinSet = security.isPinSet,
-                canManageProfiles = entry.profile.role == ProfileRole.Administrator && !security.requiresPin(),
+                canManageProfiles = entry.profile.role == ProfileRole.Administrator,
             )
         }
     }
 
     private fun refreshSecurityFlags() = _state.update {
-        it.copy(pinSet = security.isPinSet, canManageProfiles = it.isAdministrator && !security.requiresPin())
+        it.copy(pinSet = security.isPinSet, canManageProfiles = it.isAdministrator)
     }
 
     // ---- analog navigation -------------------------------------------------------------------
@@ -188,7 +187,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
 
     fun openSettings() {
         if (!_state.value.isAdministrator) return
-        if (security.requiresPin()) prompt(PinPurpose.OpenSettings, PinStep.Verify) else go(Destination.Settings)
+        go(Destination.Settings) // Settings are not PIN-protected; only parental controls and the Admin profile are.
     }
 
     fun openProfiles() = go(Destination.Profiles)
@@ -196,7 +195,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     /** Admin-only management mode on the profiles screen. */
     fun requestManageProfiles() {
         if (!_state.value.isAdministrator) return
-        if (security.requiresPin()) prompt(PinPurpose.ManageProfiles, PinStep.Verify) else refreshSecurityFlags()
+        refreshSecurityFlags()
     }
 
     fun startSetPin() {
@@ -285,7 +284,6 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun onVerified(purpose: PinPurpose) {
         when (purpose) {
-            PinPurpose.OpenSettings -> _state.update { it.copy(pinPrompt = null, destination = Destination.Settings) }
             PinPurpose.ManageProfiles -> _state.update { it.copy(pinPrompt = null) }
             PinPurpose.OpenParental -> _state.update { it.copy(pinPrompt = null, destination = Destination.Parental) }
             PinPurpose.ChangePin -> _state.update { it.copy(pinPrompt = PinPrompt(PinPurpose.ChangePin, PinStep.EnterNew)) }
