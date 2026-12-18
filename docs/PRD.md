@@ -1,191 +1,192 @@
 # ANALO — Product Requirements Document (PRD)
 
-| Campo | Valor |
+| Field | Value |
 | --- | --- |
-| Versión | 0.1 |
-| Fecha | 2026-12-18 |
-| Estado | Propuesta inicial para revisión |
-| Producto | ANALO |
-| Mercado inicial | Hogares; uso personal y posibilidad de compartir la aplicación |
-| Plataforma inicial | Android TV / Google TV (Xiaomi TV Box) |
-| Idioma inicial propuesto | Español; preparado para internacionalización |
+| Version | 0.1 |
+| Date | 2026-12-18 |
+| Status | Initial proposal for review |
+| Product | ANALO |
+| Initial audience | Households; personal use with the option to share the app |
+| Initial platform | Android TV / Google TV (Xiaomi TV Box) |
+| Proposed app language | Spanish initially, with internationalization from day one |
 
-## 1. Visión y problema
+## 1. Vision and problem
 
-**Toda la tecnología de hoy, con la sencillez de antes.** ANALO es un cliente IPTV que consume fuentes autorizadas aportadas por el usuario. Los reproductores tradicionales suelen mostrar demasiados canales y opciones, perder el punto de reproducción o compartir ajustes audiovisuales entre quienes usan un mismo televisor. ANALO ofrece una experiencia controlable, familiar, persistente y accesible.
+**Today's technology. Yesterday's simplicity.** ANALO is an IPTV client for user-provided, authorized sources. Traditional players can overwhelm users with large catalogs, lose resume positions, or share audio and subtitle settings across everyone using a TV. ANALO makes the experience personal, simple, reliable and family-friendly.
 
-### Objetivos
+### Goals
 
-- Permitir ver televisión con un control remoto básico, sin menús permanentes.
-- Separar perfiles, preferencias de visualización y permisos.
-- Recuperar la reproducción con precisión y minimizar pérdidas de estado.
-- Facilitar la organización de catálogos grandes mediante categorías propias.
-- Proteger a menores mediante reglas aplicadas al catálogo y la reproducción.
-- Funcionar localmente sin una cuenta ANALO obligatoria y preparar extensiones futuras.
+- Watch television using a basic remote, without persistent menus.
+- Separate profiles, presentation preferences and privileges.
+- Reliably resume playback and minimize lost progress.
+- Make large catalogs manageable with user-defined categories.
+- Protect children through catalog and playback authorization.
+- Work locally without requiring an ANALO account, while supporting future expansion.
 
-### No objetivos iniciales
+### Non-goals for the MVP
 
-No vender ni suministrar contenido, suscripciones ni accesos IPTV; no introducir publicidad propia; no evadir restricciones de proveedores, DRM o plataformas. No se garantiza la reproducción de cualquier formato ni el inicio automático universal. No se implementará un backend obligatorio ni versiones Apple/Roku dentro del primer MVP.
+No content, IPTV subscriptions or playlist hosting; no proprietary ads; no bypassing provider restrictions, DRM or platform controls. Universal codec compatibility and launch-on-power are not guaranteed. No mandatory cloud backend or Apple/Roku clients in the first release.
 
-## 2. Personas y experiencias
+## 2. Personas and experiences
 
-| Persona | Necesidad | Experiencia |
+| Persona | Need | Experience |
 | --- | --- | --- |
-| Administrador del hogar | Configurar fuentes, catálogos y seguridad | Completa |
-| Persona que prefiere la televisión tradicional | Ver pocos canales y navegar sin menús confusos | Analógica |
-| Menor | Acceder solo a contenido autorizado | Cualquier interfaz, con política infantil |
-| Invitado | Acceso limitado y fácil | Simplificada o analógica |
-| Usuario móvil | Navegación táctil y organización rápida | Adaptada al dispositivo |
+| Household administrator | Set up sources, organization and security | Complete |
+| Traditional-TV viewer | Few channels, minimal menus and simple navigation | Analog |
+| Child | Access only approved content | Any mode with a restricted policy |
+| Guest | Easy, limited access | Simplified or analog |
+| Mobile viewer | Touch navigation and quick editing | Device-adapted |
 
-Los modos son independientes de los permisos. Un perfil infantil puede utilizar cualquiera de los modos. Cada perfil puede elegir preferencias de interfaz distintas por dispositivo.
+Presentation modes are independent of permissions. Children may use any authorized presentation mode. A profile can choose a different presentation on each device.
 
-## 3. Prioridades
+## 3. Priorities
 
-P0 = imprescindible para MVP Android TV; P1 = ampliación próxima Android; P2 = futuro. Los valores de rendimiento son metas propuestas a validar en hardware, no garantías actuales.
+P0 = required for Android TV MVP; P1 = near-term Android expansion; P2 = future. Performance targets are proposed and require real-device validation.
 
-| ID | Requisito | Prioridad |
+| ID | Requirement | Priority |
 | --- | --- | --- |
-| F01 | Alta y gestión de fuentes M3U/M3U8 y Xtream Codes compatibles | P0 |
-| F02 | TV en vivo, películas, series y EPG XMLTV | P0 |
-| F03 | Tres modos de visualización | P0 |
-| F04 | Categorías, favoritos, orden y numeración propios | P0 |
-| F05 | Perfiles independientes | P0 |
-| F06 | Control parental y protección administrativa | P0 |
-| F07 | Preferencias audiovisuales por perfil | P0 |
-| F08 | Progreso persistente y Continuar viendo | P0 |
-| F09 | Inicio directo, último canal y reconexión | P0 |
-| F10 | Inicio automático al encender, condicionado al dispositivo | P0 (validación de viabilidad) |
-| F11 | UI táctil Android y administración desde tablet | P1 |
-| F12 | Exportación/importación segura de preferencias y recuperación | P1 |
-| F13 | Sincronización y vinculación de dispositivos | P2 |
-| F14 | iOS, iPadOS, tvOS y Roku | P2 |
+| F01 | Import and manage M3U/M3U8 and compatible Xtream Codes sources | P0 |
+| F02 | Live TV, movies, series and XMLTV EPG | P0 |
+| F03 | Analog, simplified and complete modes | P0 |
+| F04 | Custom categories, favorites, sorting and channel numbers | P0 |
+| F05 | Independent profiles | P0 |
+| F06 | Parental controls and protected administration | P0 |
+| F07 | Per-profile audiovisual preferences | P0 |
+| F08 | Persistent progress and Continue Watching | P0 |
+| F09 | Smart start, last channel and reconnect | P0 |
+| F10 | Device-dependent launch on power-on | P0 feasibility spike |
+| F11 | Touch UI and tablet-based organization | P1 |
+| F12 | Secure backup and restore | P1 |
+| F13 | Optional sync and device linking | P2 |
+| F14 | iOS, iPadOS, tvOS and Roku | P2 |
 
-## 4. Requisitos y criterios de aceptación
+## 4. Functional requirements and acceptance criteria
 
-### F01 — Fuentes IPTV
+### F01 — IPTV sources
 
-- Agregar, editar, desactivar y eliminar fuentes propias/autorizadas. Importar M3U desde archivo o URL y conectar proveedores mediante su API compatible con Xtream Codes.
-- Importar en segundo plano, mostrar progreso/error y permitir cancelar; conservar el catálogo anterior ante un fallo de actualización.
-- Asociar EPG XMLTV por identificador de canal, con mapeo manual cuando no coincida.
-- No almacenar contraseñas ni URLs con credenciales en registros, informes ni repositorio.
-- Aceptación: importar dos fuentes de prueba autorizadas, refrescar una sin perder el orden propio y mostrar errores comprensibles sin bloquear la aplicación.
+- Add, edit, disable and remove authorized sources. Import M3U via file or URL and connect via compatible Xtream Codes APIs.
+- Parse/import in the background; show progress and recoverable errors, allow cancellation, preserve the last good catalog on failure.
+- Associate XMLTV programs by channel ID; support manual mapping when IDs differ.
+- Never record passwords or credential-bearing URLs in logs, analytics or version control.
+- **Acceptance:** import two authorized test sources, refresh one without losing custom ordering, report a failed refresh without corrupting the previous catalog.
 
-### F02 — Biblioteca y reproductor
+### F02 — Library and playback
 
-- Secciones TV en vivo, películas, series y guía. Búsqueda, favoritos, recientes y ficha de contenido; respetar siempre permisos.
-- EPG con programa actual/siguiente, horario local y estado sin datos.
-- Live: cambio rápido de canal, información transitoria, recuperación de errores; VOD: play/pausa, búsqueda temporal cuando el flujo lo permita, audio y subtítulos disponibles.
-- Series: temporadas, episodios, progreso por episodio y siguiente episodio opcional.
-- Aceptación: reproducir fuentes de prueba válidas, navegar EPG con mando, manejar stream inaccesible de manera recuperable y mantener la UI estable.
+- Live TV, movies, series and program guide; search, favorites, recents and details, all restricted by the active profile policy.
+- EPG with now/next, local time, grid and a clear missing-data state.
+- Live: quick channel switching, transient information and recoverable errors. VOD: play/pause, seeking where supported, audio and subtitle track selection.
+- Series: seasons, episodes, per-episode progress and optional autoplay of next episode.
+- **Acceptance:** play representative authorized streams, navigate EPG by remote, handle inaccessible streams without freezing.
 
-### F03 — Modos de visualización
+### F03 — Presentation modes
 
-**Analógico:** pantalla completa sin menú permanente, sin grid de canales; una indicación discreta y configurable al cambiar canal/categoría. Navegación en categorías propias visibles:
+**Analog:** full-screen video without permanent menus or large channel grids. A brief, configurable overlay appears after changing channels or categories.
 
-| Botón | Acción propuesta |
+| Remote key | Proposed action |
 | --- | --- |
-| Izquierda / derecha | Categoría anterior / siguiente |
-| Arriba / abajo | Canal anterior / siguiente dentro de la categoría |
-| OK | Mostrar / ocultar información |
-| OK prolongado | Acciones del canal (si el control lo permite) |
-| Atrás | Menú simplificado, respetando permisos |
-| Números (si existen) | Sintonizar número asignado |
+| Left / Right | Previous / next visible category |
+| Up / Down | Previous / next channel within the category |
+| OK | Toggle information |
+| Long OK | Channel actions where supported |
+| Back | Simplified menu, subject to permissions |
+| Number keys (if present) | Tune to a custom channel number |
 
-Al cambiar de categoría, recuperar el último canal de esa categoría cuando exista y sea autorizado; si no, seleccionar el primero. Permitir navegación circular configurable y omitir categorías vacías. El Xiaomi TV Box no requiere teclas numéricas ni pulsación prolongada para acceder a ninguna función esencial; ofrecer alternativa visible en menú.
+On category changes, restore its last authorized channel where possible; otherwise choose the first authorized channel. Skip empty categories; configurable wraparound. No essential action depends on number keys or long-press support; provide an accessible menu alternative.
 
-**Simplificado:** categorías y favoritos visibles, recientes, películas, series y EPG con pocas opciones; sin saturación. **Completo:** catálogo, filtros, búsqueda, organización avanzada y configuración autorizada.
+**Simplified:** curated categories, favorites, recents, movies, series and guide, without overwhelming menus. **Complete:** full permitted catalogs, search, filters, editing and administration.
 
-Aceptación: recorrer categorías y canales únicamente con pad direccional, reproducir sin pasos innecesarios, volver al canal y al perfil elegido tras reiniciar.
+**Acceptance:** navigate categories and channels using only the directional pad, start viewing with minimal steps and recover the selected profile and channel after restart.
 
-### F04 — Organización de canales
+### F04 — Channel organization
 
-- Crear, editar, ordenar, renombrar y eliminar categorías propias; ocultar categorías de proveedor.
-- Agregar un canal a varias categorías; reordenar, numerar, renombrar, editar logotipo local y marcar favoritos.
-- Cambios locales no modifican la fuente del proveedor. Ocultar no equivale a eliminar ni a restringir.
-- Conciliar IDs persistentes y tratar duplicados y canales desaparecidos sin restaurar canales bloqueados; pedir confirmación cuando identidad sea ambigua.
-- Aceptación: refrescar una lista con URL modificada e ID estable y mantener favoritos, nombres, categorías y orden. No eliminar preferencias por una caída temporal de la fuente.
+- Create, edit, rename, delete and reorder personal categories; hide provider categories.
+- A channel may appear in multiple categories. Edit local names, logos and numbers; reorder, hide and favorite channels.
+- Custom organization never alters the source. Hiding is not authorization or deletion.
+- Preserve stable identities through refresh, handle duplicates and unavailable channels, and require review for ambiguous mappings. Do not reauthorize blocked content.
+- **Acceptance:** change a stream URL while preserving its identity; refresh and retain names, favorites, membership and ordering. A temporary missing source must not erase preferences.
 
-### F05 — Perfiles
+### F05 — Profiles
 
-- Crear, nombrar, editar y eliminar perfiles; distinguir administrador, estándar, infantil/restringido e invitado.
-- Cada perfil mantiene canales visibles, categorías, favoritos, historial, último canal y progreso VOD.
-- Modo, interfaz, tamaño de texto, idioma y comportamiento de inicio configurables; opción de perfil predeterminado por dispositivo.
-- Cambio de perfil vacía la UI y el reproductor anterior antes de aplicar nuevas reglas. Eliminar perfil exige confirmación y elimina sus datos locales.
-- Aceptación: dos perfiles viendo el mismo contenido retienen progreso y configuración independientes; ningún acceso protegido se concede por selección predeterminada.
+- Create, name, edit and remove administrator, standard, restricted/child and guest profiles.
+- Keep catalog visibility, favorites, categories, history, last channel and VOD progress separate.
+- Store mode, text size, interface language and device-specific start behavior; support a default profile.
+- On profile changes, stop previous playback and clear sensitive UI before applying the new policy. Confirm deletion and remove the selected profile's local data.
+- **Acceptance:** two profiles watching the same title retain independent playback states and settings. A default profile must not bypass protected-profile authentication.
 
-### F06 — Control parental
+### F06 — Parental controls
 
-- Política infantil de **denegación por defecto**: contenido autorizado explícitamente, bloqueo de adulto, de desconocido según política y de altas nuevas hasta revisión.
-- Los padres autorizan canales, categorías, películas y series; reglas de edad cuando exista clasificación fiable. Las categorías del proveedor son señales, no fuente infalible.
-- Las denegaciones prevalecen sobre permisos. Un nuevo elemento de una categoría aprobada no queda autorizado por accidente.
-- Ocultar contenidos restringidos de catálogo, EPG, historial, miniaturas, sugerencias, búsqueda, recientes, favoritos, enlaces profundos y reproductor. Validar autorización al arrancar y cambiar contenido, no solo en la UI.
-- PIN de perfil y acceso administrativo protegido (PIN y/o contraseña); intentos limitados, bloqueo y reautenticación. Proteger altas de fuente, cambios de restricciones, restauración y salida hacia perfiles protegidos.
-- Aceptación: crear un canal adulto o sin clasificar en un catálogo de pruebas; actualizar lista; verificar que un perfil infantil no accede aun mediante URL, búsqueda, historial, favorito o restauración. Un PIN incorrecto no permite cambiar permisos. ANALO protege su propio contenido, no sustituye el control parental del sistema operativo.
+- Restricted profiles use a **default-deny allowlist**: block adult content, unclassified items according to policy, and newly imported items until reviewed.
+- Parents authorize channels, categories, movies and series. Apply age restrictions when classifications are trustworthy; provider labels are signals, not authoritative.
+- Denials take precedence. New content in an approved category is not automatically approved.
+- Hide restricted content from search, EPG, artwork, suggestions, favorites, recents and history. Check authorization again immediately before playback, including deep links and restored sessions.
+- Protect administrator settings and access to protected profiles with PIN/password; rate-limit attempts, reauthenticate for sensitive operations and lock after inactivity.
+- Protect source changes, policy modifications, restores and transitions into protected profiles.
+- **Acceptance:** inject an adult/unclassified test item into a refreshed playlist; prove that a restricted profile cannot discover or play it via UI, direct link, favorite, history or restore. Wrong PIN cannot modify policy. ANALO secures its own content, not other apps on the device.
 
-### F07 — Preferencias audiovisuales
+### F07 — Audiovisual preferences
 
-- Audio preferido y alternativo; original o idioma específico cuando la fuente lo permita.
-- Subtítulos desactivados, activados o solo forzados; idioma y estilo/tamaño donde los motores lo permitan.
-- Relación de aspecto, velocidad VOD, tiempo de overlay, reproducción siguiente episodio y preferencias por dispositivo cuando corresponda.
-- Diferenciar cambios temporales de sesión, ajustes guardados para contenido/perfil y valores globales del perfil; prioridad explícita.
-- Aceptación: activar subtítulos en perfil A, cambiar a perfil B con subtítulos desactivados y reproducir sin heredarlos. Al volver a A recuperar su preferencia. Los subtítulos incrustados en la imagen no pueden ocultarse.
+- Preferred and fallback audio language; original audio if available.
+- Subtitles off, on or forced-only, preferred language and style/size where supported.
+- Aspect ratio, VOD speed, overlay duration, next-episode autoplay and optional device overrides.
+- Distinguish temporary session adjustments from explicit per-content and per-profile settings.
+- **Acceptance:** enable subtitles on profile A, switch to B with subtitles off, and verify B does not inherit A's selection. Return to A and recover its preferences. Burned-in subtitles cannot be disabled.
 
-### F08 — Continuar viendo
+### F08 — Continue Watching
 
-- Guardar posición, duración, estado, fecha y selección de audio/subtítulos por perfil y contenido (episodio individual).
-- Guardar cada 5 s durante reproducción y en pausa, seek, cambio de contenido, navegación y lifecycle; escritura transaccional local.
-- Opción continuar desde punto guardado o comenzar desde cero; no reiniciar implícitamente el progreso al abrir una ficha.
-- Fila Continuar viendo ordenada por actividad reciente; una tarjeta por serie con temporada/episodio. El usuario puede marcar visto/no visto o quitar de la fila sin borrar otros perfiles.
-- Umbral propuesto: comenzar a mostrar tras 15 s reproducidos; marcar completado desde 95 % o al finalizar; ajustable tras pruebas. Distinguir posición de máximo alcanzado para permitir rebobinado.
-- Aceptación: cerrar proceso, reiniciar dispositivo o simular interrupción tras una escritura; recuperar sesión cerca del último punto guardado (objetivo <= 10 s de pérdida normal, sujeto al stream y almacenamiento). Cambiar de URL sin cambiar identidad mantiene progreso; fuente sin seek muestra limitación, conserva progreso y no lo sobrescribe por 0.
+- Persist position, duration, status, last-played time and audio/subtitle selection per profile/content (individual episodes).
+- Checkpoint every five seconds during playback and on pause, seek, content switch, navigation and lifecycle events; use transactional local storage.
+- Offer Resume from saved position or Start over; opening a detail page must not reset progress.
+- Sort Continue Watching by recent activity; show one card per series with season/episode. Allow marking watched/unwatched and removing a card without affecting other profiles.
+- Proposed thresholds: show after 15 seconds watched, mark complete at 95% or natural end; tune after testing. Distinguish current position from maximum reached so rewinding is supported.
+- **Acceptance:** kill/restart the app or power-cycle after checkpointing; resume near the last settled position (target <=10 seconds lost in typical conditions). URL changes must not reset stable content IDs. Non-seekable streams show a limitation without overwriting stored progress with zero.
 
-### F09/F10 — Inicio y reconexión
+### F09/F10 — Smart start
 
-- Configuración por dispositivo: último perfil permitido, perfil seguro fijo o selector; último canal, canal fijo, menú, favoritos o Continuar viendo.
-- Abrir en pantalla completa según preferencias. Restaurar al reanudar o arrancar la app. Si no hay canal autorizado disponible, mostrar alternativa segura.
-- Intentar inicio al encender solo con capacidades y configuración permitidas por el dispositivo. Distinguir despertar desde standby de arranque en frío, y mantener opción desactivable. No alterar launcher ni permisos sin consentimiento.
-- Aceptación: probar arranque en frío, standby, cierre y reconexión en Xiaomi TV Box. Si el SO impide autoarranque, la UI indica no compatible y ANALO restaura al abrirse manualmente; nunca omite PIN. Reconexión con límite y cancelación, sin bucles.
+- Per-device startup options: last permitted profile, safe default profile or selector; last channel, fixed channel, menu, favorites, or Continue Watching.
+- Optional full-screen startup and restoration on opening/resuming. If the saved channel is unauthorized/unavailable, choose a safe alternative or prompt.
+- Launch on power-on only when supported by system/device settings. Distinguish standby wake from cold boot; make the option reversible. No launcher replacement or permissions without consent.
+- **Acceptance:** test cold boot, standby, app close and network recovery on Xiaomi. Unsupported auto-launch is explained; manual launch restores the authorized state. Never bypass PIN. Reconnect is bounded and cancelable.
 
-### F11–F14 — Evolución
+### F11–F14 — Expansion
 
-- Android tablet/móvil: layouts táctiles adaptables en vertical/horizontal; explorar organización local (arrastrar y soltar) y luego administración de otros dispositivos vinculados.
-- Exportar/importar categorías, perfiles y progreso de forma selectiva, versionada y protegida; credenciales excluidas por defecto.
-- Sincronización optativa: vinculación segura con código de un solo uso, control de dispositivos, revocación y funcionamiento offline. Conflictos de progreso no combinan perfiles; los cambios de control parental requieren autorización administrativa.
-- Apple/Roku: pruebas de paridad funcional y compatibilidad de codecs, subtítulos, formatos, controles y distribución; adaptar el inicio sin prometer autoarranque universal.
+- Android mobile/tablet: responsive touch layouts, landscape/portrait, fast editing and drag ordering; remote organization after device linking.
+- Versioned backup/import of selected profiles, preferences and progress; exclude credentials by default.
+- Optional sync: secure one-time device linking, review/revoke access, offline operation. Profile isolation and authenticated parental changes apply across devices.
+- Apple/Roku: validate feature parity, codecs, captions, controls, app distribution and startup constraints; no universal auto-launch assumption.
 
-## 5. Requisitos no funcionales
+## 5. Non-functional requirements
 
-- **Accesibilidad:** texto legible a distancia, foco visible, contraste WCAG AA como objetivo, navegación completa sin pantalla táctil; UI táctil usable en tablet.
-- **Rendimiento (metas provisionales):** apertura local a UI utilizable en <= 3 s en condiciones cálidas; cambio de canal p95 <= 3 s en muestra controlada de streaming; medir por separado tiempos de proveedor/red. Catálogo de prueba de 10.000 canales y 50.000 VOD con paginación; sin bloquear UI durante importación.
-- **Fiabilidad:** recuperación al perder red, reintento limitado, persistencia atómica, migraciones de datos probadas, fallos de catálogo no borran datos.
-- **Privacidad:** local-first, telemetría opcional y sin URLs/credenciales; permitir borrar/exportar datos de perfil según permisos.
-- **Compatibilidad:** probar hardware real, al menos Xiaomi TV Box y tablet Android; fuentes HLS, MPEG-TS y VOD representativas, idiomas y subtítulos variados; reportar incompatibilidades.
-- **Distribución:** sin fuentes ni material protegido incorporados; verificar requisitos de tienda antes de publicar. No comprometer licencia comercial u open source hasta decidirla.
+- **Accessibility:** legible at viewing distance, visible focus, target WCAG AA contrast, complete remote navigation and large touch targets.
+- **Performance (provisional targets):** warm launch to usable local UI <=3 s; channel-switch latency p95 <=3 s on controlled streams, with provider/network latency measured separately. Test catalog of 10,000 channels and 50,000 VOD records; use pagination and avoid UI-thread imports.
+- **Reliability:** bounded retries, transactional writes, tested schema migrations, recoverable source failures.
+- **Privacy:** local-first, opt-in diagnostics without credentials or URLs, selective export/delete under profile permissions.
+- **Compatibility:** physical Xiaomi TV Box and Android tablet; representative HLS, MPEG-TS and VOD sources, codecs and multiple languages; document unsupported cases.
+- **Distribution:** no bundled unauthorized content; verify store requirements when publishing. License is an owner decision.
 
-## 6. Roadmap y validación
+## 6. Roadmap and release gates
 
-1. Spike técnico Android TV: importación de fuentes, reproducción, control direccional, persistencia y viabilidad de arranque automático en Xiaomi.
-2. MVP Android TV: F01–F10; test doméstico de uso básico y bloqueo parental con contenidos sintéticos/autorizados.
-3. Android tablet/móvil: UI táctil compartiendo dominio; exportación/importación; pruebas de regresión.
-4. Sincronización opcional y administración entre dispositivos; revisión de amenazas.
-5. iOS/iPadOS/tvOS; Roku en implementación propia tras validar sus capacidades.
+1. Android TV feasibility spike: import, playback, D-pad, persistence and Xiaomi auto-start investigation.
+2. Android TV MVP: F01–F10; household usability and parental tests with synthetic or authorized content.
+3. Android tablet/mobile: shared domain, touch UI, backup and regression tests.
+4. Optional sync and remote administration; threat modeling.
+5. Apple platforms and separately implemented Roku after feature feasibility checks.
 
-### Puertas de salida MVP
+### MVP release gates
 
-- En el perfil analógico es posible ver, cambiar y recuperar canal sin explorar un catálogo.
-- Progreso VOD, audio/subtítulos y favoritos sobreviven a cambio de perfil y reinicio.
-- Pruebas de denegación parental superadas, incluso al introducir contenido nuevo.
-- Sin contraseñas ni datos sensibles en logs, backups no cifrados o control de versiones.
-- Errores de fuente no bloquean el uso de catálogo previamente importado.
-- Estado y limitaciones de autoarranque documentados por dispositivo real.
+- Analog profile can start, switch and recover channels without browsing a large catalog.
+- VOD progress, audio, subtitles and favorites survive profile switches and restart.
+- Default-deny and restricted-content playback tests pass, including newly imported items.
+- No secrets in logs, unencrypted backups or version control.
+- Failed catalog updates preserve previously imported data.
+- Actual boot/wake behavior and limitations documented on the target device.
 
-## 7. Decisiones abiertas
+## 7. Open decisions
 
-- Modelo y versión exactos del Xiaomi TV Box y versiones Android soportadas.
-- Disponibilidad comercial del nombre ANALO y licencia del repositorio.
-- Fuentes autorizadas de prueba, tamaños reales del catálogo y compatibilidad de formatos.
-- Diseño visual final, reglas de navegación circular y umbral de completado.
-- Definición de edades por región, recuperación segura de PIN y políticas de invitados.
-- Alcance de distribución, costos, proveedor de sincronización y orden real de Apple/Roku.
+- Exact Xiaomi model and OS version; minimum Android versions.
+- Brand clearance and repository license.
+- Authorized test sources, real catalog sizes and supported formats.
+- Visual identity, wraparound behavior and completion thresholds.
+- Regional age-rating rules, secure PIN recovery and guest policy.
+- Distribution strategy, sync provider, costs and final Apple/Roku order.
 
-Ver [Arquitectura y stack](ARCHITECTURE.md).
+See [Architecture and technology stack](ARCHITECTURE.md).
