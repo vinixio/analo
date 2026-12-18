@@ -1,0 +1,110 @@
+# ANALO — Development Workflow and Preview Environments
+
+Status: Proposed workflow; the repository initially contains documentation only. The commands and CI jobs below become usable after the Android project is implemented. Creating a branch alone does not start an emulator or deploy anything.
+
+## 1. Branch strategy
+
+- `main`: stable, reviewed releases. The current documentation baseline is not a production build.
+- `develop`: integration branch for the next version.
+- `feature/<topic>`, `fix/<topic>`, `docs/<topic>`: short-lived branches created from current `develop`.
+- `hotfix/<topic>`: exceptional urgent stable bugfix, branched from `main` and propagated to `develop`.
+
+```mermaid
+flowchart LR
+    F[feature or fix branch] -->|PR and checks| D[develop]
+    D -->|release candidate PR and owner review| M[main]
+    M -->|approved tag/release| R[stable artifact]
+    M -->|urgent fix| H[hotfix branch]
+    H -->|reviewed PR| M
+    H -->|backport| D
+```
+
+Keep code changes off `main`. During initialization, add repository-wide guidance to `develop` first and open a reviewed PR to align stable docs. Prefer squash merge to `develop` for feature work; choose a consistent release strategy for `develop` to `main` (merge commit recommended to preserve branch ancestry). Never force-push shared branches.
+
+Recommended GitHub configuration (owner decision): require PR before merging `main`, block deletion/force pushes, require status checks once CI exists, and optionally protect `develop`. Avoid requiring a second person to approve if the owner currently works alone. Require independent review where collaborators are present. Do not change repository settings without owner approval.
+
+Example:
+```bash
+git clone https://github.com/vinixio/analo.git
+cd analo
+git fetch origin
+git switch develop
+git pull --ff-only origin develop
+git switch -c feature/analog-mode
+# implement and verify
+git add <changed-files>
+git commit -m "feat: implement analog navigation"
+git push -u origin feature/analog-mode
+# Open a PR against develop on GitHub.
+```
+
+## 2. Local Android development and preview
+
+Install Android Studio with Android SDK, compatible JDK and Android Emulator; use Android Studio Device Manager to create a virtual TV device with an available Android TV system image, plus phone and tablet AVDs. Configure the SDK/Gradle according to the implemented project. Hardware acceleration/virtualization and adequate RAM/storage are important. A remote coding session may not provide GPU, KVM or GUI access: inspect the environment before promising a live emulator.
+
+Suggested targets (choose available system images):
+
+| Target | Purpose |
+| --- | --- |
+| Android TV 1080p / TV 16:9 | D-pad, focus, viewing layout, overlays, analog mode |
+| Android phone | Touch, portrait, landscape |
+| Android tablet | Large-screen adaptive UI and management |
+| Physical Xiaomi TV Box | Actual boot/wake, decoder/audio/subtitle/remote/network behavior |
+
+From an existing Android project:
+1. Check out the desired feature branch or `develop`.
+2. Open project in Android Studio and sync Gradle.
+3. In Device Manager create/boot the target AVD; select it and Run the debug variant.
+4. Use emulator controls/keyboard D-pad where supported. Re-run/apply compatible changes when editing; check focus, back and profile isolation.
+5. Build previews using Compose `@Preview` for deterministic screen states; run interactive previews or deploy to the emulator where available.
+
+For command-line workflows, use the SDK emulator and ADB:
+```bash
+emulator -list-avds
+emulator -avd <your-tv-avd>
+adb devices
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew lintDebug
+# After the project layout and APK path exist:
+adb install -r <debug-apk-path>
+adb shell input keyevent KEYCODE_DPAD_RIGHT
+adb shell input keyevent KEYCODE_DPAD_CENTER
+adb exec-out screencap -p > screenshot.png
+```
+Gradle task names and paths depend on the actual modules/variants; update examples when implemented. Emulator playback and decoder behavior may differ from physical devices. For device testing, use authorized streams and follow the system's supported ADB connection flow; never expose debug ADB publicly.
+
+## 3. Development vs stable installs
+
+Use a distinct debug/development application ID suffix (proposed `.dev`) and a clear launcher label such as "ANALO Dev" once the Android build exists. Give development and stable installs independent app data (Room, DataStore, PIN, providers), so debugging/migrations cannot overwrite household settings in the regular app. Use debug-only fixture injection; no bundled real IPTV credentials or unauthorized content. Never use production signing credentials for dev.
+
+An emulator is a device, not a deployment associated with a Git branch. It runs whatever built APK you install. Keep separate AVDs/snapshots when testing incompatible versions; document the branch and commit SHA visible in dev builds, screenshots and test artifacts.
+
+## 4. Planned CI and preview artifacts
+
+Add GitHub Actions only once runnable code exists. Initial CI jobs should:
+- Run on PRs to `develop` and `main`, and pushes to `develop`.
+- Use a compatible pinned JDK, Gradle wrapper validation, Gradle caching and least-privilege permissions; avoid secrets in PRs and pin trusted action versions.
+- Run formatting/lint, unit tests and Android debug build. Upload test reports and development APK with the commit SHA; no stable signing or production release on develop.
+- Later add instrumented smoke tests with Android emulator runner or Gradle Managed Devices on a compatible, accelerated runner. Check if a suitable Android TV image is supported; fall back to local/physical TV checks when it is not.
+- Capture UI screenshot artifacts of analog screen/overlay, profile selector, continue watching, parental lock/error and tablet screens with test fixtures. Publish only synthetic data and no secret-bearing URLs.
+
+GitHub Actions can produce an installable artifact and screenshot/recording evidence per PR. It is not a persistent interactive hosted Android emulator by itself. A live browser-accessible Android lab requires explicitly provisioned infrastructure or a supported remote-device service, and security/cost review. Do not promise this capability before it exists. Running locally in Android Studio is the lowest-complexity starting option.
+
+No CI workflow, APK or emulator has been provisioned yet. When code is introduced, agents must distinguish a static Compose preview from runtime screenshots and state what checks actually ran.
+
+## 5. PR acceptance and release gates
+
+- Describe change and PRD IDs, screenshots/recording if UI changed, test commands/results, and any gaps.
+- For UI: English/Spanish, focus/keyboard, Back behavior, loading/empty/error/denied states, no overlap/clipping. Use synthetic data.
+- For playback: actual seek/progress persistence, audio/subtitle preference isolation, reconnect and provider refresh; exercise authorization and source failures.
+- On physical Xiaomi: validate standby/cold boot, automatic launch feasibility, remote quirks, network recovery and codec/audio track matrix; emulator alone cannot prove those.
+- Merge tested changes to develop through PR. Cut release candidate only after accepted integration, hardware smoke and owner review.
+- Promote develop to main via approved PR. Tag stable releases and publish signed packages only with owner approval. No release automation should bypass approval.
+
+## References
+
+- [Android Studio: Create and manage virtual devices](https://developer.android.com/studio/run/managing-avds)
+- [Android Emulator](https://developer.android.com/studio/run/emulator/)
+- [Jetpack Compose previews](https://developer.android.com/develop/ui/compose/tooling/previews)
+- [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
