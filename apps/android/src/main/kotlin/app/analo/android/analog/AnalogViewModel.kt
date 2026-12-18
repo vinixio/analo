@@ -4,11 +4,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.analo.android.AppContainer
 import app.analo.android.data.AnalogPrefs
+import app.analo.android.data.CatalogRepository
 import app.analo.domain.analog.AnalogAction
 import app.analo.domain.analog.AnalogState
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.catalog.Movie
 import app.analo.domain.catalog.MovieCategory
+import app.analo.domain.catalog.Episode
+import app.analo.domain.catalog.Series
+import app.analo.domain.catalog.SeriesCategory
+import app.analo.domain.catalog.SeriesDetail
+import app.analo.domain.profile.canAccessEpisode
+import app.analo.domain.profile.filterSeries
+import app.analo.domain.progress.SeriesContinueCard
+import app.analo.domain.progress.SeriesContinueWatching
+import app.analo.domain.progress.ProgressStatus
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import app.analo.domain.preferences.MediaPreferences
 import app.analo.domain.profile.PolicyEditor
 import app.analo.domain.profile.filterMovies
@@ -30,7 +43,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod, Parental }
+enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode }
 
 /** A Continue Watching card: the movie plus its saved progress. */
 data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
@@ -38,7 +51,33 @@ data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
 data class MovieDetail(val movie: Movie, val progress: PlaybackProgress?)
 
 /** What the VOD player was asked to open. [startMs] is already clamped by the resume policy. */
-data class VodRequest(val movie: Movie, val startMs: Long, val preferences: MediaPreferences)
+data class VodRequest(
+    val contentId: ContentId,
+    val title: String,
+    val startMs: Long,
+    val preferences: MediaPreferences,
+    /** Set for episodes: authorization is decided by the series, and BACK returns to the episode page. */
+    val seriesId: ContentId? = null,
+)
+
+sealed interface SeriesLoad {
+    data object Loading : SeriesLoad
+    data class Failed(val reason: ImportFailureReason) : SeriesLoad
+    data class Loaded(val detail: SeriesDetail) : SeriesLoad
+}
+
+/** Series page state. [card] is the single Continue Watching entry of this series, if any. */
+data class SeriesPage(
+    val series: Series,
+    val load: SeriesLoad = SeriesLoad.Loading,
+    val progress: Map<ContentId, PlaybackProgress> = emptyMap(),
+    val card: SeriesContinueCard? = null,
+    val season: Int? = null,
+    /** Last opened episode, so focus returns to it when coming back from the episode page. */
+    val focusEpisode: ContentId? = null,
+)
+
+data class EpisodePage(val episode: Episode, val series: Series, val progress: PlaybackProgress?)
 
 enum class PlaybackStatus { Idle, Loading, Playing, Error }
 
@@ -83,6 +122,12 @@ data class AnalogUiState(
     val continueItems: List<ContinueItem> = emptyList(),
     val detail: MovieDetail? = null,
     val vod: VodRequest? = null,
+    val series: List<SeriesCategory> = emptyList(),
+    val seriesContinue: List<SeriesContinueCard> = emptyList(),
+    val seriesPage: SeriesPage? = null,
+    val episodePage: EpisodePage? = null,
+    /** Last opened series on the list, so focus returns to it. */
+    val lastSeriesId: ContentId? = null,
     val policies: Map<ProfileId, app.analo.domain.profile.ParentalPolicy> = emptyMap(),
 ) {
     val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
@@ -110,6 +155,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         val entry = profiles.active
         val visible = Authorization.filter(entry.profile, entry.policy, snap.catalog.categories)
         val visibleMovies = Authorization.filterMovies(entry.profile, entry.policy, snap.catalog.movies)
+        val visibleSeries = Authorization.filterSeries(entry.profile, entry.policy, snap.catalog.series)
         _state.update { s ->
             val switched = s.profile.id != entry.profile.id
             var analog = (if (switched) AnalogState.initial(emptyList()) else s.analog).copy(categories = visible).normalized()
@@ -124,6 +170,12 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 profile = entry.profile,
                 profiles = profiles.profiles,
                 movies = visibleMovies,
+                series = visibleSeries,
+                // Another profile's series cards and pages never survive a switch.
+                seriesContinue = if (switched) emptyList() else s.seriesContinue,
+                seriesPage = if (switched) null else s.seriesPage,
+                episodePage = if (switched) null else s.episodePage,
+                lastSeriesId = if (switched) null else s.lastSeriesId,
                 policies = profiles.entries.associate { it.profile.id to it.policy },
                 // Never keep another profile's cards, details or player request after a switch.
                 continueItems = if (switched) emptyList() else s.continueItems,
@@ -169,14 +221,19 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         when (s.destination) {
             Destination.Vod -> { exitVod(); return }
             Destination.Detail -> { refreshContinue() }
+            Destination.SeriesDetail -> { refreshSeriesContinue() }
+            Destination.Episode -> { reloadSeriesPage() }
             else -> Unit
         }
         _state.update {
             when (it.destination) {
                 Destination.Live -> it.copy(destination = Destination.Menu, infoVisible = false)
                 Destination.Menu -> it.copy(destination = Destination.Live)
-                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Parental -> it.copy(destination = Destination.Menu)
+                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Parental, Destination.Series ->
+                    it.copy(destination = Destination.Menu)
                 Destination.Detail -> it.copy(destination = Destination.Movies)
+                Destination.SeriesDetail -> it.copy(destination = Destination.Series, seriesPage = null)
+                Destination.Episode -> it.copy(destination = Destination.SeriesDetail, episodePage = null)
                 Destination.Vod -> it.copy(destination = Destination.Detail)
             }
         }
@@ -364,7 +421,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             val prefs = container.mediaPrefs.load(entry.profile.id)
             _state.update {
                 if (it.profile.id != entry.profile.id) it
-                else it.copy(vod = VodRequest(movie, start, prefs), destination = Destination.Vod, playback = PlaybackStatus.Idle)
+                else it.copy(vod = VodRequest(movie.id, movie.title, start, prefs), destination = Destination.Vod, playback = PlaybackStatus.Idle)
             }
         }
     }
@@ -372,8 +429,9 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     /** The player flushes through [exitVod]; the detail page is reloaded after the flush so it shows fresh progress. */
     fun exitVod() {
         container.progress.end()
-        _state.update { it.copy(destination = Destination.Detail, vod = null) }
-        reloadDetail()
+        val episode = _state.value.vod?.seriesId != null
+        _state.update { it.copy(destination = if (episode) Destination.Episode else Destination.Detail, vod = null) }
+        if (episode) reloadEpisode() else reloadDetail()
     }
 
     fun saveMediaPreferences(preferences: MediaPreferences) =
@@ -397,15 +455,167 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    // ---- series --------------------------------------------------------------------------------
+
+    private fun allSeries() = _state.value.series.flatMap { it.series }
+
+    fun openSeriesList() {
+        go(Destination.Series)
+        refreshSeriesContinue()
+    }
+
+    /** One card per series: the most recent episode in progress, or the next unwatched one after a completed episode. */
+    private fun refreshSeriesContinue() {
+        val entry = profileRepo.state.value.active
+        viewModelScope.launch {
+            val progress = container.progress.listForProfile(entry.profile.id)
+            val known = allSeries().associateBy { it.id }
+            val candidates = container.seriesPrefs.recent(entry.profile.id).mapNotNull { known[it] }
+                .filter { Authorization.canAccess(entry.profile, entry.policy, it.id) }
+            val details = coroutineScope {
+                candidates.map { s -> async { container.catalog.loadSeries(s.id).getOrNull() } }.awaitAll().filterNotNull()
+            }
+            val cards = SeriesContinueWatching.cards(details, progress, entry.profile, entry.policy)
+            _state.update { if (it.profile.id == entry.profile.id) it.copy(seriesContinue = cards) else it }
+        }
+    }
+
+    /** Opens a series page. Authorization is checked here, not only when the list was drawn. */
+    fun openSeries(id: ContentId) {
+        val entry = profileRepo.state.value.active
+        if (!Authorization.canAccess(entry.profile, entry.policy, id)) return
+        val series = allSeries().firstOrNull { it.id == id } ?: return
+        _state.update { it.copy(seriesPage = SeriesPage(series), destination = Destination.SeriesDetail, lastSeriesId = id) }
+        loadSeriesPage(series)
+    }
+
+    fun retrySeries() = _state.value.seriesPage?.let { loadSeriesPage(it.series) }
+
+    private fun reloadSeriesPage() = _state.value.seriesPage?.let { loadSeriesPage(it.series) }
+
+    private fun loadSeriesPage(series: Series) {
+        val entry = profileRepo.state.value.active
+        viewModelScope.launch {
+            _state.update { s -> s.seriesPage?.takeIf { it.series.id == series.id }?.let { p -> s.copy(seriesPage = p.copy(load = if (p.load is SeriesLoad.Loaded) p.load else SeriesLoad.Loading)) } ?: s }
+            val result = container.catalog.loadSeries(series.id)
+            val progress = container.progress.listForProfile(entry.profile.id).associateBy { it.key.content }
+            _state.update { s ->
+                val page = s.seriesPage
+                if (s.profile.id != entry.profile.id || page == null || page.series.id != series.id) s
+                else result.fold(
+                    onSuccess = { detail ->
+                        val card = SeriesContinueWatching.pick(detail, progress)
+                        val season = page.season?.takeIf { n -> detail.seasons.any { it.number == n } }
+                            ?: card?.episode?.seasonNumber ?: detail.seasons.firstOrNull()?.number
+                        s.copy(seriesPage = page.copy(load = SeriesLoad.Loaded(detail), progress = progress, card = card, season = season))
+                    },
+                    onFailure = { e -> s.copy(seriesPage = page.copy(load = SeriesLoad.Failed(CatalogRepository.reasonOf(e)))) },
+                )
+            }
+        }
+    }
+
+    fun selectSeason(number: Int) = _state.update { s -> s.seriesPage?.let { s.copy(seriesPage = it.copy(season = number)) } ?: s }
+
+    private fun loadedDetail(): SeriesDetail? = (_state.value.seriesPage?.load as? SeriesLoad.Loaded)?.detail
+
+    fun openEpisode(id: ContentId) {
+        val entry = profileRepo.state.value.active
+        val page = _state.value.seriesPage ?: return
+        if (!Authorization.canAccessEpisode(entry.profile, entry.policy, page.series.id)) return
+        val episode = loadedDetail()?.episodes?.firstOrNull { it.id == id } ?: return
+        _state.update { s ->
+            if (s.profile.id != entry.profile.id) s
+            else s.copy(
+                episodePage = EpisodePage(episode, page.series, page.progress[id]),
+                seriesPage = page.copy(focusEpisode = id),
+                destination = Destination.Episode,
+            )
+        }
+    }
+
+    private fun reloadEpisode() {
+        val entry = profileRepo.state.value.active
+        val page = _state.value.episodePage ?: return
+        viewModelScope.launch {
+            val progress = container.progress.get(ProgressKey(entry.profile.id, page.episode.id))
+            _state.update { s ->
+                if (s.profile.id != entry.profile.id) s else s.copy(episodePage = s.episodePage?.takeIf { it.episode.id == page.episode.id }?.copy(progress = progress) ?: s.episodePage)
+            }
+            reloadSeriesPage()
+        }
+    }
+
+    /** Plays the card of the series page (resume, or the next unwatched episode). */
+    fun playSeriesCard(startOver: Boolean) {
+        val page = _state.value.seriesPage ?: return
+        val episode = page.card?.episode ?: loadedDetail()?.episodes?.firstOrNull() ?: return
+        playEpisode(episode, page.progress[episode.id], startOver)
+    }
+
+    fun playOpenEpisode(startOver: Boolean) {
+        val page = _state.value.episodePage ?: return
+        playEpisode(page.episode, page.progress, startOver)
+    }
+
+    /** [startOver] is the only path that resets a saved episode position. */
+    private fun playEpisode(episode: Episode, progress: PlaybackProgress?, startOver: Boolean) {
+        val entry = profileRepo.state.value.active
+        if (playbackUrl(episode.id, episode.seriesId) == null) return
+        viewModelScope.launch {
+            if (startOver) container.progress.act { startOver(ProgressKey(entry.profile.id, episode.id)) }
+            val start = if (startOver) 0L else when (val d = ResumePolicy.decide(progress, episode.durationMs)) {
+                is ResumeDecision.Resume -> d.positionMs
+                ResumeDecision.FromStart -> 0L
+            }
+            val prefs = container.mediaPrefs.load(entry.profile.id)
+            container.seriesPrefs.remember(entry.profile.id, episode.seriesId)
+            val title = _state.value.seriesPage?.series?.title.orEmpty()
+            _state.update {
+                if (it.profile.id != entry.profile.id) it
+                else it.copy(
+                    vod = VodRequest(episode.id, title, start, prefs, episode.seriesId),
+                    episodePage = EpisodePage(episode, it.seriesPage?.series ?: Series(episode.seriesId, title), progress),
+                    destination = Destination.Vod,
+                    playback = PlaybackStatus.Idle,
+                )
+            }
+        }
+    }
+
+    fun markEpisodeWatched(watched: Boolean) {
+        val entry = profileRepo.state.value.active
+        val episode = _state.value.episodePage?.episode ?: return
+        val key = ProgressKey(entry.profile.id, episode.id)
+        viewModelScope.launch {
+            container.progress.act { if (watched) markWatched(key) else markUnwatched(key) }
+            if (watched) container.seriesPrefs.remember(entry.profile.id, episode.seriesId)
+            reloadEpisode()
+        }
+    }
+
+    fun removeSeriesFromContinueWatching() {
+        val entry = profileRepo.state.value.active
+        val card = _state.value.seriesPage?.card ?: return
+        viewModelScope.launch {
+            container.progress.act { removeFromContinueWatching(ProgressKey(entry.profile.id, card.anchor)) }
+            reloadSeriesPage()
+        }
+    }
+
     // ---- playback ------------------------------------------------------------------------------
 
     /**
      * Resolves the stream locator right before playback, re-checking authorization against the
      * *current* profile (ARCHITECTURE.md section 7). Returns null for anything it may not play.
+     * Episodes pass their [seriesId]: they inherit the series decision and are never authorized by their own id.
      */
-    fun playbackUrl(id: ContentId?): String? {
+    fun playbackUrl(id: ContentId?, seriesId: ContentId? = null): String? {
         val entry = profileRepo.state.value.active
-        if (id == null || !Authorization.canAccess(entry.profile, entry.policy, id)) return null
+        if (id == null) return null
+        val allowed = if (seriesId != null) Authorization.canAccessEpisode(entry.profile, entry.policy, seriesId)
+        else Authorization.canAccess(entry.profile, entry.policy, id)
+        if (!allowed) return null
         return container.catalog.locatorFor(id)
     }
 

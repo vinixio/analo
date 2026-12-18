@@ -35,6 +35,8 @@ class ProgressService(store: ProgressStore, clock: () -> Long) {
     fun flush(reason: FlushReason) { scope.launch { writer.flush(reason) } }
     fun end() { scope.launch { writer.end() } }
 
+    suspend fun listForProfile(profile: ProfileId): List<PlaybackProgress> = withContext(dispatcher) { reader.listForProfile(profile) }
+
     suspend fun get(key: ProgressKey): PlaybackProgress? = withContext(dispatcher) { reader.get(key) }
 
     suspend fun continueWatching(profile: Profile, policy: ParentalPolicy): List<PlaybackProgress> =

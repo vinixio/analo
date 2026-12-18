@@ -4,6 +4,11 @@ import app.analo.domain.catalog.Category
 import app.analo.domain.catalog.CategoryId
 import app.analo.domain.catalog.Channel
 import app.analo.domain.catalog.ContentId
+import app.analo.domain.catalog.Episode
+import app.analo.domain.catalog.Season
+import app.analo.domain.catalog.Series
+import app.analo.domain.catalog.SeriesCategory
+import app.analo.domain.catalog.SeriesDetail
 import app.analo.providers.ImportedCatalog
 
 /**
@@ -30,5 +35,17 @@ fun fallbackCatalog(): ImportedCatalog {
         Category(CategoryId("empty"), "Empty", emptyList()),
         cat("music", "Music", 30, "Vinyl Hour", "Evening Jazz"),
     )
-    return ImportedCatalog(categories, locators)
+    // Synthetic series: imaginary titles over the same public test streams.
+    val seriesId = ContentId("xt:series:fixture")
+    val episodes = (1..4).map { n ->
+        Episode(ContentId("xt:episode:fixture-$n"), seriesId, if (n <= 2) 1 else 2, if (n <= 2) n else n - 2, "Fixture episode $n", null)
+            .also { locators[it.id] = streams[n % streams.size] }
+    }
+    val series = Series(seriesId, "Harbor Tales")
+    val detail = SeriesDetail(series, episodes.groupBy { it.seasonNumber }.map { (n, list) -> Season(n, list) })
+    return ImportedCatalog(
+        categories, locators,
+        series = listOf(SeriesCategory(CategoryId("fixture-series"), "Drama", listOf(series))),
+        seriesDetails = mapOf(seriesId to detail),
+    )
 }

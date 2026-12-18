@@ -167,7 +167,7 @@ Screenshots: `docs/screenshots/milestone-3/`. Commands: `./gradlew clean :core:d
 - No power-cycle or Xiaomi TV Box testing; seek step and overlay timing (3 s) are unvalidated proposals.
 - Audio selection is cycled between device default, English and Spanish and was not verified against a real multi-audio file; only subtitles were observed at runtime. Forced-only subtitles and per-content overrides are not implemented.
 - Progress is keyed by stable content id, but a source refresh that changes ids is not yet reconciled.
-- Series, episodes and "one card per series" are not implemented. Mark watched/unwatched, Start over and Remove were verified by unit tests and visible controls, not each exercised on the emulator.
+- Series are covered in section 11. Mark watched/unwatched, Start over and Remove were verified by unit tests and visible controls, not each exercised on the emulator.
 - Returning from the player restores the detail page but not the exact originating shelf card.
 - The Spanish UI was not reviewed at runtime.
 - The `media_prefs` and profile stores are still SharedPreferences; Room is deferred.
@@ -188,5 +188,32 @@ Kid started at "0 of 4 allowed". After the PIN, one movie was allowed: Kid's Mov
 - No age ratings or adult-content flags yet (provider labels are only signals); no search, favorites or history to filter yet.
 - Hiding an item does not yet stop a player already open in that profile mid-session (the check runs at entry and before playback).
 - Items are shown per category; there is no bulk "allow everything" for the whole source, and no review queue for new content.
-- Series are not imported yet, so they cannot be managed. Spanish UI not reviewed at runtime.
+- Series are manageable per series since section 11. Spanish UI not reviewed at runtime.
 - Emulator only; the Xiaomi TV Box is untested.
+
+## 11. Series and episodes (Milestone 4, part 2)
+
+Traceability: PRD F02 (series), F06 (parental), F08 (one Continue Watching card per series); DESIGN.md "series shelf groups to the next/current episode".
+
+- **Import (Xtream only):** `get_series_categories` and `get_series` are imported with the catalog (ids `xt:series:<series_id>`). Seasons and episodes come from `get_series_info&series_id=` **on demand** when a series is opened (ids `xt:episode:<id>`), then cached until the next catalog import. Locators `$base/series/<user>/<pass>/<episode_id>.<ext>` stay private (`ImportedCatalog`, `SeriesDetailResult`; both have redacted `toString`). Any series failure leaves live and movie import untouched; a failed detail load shows a localized error with Retry. M3U sources have no series.
+- **Authorization:** default-deny by series id (`Authorization.filterSeries`); episodes inherit the series decision (`canAccessEpisode`), an episode id never authorizes anything on its own. Checked when the list is built, when a series or episode is opened, and again when the player URL is resolved.
+- **Progress:** per episode, through the existing `CheckpointWriter`/`ProgressStore`. `SeriesContinueWatching` (pure, tested) yields one card per series: the most recently played meaningful episode if in progress; otherwise the next episode (in season/episode order) that is not completed after a completed one; none when the series is finished or the card was removed. Because progress is keyed by episode id only, `SeriesPrefs` remembers per profile the last 20 played series ids so Continue Watching knows which details to load.
+- **UI:** quick menu "Series" -> series list (Continue shelf + categories) -> series page (Resume/Start over or next episode, remove from Continue, seasons, episodes) -> episode page (Play/Resume, Start over, Mark watched/not watched) -> existing VOD player. BACK goes one level up; the player returns to the episode page. Focus: first card on entry, last series restored on the list, last episode restored on the series page, Retry/Back while loading or failed.
+- **Parental:** series appear as groups (kind "Series"); allow/hide per series or for the whole category. Episodes follow their series.
+- **Debug fixture:** debug builds without a source show one synthetic series ("Harbor Tales") over public test streams.
+
+### Verification
+
+`./gradlew clean :core:domain:test :core:providers:test :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleRelease` passes. Unit tests cover series authorization, the one-card-per-series rules, Xtream series parsing, private locators and failure isolation.
+
+**Not verified at runtime:** no emulator or device was used for this change. D-pad focus, the player flow and the Spanish UI are untested on screen.
+
+### Known limitations
+
+- Episodes are not auto-advanced; there is no "next episode" prompt at the end of playback.
+- Continue Watching needs the series details, so opening the Series list fetches up to 20 recently played series' episodes (cached; failures just omit that card). Progress of a series never played on this install is not discovered.
+- No series artwork, plot, cast or ratings; episode titles come from the provider as is. A season missing from provider data is not synthesized.
+- Series that the catalog refresh removes keep their saved progress but disappear from Continue Watching.
+- Mark watched works per episode, not for a whole season or series.
+- Series Continue Watching is shown on the Series screen only (there is no combined Movies + Series home yet).
+- Emulator and Xiaomi TV Box testing pending.
