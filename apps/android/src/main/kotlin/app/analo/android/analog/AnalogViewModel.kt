@@ -10,7 +10,10 @@ import app.analo.domain.catalog.ContentId
 import app.analo.domain.catalog.Movie
 import app.analo.domain.catalog.MovieCategory
 import app.analo.domain.preferences.MediaPreferences
+import app.analo.domain.profile.PlaybackCheck
+import app.analo.domain.profile.PlaybackGuard
 import app.analo.domain.profile.PolicyEditor
+import app.analo.domain.review.ReviewQueue
 import app.analo.domain.profile.filterMovies
 import app.analo.domain.progress.PlaybackProgress
 import app.analo.domain.progress.ProgressKey
@@ -84,6 +87,8 @@ data class AnalogUiState(
     val detail: MovieDetail? = null,
     val vod: VodRequest? = null,
     val policies: Map<ProfileId, app.analo.domain.profile.ParentalPolicy> = emptyMap(),
+    /** Catalog ids the administrator has not decided on yet (review queue). */
+    val pendingReview: List<ContentId> = emptyList(),
 ) {
     val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
 }
@@ -101,17 +106,28 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch {
             // Re-evaluated whenever the catalog or the active profile changes.
-            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state) { c, p -> c to p }
-                .collect { (snap, profiles) -> apply(snap, profiles) }
+            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state, container.review.reviewed) { c, p, r -> Triple(c, p, r) }
+                .collect { (snap, profiles, reviewed) -> apply(snap, profiles, reviewed) }
         }
     }
 
-    private fun apply(snap: app.analo.android.data.CatalogSnapshot, profiles: app.analo.android.data.ProfilesState) {
+    private fun apply(
+        snap: app.analo.android.data.CatalogSnapshot,
+        profiles: app.analo.android.data.ProfilesState,
+        reviewed: Set<ContentId>,
+    ) {
         val entry = profiles.active
+        val catalogIds = snap.catalog.categories.flatMap { c -> c.channels.map { it.id } } +
+            snap.catalog.movies.flatMap { c -> c.movies.map { it.id } }
+        if (!snap.loading) container.review.forgetUnknown(catalogIds)
         val visible = Authorization.filter(entry.profile, entry.policy, snap.catalog.categories)
         val visibleMovies = Authorization.filterMovies(entry.profile, entry.policy, snap.catalog.movies)
         _state.update { s ->
             val switched = s.profile.id != entry.profile.id
+            // Live policy recheck: leave a movie page or player the active profile may no longer open.
+            fun stops(id: ContentId?) = PlaybackGuard.recheck(entry.profile, entry.policy, id) == PlaybackCheck.Stop
+            val vodStopped = s.vod != null && stops(s.vod.movie.id)
+            val detailStopped = s.detail != null && s.destination == Destination.Detail && stops(s.detail.movie.id)
             var analog = (if (switched) AnalogState.initial(emptyList()) else s.analog).copy(categories = visible).normalized()
             val key = snap.revision to entry.profile.id
             if (key != restoredKey && !snap.loading) {
@@ -125,10 +141,12 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 profiles = profiles.profiles,
                 movies = visibleMovies,
                 policies = profiles.entries.associate { it.profile.id to it.policy },
+                pendingReview = ReviewQueue.pending(catalogIds, reviewed),
                 // Never keep another profile's cards, details or player request after a switch.
                 continueItems = if (switched) emptyList() else s.continueItems,
-                detail = if (switched) null else s.detail,
-                vod = if (switched) null else s.vod,
+                detail = if (switched || detailStopped || vodStopped) null else s.detail,
+                vod = if (switched || vodStopped) null else s.vod,
+                destination = if (vodStopped || detailStopped) Destination.Movies else s.destination,
                 playback = if (switched) PlaybackStatus.Idle else s.playback,
                 infoVisible = if (switched) false else s.infoVisible,
                 catalogLoading = snap.loading,
@@ -310,7 +328,10 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             return false
         }
         security.touch()
-        return profileRepo.updatePolicy(profile) { p, policy -> PolicyEditor.setVisible(p, policy, ids, visible) }
+        val updated = profileRepo.updatePolicy(profile) { p, policy -> PolicyEditor.setVisible(p, policy, ids, visible) }
+        // Allowing or hiding is a decision, so the items leave the review queue; nothing is reviewed implicitly.
+        if (updated) container.review.markReviewed(ids)
+        return updated
     }
 
     // ---- movies and progress ---------------------------------------------------------------------

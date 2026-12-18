@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
 
                 val live = state.destination == Destination.Live || state.destination == Destination.Menu
                 val channelId = state.analog.currentChannel?.id
-                val url = remember(channelId, state.catalogRevision, live, state.profile.id) {
+                val url = remember(channelId, state.catalogRevision, live, state.profile.id, state.policies[state.profile.id]) {
                     if (live) viewModel.playbackUrl(channelId) else null
                 }
 

@@ -186,7 +186,23 @@ Kid started at "0 of 4 allowed". After the PIN, one movie was allowed: Kid's Mov
 
 ### Known limitations
 - No age ratings or adult-content flags yet (provider labels are only signals); no search, favorites or history to filter yet.
-- Hiding an item does not yet stop a player already open in that profile mid-session (the check runs at entry and before playback).
-- Items are shown per category; there is no bulk "allow everything" for the whole source, and no review queue for new content.
+- Mid-session hiding is now rechecked (see section 11) but only unit-tested, not runtime-verified.
+- Bulk and review queue: see section 11.
 - Series are not imported yet, so they cannot be managed. Spanish UI not reviewed at runtime.
 - Emulator only; the Xiaomi TV Box is untested.
+
+## 11. Review queue, live policy recheck and bulk actions
+
+Traceability: PRD F06 ("newly imported items until reviewed").
+
+- **Review queue:** `ReviewQueue` (pure, tested) computes `pending(catalogIds, reviewed)`. `ReviewStore` persists a device-wide set of reviewed content ids. An import never marks anything reviewed; only an allow or hide decision from the Parental screen does. Restricted profiles keep not seeing pending items through default-deny. The Parental screen shows a "New content" group first, and each profile entry shows "N new". Reviewed ids that left the catalog are pruned, except when the catalog is empty (a failed import cannot make items look new again).
+- **Live recheck:** `PlaybackGuard.recheck` (pure, tested) is evaluated on every policy, profile or catalog change. If the active profile can no longer access the open movie, the player and detail page are closed and the app returns to Movies. The live player URL is re-resolved when the active profile's policy changes, so a hidden channel stops (the live list moves to another authorized channel or none).
+- **Bulk actions:** "Allow everything in this source" and "Hide everything" per profile, each behind a confirmation screen whose initial focus is Cancel; BACK also cancels. They mark all items reviewed.
+
+### Verification
+`./gradlew clean :core:domain:test :core:providers:test :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleRelease` passes. Runtime (emulator/device) behavior and D-pad focus were NOT verified; they are reasoned from code only.
+
+### Known limitations
+- The reviewed set is device-wide, not per profile or per source: deciding for one profile removes the items from "New content" for all. Existing installs will see the whole current catalog as new once.
+- Live-channel stop relies on the existing list normalization and URL re-resolution, not a dedicated UI test.
+- Series are not covered.
