@@ -20,6 +20,7 @@ ANALO is a family-friendly, customizable IPTV player project, designed first for
 | [Product Requirements Document](docs/PRD.md) | Vision, scope, requirements, acceptance criteria and roadmap. |
 | [Architecture and technology stack](docs/ARCHITECTURE.md) | Modular architecture, technology choices, playback, persistence, security and cross-platform strategy. |
 | [Interface design guidelines](docs/DESIGN.md) | Visual identity, navigation, layout, accessibility and UI previews. |
+| [Interaction and remote control specification](docs/INTERACTION.md) | Button mappings, input priority, focus, touch and usability acceptance tests. |
 | [Development workflow](docs/DEVELOPMENT.md) | Branches, testing, emulator previews and release gates. |
 | [Agent instructions](AGENTS.md) | Repository-wide implementation and verification rules. |
 
