@@ -76,3 +76,18 @@ class AnalogNavigationTest {
         assertEquals("n1", s.channelId?.value)
     }
 }
+
+class AnalogRestoreTest {
+    private fun cat(id: String, vararg ch: String) =
+        Category(CategoryId(id), id, ch.map { Channel(ContentId(it), null, it) })
+
+    @Test
+    fun `restores remembered selection and falls back when it vanished`() {
+        val base = AnalogState.initial(listOf(cat("a", "a1", "a2"), cat("b", "b1", "b2")))
+        val ok = base.restored(CategoryId("b"), ContentId("b2"), mapOf(CategoryId("a") to ContentId("a2")))
+        assertEquals("b2", ok.channelId?.value)
+        assertEquals("a2", ok.reduce(AnalogAction.PreviousCategory).channelId?.value)
+        val gone = base.restored(CategoryId("zzz"), ContentId("nope"), emptyMap())
+        assertEquals("a1", gone.channelId?.value)
+    }
+}

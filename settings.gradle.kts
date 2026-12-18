@@ -17,5 +17,6 @@ dependencyResolutionManagement {
 rootProject.name = "analo"
 
 include(":core:domain")
+include(":core:providers")
 include(":apps:android")
 include(":core:designsystem")

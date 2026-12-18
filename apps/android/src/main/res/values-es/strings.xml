@@ -5,10 +5,41 @@
     <string name="menu_movies">Películas</string>
     <string name="menu_series">Series</string>
     <string name="menu_guide">Guía de programación</string>
+    <string name="menu_settings">Configuración</string>
     <string name="menu_return_to_live">Volver a la TV</string>
     <string name="menu_unavailable">Aún no disponible</string>
     <string name="empty_title">No hay canales disponibles</string>
     <string name="empty_hint">Pulsa Atrás para abrir el menú.</string>
+    <string name="state_loading">Cargando canales…</string>
+    <string name="state_no_source">No hay ninguna fuente configurada. Pulsa Atrás y abre Configuración.</string>
+    <string name="playback_error">Este canal no se puede reproducir ahora. Pulsa arriba o abajo para cambiar de canal.</string>
     <string name="overlay_channel_description">Canal %1$s, %2$s, categoría %3$s</string>
     <string name="channel_number_format">%1$02d</string>
+
+    <string name="settings_title">Configuración</string>
+    <string name="settings_source_heading">Fuente IPTV</string>
+    <string name="settings_none">No hay ninguna fuente configurada.</string>
+    <string name="settings_current">Fuente actual: %1$s en %2$s</string>
+    <string name="source_type_m3u">Lista M3U</string>
+    <string name="source_type_xtream">API Xtream Codes</string>
+    <string name="field_m3u_url">URL de la lista (http o https)</string>
+    <string name="field_server">URL del servidor (por ejemplo http://host:8080)</string>
+    <string name="field_username">Usuario</string>
+    <string name="field_password">Contraseña</string>
+    <string name="action_save">Guardar y cargar canales</string>
+    <string name="action_remove">Quitar fuente</string>
+    <string name="action_back">Atrás</string>
+    <string name="settings_secrets_note">Usa solo fuentes a las que estés autorizado a acceder. Las credenciales se guardan cifradas en este dispositivo y no se vuelven a mostrar.</string>
+    <plurals name="settings_loaded">
+        <item quantity="one">Se cargó %1$d canal.</item>
+        <item quantity="other">Se cargaron %1$d canales.</item>
+    </plurals>
+    <string name="issue_invalid_url">Introduce una dirección http o https válida.</string>
+    <string name="issue_missing_username">Introduce el usuario.</string>
+    <string name="issue_missing_password">Introduce la contraseña.</string>
+    <string name="error_invalid_config">La configuración de la fuente no es válida.</string>
+    <string name="error_network">No se pudo conectar con el servidor. Revisa la dirección y tu conexión.</string>
+    <string name="error_unauthorized">El servidor rechazó las credenciales.</string>
+    <string name="error_malformed">El servidor respondió con datos que ANALO no puede leer.</string>
+    <string name="error_empty">La fuente no contiene canales.</string>
 </resources>

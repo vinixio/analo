@@ -78,6 +78,10 @@ data class AnalogState(
         }
     }
 
+    /** Applies remembered selection; invalid or unauthorized entries fall back via [normalized]. */
+    fun restored(categoryId: CategoryId?, channelId: ContentId?, lastByCategory: Map<CategoryId, ContentId>): AnalogState =
+        copy(categoryId = categoryId, channelId = channelId, lastChannelByCategory = lastByCategory).normalized()
+
     companion object {
         fun initial(categories: List<Category>, wraparound: Boolean = true): AnalogState =
             AnalogState(categories, null, null, wraparound = wraparound).normalized()

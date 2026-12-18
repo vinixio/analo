@@ -120,3 +120,12 @@ adb shell am start -n app.analo.dev/app.analo.android.MainActivity
 ```
 
 The debug build installs as `app.analo.dev` ("ANALO Dev") with data separate from a future stable `app.analo`. Debug builds include imaginary synthetic channels (`src/debug`); release builds ship no content. Runtime screenshots from the Android TV emulator (API 36, x86_64) are in `docs/screenshots/milestone-1/`.
+
+## 7. Milestone 2 notes
+
+- Modules: `:core:domain` (catalog, analog navigation, source config, profile/authorization), `:core:providers` (M3U parser, Xtream Codes client, importer; pure JVM, tested through an injected `HttpFetcher`), `:core:designsystem`, `:apps:android`.
+- Settings > IPTV source lets an administrator define one source. A new source replaces the saved one only after a successful import; a failed refresh keeps the previous catalog. Stored credentials are AES-GCM encrypted with an Android Keystore key; the form clears after saving and never re-displays secrets.
+- Cleartext HTTP is permitted (`network_security_config.xml`) because user-provided IPTV sources frequently use it. HTTPS is preferred; certificate checks are untouched. ExoPlayer follows http/https cross-protocol redirects for the same reason.
+- Debug builds without a configured source show imaginary channels mapped to public HLS developer test streams (Apple bipbop, Mux test stream). Release builds ship no content.
+- Emulator testing without a real provider: serve a synthetic M3U or Xtream-style JSON from the host and point the app at `http://10.0.2.2:<port>`.
+- Known gaps: no PIN gate on Settings yet (only the single local administrator profile can open it), no profile switcher UI, last-channel persistence uses SharedPreferences (Room arrives with the catalog work), only live channels are imported, and the text fields use the value-based `BasicTextField` that Compose has deprecated.

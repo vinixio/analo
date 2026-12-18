@@ -1,0 +1,39 @@
+package app.analo.domain.profile
+
+import app.analo.domain.catalog.Category
+import app.analo.domain.catalog.ContentId
+
+@JvmInline
+value class ProfileId(val value: String)
+
+enum class ProfileRole { Administrator, Standard, Guest, Child }
+
+data class Profile(val id: ProfileId, val name: String, val role: ProfileRole) {
+    /** Roles that are default-deny: only explicitly allowed content is visible (PRD F06). */
+    val isRestricted: Boolean get() = role == ProfileRole.Child || role == ProfileRole.Guest
+}
+
+/** Explicit allow/deny lists for one profile. Deny overrides allow. */
+data class ParentalPolicy(
+    val allowed: Set<ContentId> = emptySet(),
+    val denied: Set<ContentId> = emptySet(),
+)
+
+/**
+ * Central authorization. Presentation mode never reaches this class: only role and policy decide.
+ * Every discovery path and the player must call it (ARCHITECTURE.md section 7).
+ */
+object Authorization {
+    fun canAccess(profile: Profile, policy: ParentalPolicy, id: ContentId): Boolean = when {
+        id in policy.denied -> false
+        profile.isRestricted -> id in policy.allowed
+        else -> true
+    }
+
+    /** Removes unauthorized channels, and categories left empty so names and counts do not leak. */
+    fun filter(profile: Profile, policy: ParentalPolicy, categories: List<Category>): List<Category> =
+        categories.mapNotNull { category ->
+            val visible = category.channels.filter { canAccess(profile, policy, it.id) }
+            if (visible.isEmpty()) null else category.copy(channels = visible)
+        }
+}

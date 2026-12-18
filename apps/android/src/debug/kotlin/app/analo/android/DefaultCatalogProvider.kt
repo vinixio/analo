@@ -4,19 +4,31 @@ import app.analo.domain.catalog.Category
 import app.analo.domain.catalog.CategoryId
 import app.analo.domain.catalog.Channel
 import app.analo.domain.catalog.ContentId
+import app.analo.providers.ImportedCatalog
 
-/** Debug builds use imaginary, synthetic channels only: no real titles, URLs or artwork. */
-fun defaultCatalogProvider(): CatalogProvider = CatalogProvider { SyntheticFixtures.categories }
-
-object SyntheticFixtures {
-    private fun channels(prefix: String, names: List<String>, firstNumber: Int) =
-        names.mapIndexed { i, name -> Channel(ContentId("$prefix-$i"), firstNumber + i, name) }
-
-    val categories: List<Category> = listOf(
-        Category(CategoryId("news"), "News", channels("news", listOf("Harbor News", "Daily Brief", "World Desk"), 1)),
-        Category(CategoryId("family"), "Family", channels("family", listOf("Sunny Kids", "Story Time", "Home Cooking", "Garden Hour"), 10)),
-        Category(CategoryId("sports"), "Sports", channels("sports", listOf("Court One", "Trail & Field"), 20)),
-        Category(CategoryId("empty"), "Empty", emptyList()),
-        Category(CategoryId("music"), "Music", channels("music", listOf("Vinyl Hour", "Evening Jazz", "Indie Radio"), 30)),
+/**
+ * Debug-only fixture: imaginary channel names mapped onto public HLS developer test streams
+ * (Apple bipbop, Mux test stream). No real channels, credentials or commercial media.
+ */
+fun fallbackCatalog(): ImportedCatalog {
+    val streams = listOf(
+        "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+        "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+        "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
     )
+    val locators = HashMap<ContentId, String>()
+    var n = 0
+    fun cat(id: String, name: String, first: Int, vararg names: String) = Category(
+        CategoryId(id), name,
+        names.mapIndexed { i, ch ->
+            Channel(ContentId("$id-$i"), first + i, ch).also { locators[it.id] = streams[n++ % streams.size] }
+        },
+    )
+    val categories = listOf(
+        cat("news", "News", 1, "Harbor News", "Daily Brief", "World Desk"),
+        cat("family", "Family", 10, "Sunny Kids", "Story Time", "Home Cooking"),
+        Category(CategoryId("empty"), "Empty", emptyList()),
+        cat("music", "Music", 30, "Vinyl Hour", "Evening Jazz"),
+    )
+    return ImportedCatalog(categories, locators)
 }

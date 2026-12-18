@@ -6,10 +6,41 @@
     <string name="menu_movies">Movies</string>
     <string name="menu_series">Series</string>
     <string name="menu_guide">Program Guide</string>
+    <string name="menu_settings">Settings</string>
     <string name="menu_return_to_live">Return to live</string>
     <string name="menu_unavailable">Not available yet</string>
     <string name="empty_title">No channels available</string>
     <string name="empty_hint">Press Back to open the menu.</string>
+    <string name="state_loading">Loading channels…</string>
+    <string name="state_no_source">No source configured. Press Back, then open Settings.</string>
+    <string name="playback_error">This channel cannot be played right now. Press up or down to change channel.</string>
     <string name="overlay_channel_description">Channel %1$s, %2$s, category %3$s</string>
     <string name="channel_number_format">%1$02d</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_source_heading">IPTV source</string>
+    <string name="settings_none">No source configured.</string>
+    <string name="settings_current">Current source: %1$s at %2$s</string>
+    <string name="source_type_m3u">M3U playlist</string>
+    <string name="source_type_xtream">Xtream Codes API</string>
+    <string name="field_m3u_url">Playlist URL (http or https)</string>
+    <string name="field_server">Server URL (for example http://host:8080)</string>
+    <string name="field_username">Username</string>
+    <string name="field_password">Password</string>
+    <string name="action_save">Save and load channels</string>
+    <string name="action_remove">Remove source</string>
+    <string name="action_back">Back</string>
+    <string name="settings_secrets_note">Use only sources you are authorized to access. Credentials are stored encrypted on this device and are never shown again.</string>
+    <plurals name="settings_loaded">
+        <item quantity="one">Loaded %1$d channel.</item>
+        <item quantity="other">Loaded %1$d channels.</item>
+    </plurals>
+    <string name="issue_invalid_url">Enter a valid http or https address.</string>
+    <string name="issue_missing_username">Enter the username.</string>
+    <string name="issue_missing_password">Enter the password.</string>
+    <string name="error_invalid_config">The source settings are not valid.</string>
+    <string name="error_network">Could not reach the server. Check the address and your connection.</string>
+    <string name="error_unauthorized">The server rejected the credentials.</string>
+    <string name="error_malformed">The server answered with data ANALO cannot read.</string>
+    <string name="error_empty">The source contains no channels.</string>
 </resources>

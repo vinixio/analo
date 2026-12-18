@@ -1,7 +1,6 @@
 package app.analo.android.analog
 
 import android.view.KeyEvent as AndroidKeyEvent
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,22 +18,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.analo.android.R
+import app.analo.android.ui.importErrorText
 import app.analo.designsystem.AnaloTheme
+import app.analo.designsystem.GlassPanel
 import app.analo.domain.analog.AnalogAction
 import app.analo.domain.catalog.Channel
 import kotlinx.coroutines.delay
@@ -53,6 +51,7 @@ internal fun keyToAction(nativeKeyCode: Int): AnalogAction? = when (nativeKeyCod
 private fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER ||
     code == AndroidKeyEvent.KEYCODE_ENTER || code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
 
+/** Input and overlays for analog live TV. The video itself is drawn by the PlayerSurface beneath. */
 @Composable
 fun AnalogScreen(
     state: AnalogUiState,
@@ -88,26 +87,17 @@ fun AnalogScreen(
                 }
             },
     ) {
-        if (channel == null) EmptyState() else {
-            TestCard(channel)
-            if (state.infoVisible) {
+        if (channel == null) {
+            EmptyState(state)
+        } else {
+            if (state.infoVisible || state.playback == PlaybackStatus.Error) {
                 ChannelInfoOverlay(channel, state.analog.currentCategory?.name.orEmpty(), Modifier.align(Alignment.BottomStart))
             }
-        }
-    }
-}
-
-/** Placeholder picture for Milestone 1: a generated test card, not media. Replaced by Media3 in Milestone 2. */
-@Composable
-private fun TestCard(channel: Channel) {
-    val hue = (channel.id.value.hashCode().mod(360)).toFloat()
-    val base = Color.hsv(hue, 0.45f, 0.40f)
-    Canvas(Modifier.fillMaxSize()) {
-        drawRect(base)
-        val bars = listOf(Color.White, Color.Yellow, Color.Cyan, Color.Green, Color.Magenta, Color.Red, Color.Blue)
-        val barW = size.width / bars.size
-        bars.forEachIndexed { i, c ->
-            drawRect(c.copy(alpha = 0.55f), Offset(i * barW, size.height * 0.2f), Size(barW, size.height * 0.4f))
+            if (state.playback == PlaybackStatus.Error) {
+                GlassPanel(Modifier.align(Alignment.Center), tintAlpha = 0.86f) {
+                    BasicText(stringResource(R.string.playback_error), style = AnaloTheme.typography.body)
+                }
+            }
         }
     }
 }
@@ -120,7 +110,7 @@ internal fun ChannelInfoOverlay(channel: Channel, category: String, modifier: Mo
     Box(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE60B111B))))
+            .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color(0x990B111B), 1f to Color(0xF20B111B)))
             .padding(start = 48.dp, end = 48.dp, top = 72.dp, bottom = 40.dp)
             .semantics { contentDescription = description },
     ) {
@@ -135,11 +125,17 @@ internal fun ChannelInfoOverlay(channel: Channel, category: String, modifier: Mo
 }
 
 @Composable
-private fun EmptyState() {
+private fun EmptyState(state: AnalogUiState) {
+    val title = when {
+        state.catalogLoading -> stringResource(R.string.state_loading)
+        state.catalogError != null -> importErrorText(state.catalogError)
+        state.hasSource -> stringResource(R.string.empty_title)
+        else -> stringResource(R.string.state_no_source)
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(stringResource(R.string.empty_title), style = AnaloTheme.typography.screenTitle)
-            BasicText(stringResource(R.string.empty_hint), style = AnaloTheme.typography.bodySecondary)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(title, style = AnaloTheme.typography.screenTitle)
+            if (!state.catalogLoading) BasicText(stringResource(R.string.empty_hint), style = AnaloTheme.typography.bodySecondary)
         }
     }
 }
