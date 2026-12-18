@@ -1,38 +1,38 @@
 # ANALO
 
-**Toda la tecnología de hoy, con la sencillez de antes.**
+**Today's technology. Yesterday's simplicity.**
 
-ANALO es un proyecto de reproductor IPTV familiar y personalizable, diseñado primero para Android TV y Android móvil. Su objetivo es adaptar la televisión a las personas, no obligarlas a adaptarse a la tecnología.
+ANALO is a family-friendly, customizable IPTV player project, designed first for Android TV and Android mobile. Its goal is to adapt television to people, rather than forcing people to adapt to technology.
 
-## Visión
+## Vision
 
-- **Modo analógico:** televisión a pantalla completa; izquierda/derecha cambia de categoría y arriba/abajo cambia de canal.
-- **Experiencias por perfil:** interfaz, canales, preferencias de audio y subtítulos, progreso y favoritos independientes.
-- **Control parental:** perfiles infantiles con contenido autorizado y configuración protegida.
-- **Continuar viendo:** recuperar la posición de películas y episodios, incluso tras reiniciar la aplicación.
-- **Organización propia:** crear, ocultar, renombrar y ordenar categorías y canales.
-- **Inicio directo:** recuperar el último canal al iniciar ANALO y abrirla al encender el dispositivo cuando el sistema lo permita.
+- **Analog mode:** full-screen television; left/right switches categories and up/down switches channels.
+- **Personal profiles:** independent interfaces, channels, audio and subtitle preferences, favorites and watch progress.
+- **Parental controls:** restricted profiles with an approved catalog and protected settings.
+- **Continue watching:** reliably resume movies and episodes after leaving or restarting the app.
+- **Personal organization:** create, hide, rename and reorder categories and channels.
+- **Smart start:** resume the last channel and launch ANALO when the device starts, where supported.
 
-## Documentación
+## Documentation
 
-| Documento | Propósito |
+| Document | Purpose |
 | --- | --- |
-| [PRD](docs/PRD.md) | Visión, requisitos, casos de uso, prioridades, criterios de aceptación y roadmap. |
-| [Arquitectura y stack](docs/ARCHITECTURE.md) | Arquitectura modular, tecnologías, datos, reproducción, seguridad, sincronización y estrategia multiplataforma. |
+| [Product Requirements Document](docs/PRD.md) | Vision, scope, requirements, acceptance criteria and roadmap. |
+| [Architecture and technology stack](docs/ARCHITECTURE.md) | Modular architecture, technology choices, playback, persistence, security and cross-platform strategy. |
 
-## Plataformas
+## Platforms
 
-| Plataforma | Plan |
+| Platform | Plan |
 | --- | --- |
-| Android TV / Google TV | Primera versión; Xiaomi TV Box como dispositivo de pruebas. |
-| Android móvil y tablets | Segunda interfaz sobre el mismo núcleo Android. |
-| iOS / iPadOS / tvOS | Ampliación futura. |
-| Roku | Implementación futura independiente. |
+| Android TV / Google TV | First release; Xiaomi TV Box is the initial test device. |
+| Android phones and tablets | Touch-friendly interfaces sharing the Android core. |
+| iOS / iPadOS / tvOS | Future expansion. |
+| Roku | Future platform-specific implementation. |
 
-## Estado
+## Status
 
-En definición de producto y diseño técnico. Este repositorio contiene documentación; todavía no incluye una aplicación ejecutable ni un APK.
+Product discovery and technical design. This repository currently contains documentation, not a runnable application or APK.
 
-ANALO es un cliente multimedia. No proporciona listas IPTV, credenciales, canales, películas ni series. Se utilizará con fuentes propias o autorizadas.
+ANALO is a media client. It does not supply IPTV playlists, credentials, channels, movies or series. Use only sources you own or are authorized to access.
 
-La licencia del proyecto está pendiente de una decisión explícita del propietario; la visibilidad pública no implica autorización para redistribuir el código.
+A software license has not yet been selected by the owner. Public repository visibility does not itself grant redistribution rights.
