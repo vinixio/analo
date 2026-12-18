@@ -126,11 +126,13 @@ Provide a clear sidebar/header navigation, permitted catalog views, search, adva
 
 ## 4. Input and navigation
 
+See [Interaction and Remote Control Specification](INTERACTION.md) for detailed button semantics, context-specific input priority, repeat/long-press handling, focus restoration and acceptance tests. The summary below is subordinate to that specification.
+
 | Context | Up/down | Left/right | OK / primary | Back |
 | --- | --- | --- | --- | --- |
 | Analog live | Previous/next channel | Previous/next category | Toggle info | Compact menu |
 | Catalog / shelves | Move among rows or lists | Move within row | Open selected item | Previous screen and focus |
-| Full player VOD, controls hidden | Reveal controls where appropriate | Reveal/seek only with clear feedback | Play/pause or controls | Close controls, then previous screen |
+| Full player VOD, controls hidden | Reveal controls | Reveal controls first, no invisible seek | Toggle play/pause | Leave player and restore previous screen |
 | Modal/PIN | Move logical focus | Move logical focus | Confirm/select | Dismiss safely, never bypass |
 | Settings | Navigate items | Adjust when indicated | Select/save | Return, prompt if unsaved changes |
 
