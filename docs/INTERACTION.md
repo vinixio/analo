@@ -1,0 +1,162 @@
+# ANALO — Interaction and Remote Control Specification
+
+| Field | Value |
+| --- | --- |
+| Version | 0.1 |
+| Date | 2026-12-18 |
+| Status | Owner-approved behavior baseline; proposed timing and device-specific details require validation |
+| Primary platform | Android TV / Google TV (Xiaomi TV Box) |
+| Related requirements | PRD F02–F10; F11 for touch expansion |
+
+## 1. Interaction principles
+
+Today's technology. Yesterday's simplicity.
+
+The remote is a first-class input device. A traditional viewer must be able to watch television and change channels/categories without learning a catalog application. Design for a standard remote with four directions, OK and BACK; every essential action must be reachable with those controls alone. Optional media keys, number keys and long presses are conveniences, never prerequisites.
+
+Presentation mode (Analog, Simplified, Complete) defines the experience, not security. Apply the active profile's authorization to every navigation destination, item, remembered position and playback request.
+
+The [PRD](PRD.md) defines the feature scope; [DESIGN.md](DESIGN.md) defines visual treatments. This document specifies input semantics, state transitions and acceptance tests. Resolve conflicts explicitly with the owner.
+
+## 2. Analog live TV
+
+### Basic remote contract
+
+| Input | Short press | Held / repeated input |
+| --- | --- | --- |
+| UP | Previous authorized channel in current category | Navigate previous channel candidates rapidly |
+| DOWN | Next authorized channel in current category | Navigate next channel candidates rapidly |
+| LEFT | Previous nonempty authorized category | Navigate previous category candidates |
+| RIGHT | Next nonempty authorized category | Navigate next category candidates |
+| OK / CENTER | Show or hide channel information | Optional channel actions menu on supported remotes |
+| BACK | Open quick menu | No repeated opening/closing |
+| PLAY / PAUSE | Toggle live time-shift only if supported and intentional; otherwise no destructive action | No repeated toggles |
+| Number keys (optional) | Enter mapped custom channel number; confirm or tune after a short timeout | No special requirement |
+| HOME, power, volume, mute | Preserve platform/system behavior; do not intercept for app navigation | Preserve system behavior |
+
+The directional mapping holds while video or the passive channel information overlay is visible. A passive overlay does not take focus or alter navigation. A focusable quick menu, channel action sheet, dialog or PIN challenge temporarily takes over direction handling.
+
+### Category and channel transitions
+
+- Use the profile's curated category order and channel order, not arbitrary provider ordering. Exclude hidden items as configured and always exclude unauthorized content.
+- On category switch, restore the last authorized channel in that category for the active profile. If it no longer exists or is unavailable, choose the first eligible channel. Skip categories with no eligible channels.
+- A channel may belong to multiple categories. Remember the selection per profile and category while using stable content identity for actual playback.
+- One short press tunes directly without another OK. When rapid repeat events arrive, update the navigation candidate and overlay immediately; coalesce requests and tune the latest candidate after a short settling interval. Cancel superseded work and reject late player callbacks. Never open one concurrent player connection per candidate.
+- If a tune fails, show a concise recoverable error, keep controls responsive, and let the viewer retry or move to another channel. Do not silently loop through an entire catalog. Known unavailable channels may be skipped with a profile option; a transient network error does not permanently remove the channel.
+- At an edge, use the profile's wraparound preference. Proposed initial default: wrap enabled for analog channels and categories; disabled means stay at the edge with subtle feedback. A one-item list does not retune itself. No playable channel: show a safe empty/recovery state and allow BACK to the quick menu.
+- Save the settled category and authorized channel for restoration. Never write a transient failed or unauthorized candidate as the last successfully watched channel.
+
+### Cinema Editorial information overlay
+
+Display the current channel number (if configured), name, category, and now/next information when available. On a switch, indicate the target channel and loading state until playback is confirmed. Distinguish candidate from playing channel.
+
+Initial overlay duration: 3 seconds (configurable per profile). While rapid navigation is ongoing, restart the dismissal timer after each relevant action; keep errors visible until acknowledged or navigation changes. OK toggles the information overlay; BACK opens the quick menu even when information is visible. When dismissed, live video is full-screen with no persistent navigation chrome. Text remains readable over real video.
+
+### Quick menu and channel actions
+
+BACK from analog playback opens the compact Immersive Glass quick menu. It exposes permitted destinations: Live TV, Movies, Series, Guide, Profiles, and Settings as appropriate. Include a regular reachable Channel Actions entry for favorites, channel organization and other permitted operations; long OK is only an optional shortcut.
+
+On entry, focus the return-to-live action or a previously remembered safe item. Use normal directional focus in the menu. OK activates the focused destination, BACK closes the menu and returns to live playback. Menu dismissal does not retune a channel unless the user made an explicit selection. On another screen, BACK restores the previous safe screen and its focus rather than always opening a new menu.
+
+## 3. Context-specific button matrix
+
+Directions move focus unless explicitly defined as direct channel tuning or time navigation.
+
+| Context | UP / DOWN | LEFT / RIGHT | OK | BACK |
+| --- | --- | --- | --- | --- |
+| Analog live (idle or passive info) | Previous / next channel | Previous / next category | Toggle info | Open quick menu |
+| Quick menu / action sheet | Move across rows/items | Move to logical adjacent option where present | Activate focused action | Dismiss and restore underlying screen |
+| Simplified home | Previous / next row | Previous / next item in row | Open destination or title | Return to previous screen or safe launch/root behavior |
+| Complete home and catalogs | Move among rows/lists | Move within shelf or between adjacent navigation regions | Open item/destination | Return with focus restored |
+| Complete live TV | Move within category/channel list | Move between category, channel and optional preview regions | Select category or tune channel | Return with focus restored |
+| EPG | Previous / next channel row | Previous / next chronological program; scroll time window as needed | Open program details/actions, or watch current permitted program | Restore last navigation context |
+| Movies/series and Continue Watching | Move among sections/rows | Move within shelf | Open title/episode details | Return to previous item |
+| Selected title detail | Navigate actions and metadata regions | Navigate available actions | Activate Resume, Play, Start Over or other action | Restore originating card |
+| VOD, controls hidden | Reveal controls without moving focus unexpectedly | Reveal controls first; no invisible seek | Toggle play/pause and show feedback | Leave player, flush progress and restore detail/shelf |
+| VOD, controls visible | Move between control rows | Move between controls; seek only on focused seek bar | Activate focused control | Close controls first, then leave player |
+| Profile selector | Move among profiles | Move among profiles | Select profile; authenticate when required | Cancel selection safely |
+| PIN / confirmation dialog | Navigate logical controls/keyboard | Navigate logical controls/keyboard | Enter digit or activate focused action | Dismiss/cancel safely; never bypass protection |
+| Settings and parental administration | Move among items | Adjust value only when control indicates it, otherwise sensible adjacent focus | Activate/edit/confirm | Return; confirm unsaved edits when needed |
+| Channel/category editor | Move focus; move item only in explicit reorder mode | Navigate between regions | Activate action; confirm move in reorder mode | Cancel move or navigate back |
+
+EPG past/future programs do not imply catch-up or recording support. State available capabilities honestly. VOD seek increment is initially proposed at 10 seconds per directional action on the focused seek bar; repeated input may accelerate within bounds. Non-seekable content disables seek and never resets saved progress. Dedicated media keys are optional and route through the same authorized playback state. Do not consume system-reserved keys.
+
+## 4. Input priority and state ownership
+
+Apply the following order for each key:
+
+1. System-owned input, volume, power, HOME and platform accessibility behavior.
+2. Active secure authentication or blocking confirmation dialog.
+3. Focusable app modal, track selector, action sheet or on-screen keyboard.
+4. Active playback controls or screen-specific focus region.
+5. Analog direct-navigation handler only when analog playback owns input.
+
+One physical short press must produce at most one intended action. Prefer native focus navigation and centralized event handling; do not let both child and parent confirm, tune or navigate on the same event. Consume events only when handled. Use device-provided repeat/long-press information where reliable; suppress short-OK activation after a recognized long-OK action, and ignore repeated BACK or confirmation events. If the remote does not support a reliable long press, omit that shortcut and preserve its regular menu equivalent.
+
+Initial repeat coalescing and long-press timing are implementation parameters, not locked hardware promises. Tune experimentally on the Xiaomi remote. Do not delay short arrow navigation merely to detect a long press; preserve native accessibility input. Test keyboard/emulator events and actual remote events separately.
+
+## 5. Focus, restoration and accessibility
+
+- Every visible enabled actionable item must be reachable by D-pad alone, with a predictable path to leave it. No focus traps except intentional modal containment; provide a safe cancel action.
+- Focus is not selection, playback or authorization. Moving focus in a catalog must not automatically play media or modify settings. Analog mode is the explicit direct-tuning exception.
+- Focus styling follows DESIGN.md, using a high-contrast visible focus indicator and a distinct selected/playing state. Ensure focused items are fully visible; scroll the container rather than clipping or jumping unpredictably.
+- Persist/restore focus using stable item ID, screen, category and profile where relevant (not just list index). Returning from playback or detail restores the originating card and shelf scroll position. Refresh retains focused ID if still permissible; if removed, choose the nearest logical authorized item, then the screen's safe action.
+- On profile switch, stop prior playback and clear old focus, metadata, artwork and navigation stack entries before applying the new policy. Restore only authorized destinations; never recover another profile's protected state.
+- Text, action labels and content descriptions are localized. Allow larger fonts and platform accessibility services. Do not require color, icon-only hints, long presses or gesture-only controls for essential functions.
+- Ordinary catalog and dialog focus should not wrap unexpectedly; analog wraparound is a distinct preference. A disabled or restricted control must not silently activate.
+
+## 6. Profile preferences and startup
+
+Store presentation mode, overlay duration, analog wraparound, curated categories, channel order and last permitted selections per profile. Support device-specific startup settings according to the PRD and architecture. Advanced settings should identify their scope clearly.
+
+The basic direction mapping remains stable; unrestricted remapping of essential buttons is not required for MVP. Optional future control presets or safe remapping must retain an accessible reset/default path and never change security boundaries.
+
+On manual launch or supported system startup, restore the configured safe profile and permitted destination (last channel, fixed channel, favorites, menu or Continue Watching), subject to policy and authentication. Restore a protected profile only after successful authentication; cold boot does not guarantee an app launch or preserved authorization. Provide a safe fallback if last content is unavailable. On a root screen, BACK follows a predictable platform-compatible exit path without relaunch loops or accidental privileged transitions.
+
+## 7. Touch equivalents (Android expansion)
+
+Reuse the same domain actions and permissions, but adapt navigation to phones/tablets rather than displaying a TV grid scaled down.
+
+| TV action | Touch equivalent |
+| --- | --- |
+| Change category | Explicit previous/next controls or visible category selector |
+| Change channel | Explicit previous/next controls or channel list |
+| Toggle channel information | Tap video |
+| Open quick menu | Visible accessible menu control / platform Back behavior |
+| Browse shelves | Touch scroll/swipe; tap authorized item |
+| Seek VOD | Drag seek bar or tap accessible step controls |
+| Edit channel order | Drag to reorder plus accessible up/down actions |
+
+Optional directional swipes for analog tuning may be explored after usability testing, but must not conflict with system gestures, accessibility, native playback or ordinary scroll. Keep essential actions available via visible controls, with at least 48dp touch targets. Use responsive portrait/landscape layouts and preserve state on rotation. Do not require multi-touch or hidden gestures.
+
+## 8. Verification and acceptance tests
+
+Implement interaction state/reducer unit tests, Compose focus/input tests and real-device checks. Use synthetic or authorized content fixtures. Report actual test commands/results and environment limitations; static previews do not validate remote behavior.
+
+| ID | Test | Expected result |
+| --- | --- | --- |
+| I01 | Navigate analog channels using UP/DOWN and categories using LEFT/RIGHT | One short press moves in the defined direction; no OK required |
+| I02 | Switch category and return; reorder channels and refresh catalog | Last authorized channel ID is restored; user order remains intact |
+| I03 | Test edge, one-item list, empty category, disabled wraparound | Predictable wrap or boundary; no duplicate tune or focus dead end |
+| I04 | Hold/repeat arrows while playback is connecting | Candidate moves quickly; latest request wins; stale callbacks cannot change active channel |
+| I05 | Toggle info with OK; wait for timeout; press BACK | Overlay disappears; idle content remains full screen; quick menu opens |
+| I06 | Open channel actions using short-press navigation, then optional long OK | Both paths reach equivalent permitted actions; no double activation |
+| I07 | Traverse every interactive screen with four directions, OK and BACK only | All essential actions reachable; focus visible and modal behavior safe |
+| I08 | Open movie from Continue Watching, play/seek/exit, then return | Progress saved and original card/focus restored |
+| I09 | Use VOD directions with controls hidden, then seek on focused timeline | No invisible seek; explicit seek works only when supported |
+| I10 | Switch from administrator to restricted profile while video is visible | Old video and metadata cleared; blocked content cannot surface or be restored |
+| I11 | Fail/cancel PIN, repeat OK or BACK, attempt restricted deep link | No bypass, double confirmation or state leakage |
+| I12 | Fail channel tune; lose network; retry or navigate elsewhere | UI stays responsive; safe recovery; no runaway connection loop |
+| I13 | Reopen app; test supported cold boot and standby on Xiaomi | Safe authorized restoration; unsupported behavior documented |
+| I14 | Test Spanish/English, large text, bright video and Midnight wallpaper | Visible readable focus, clear labels, no clipping |
+| I15 | Test Android tablet landscape/portrait and touch targets (F11) | Equivalent actions without hidden gesture dependency |
+| I16 | Test HOME, power, volume, optional media/number keys on actual remote | Native controls retained; no unsupported key dependency |
+
+Household acceptance: a traditional viewer can launch the app, watch TV, switch curated categories and channels, open the quick menu and return to TV without encountering a dense catalog. Measure mistakes, unnecessary presses and confusion from sofa distance; refine with owner feedback before release.
+
+## 9. Implementation notes and open validation
+
+- Initial default timing (3-second overlay, proposed 10-second seek step, repeat handling) and wraparound behavior must be validated and may be refined explicitly.
+- Device-specific button codes, long-press reliability, playback capability and boot/wake behavior are not guaranteed. Validate the actual Xiaomi model.
+- Keep Android input adapters separate from the semantic actions so that a later Apple/Roku client can implement equivalent behavior without copying Android keycodes.
+- Do not claim these features are implemented until the corresponding tests pass.
