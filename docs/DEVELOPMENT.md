@@ -171,3 +171,22 @@ Screenshots: `docs/screenshots/milestone-3/`. Commands: `./gradlew clean :core:d
 - Returning from the player restores the detail page but not the exact originating shelf card.
 - The Spanish UI was not reviewed at runtime.
 - The `media_prefs` and profile stores are still SharedPreferences; Room is deferred.
+
+## 10. Parental administration (Milestone 4, part 1)
+
+Traceability: PRD F06; ARCHITECTURE.md sections on policy and default-deny.
+
+- **Who and how:** only an Administrator profile sees "Parental controls" in the quick menu. Opening it and every change require the admin PIN session (re-prompt on expiry). Non-administrators have no entry point and `setVisible` refuses them.
+- **Model:** `PolicyEditor` (pure, tested). Restricted profiles (Child, Guest) are default-deny: visible means explicitly allowed. Open profiles (Standard) see everything unless explicitly denied. Allowing clears a denial, so the last decision wins. Administrators are never managed.
+- **Granularity:** per item (channel or movie), or "allow/hide all" for a category. Approving a category approves only the items it contains now; items imported later stay hidden until reviewed. The screen states each item's status in words ("Allowed"/"Hidden"), not by marker alone.
+- **Enforcement:** unchanged central filters apply to the live list, movies, Continue Watching and the pre-playback check. Acceptance test: an item injected by a refreshed playlist is invisible to an approved Child profile (`ProvidersTest`).
+
+### Verified (Android TV emulator, API 36 - not physical hardware)
+Kid started at "0 of 4 allowed". After the PIN, one movie was allowed: Kid's Movies shows only that film; its quick menu has no Parental or Settings entries. Screenshots: `docs/screenshots/milestone-4a/`.
+
+### Known limitations
+- No age ratings or adult-content flags yet (provider labels are only signals); no search, favorites or history to filter yet.
+- Hiding an item does not yet stop a player already open in that profile mid-session (the check runs at entry and before playback).
+- Items are shown per category; there is no bulk "allow everything" for the whole source, and no review queue for new content.
+- Series are not imported yet, so they cannot be managed. Spanish UI not reviewed at runtime.
+- Emulator only; the Xiaomi TV Box is untested.

@@ -99,4 +99,17 @@
     <string name="vod_error">No se pudo reproducir esta película.</string>
     <string name="vod_not_seekable">No se puede avanzar ni retroceder en este vídeo.</string>
     <string name="vod_seek_bar">Línea de tiempo</string>
+    <string name="parental_title">Control parental</string>
+    <string name="parental_intro">Elige qué puede ver cada perfil. Los perfiles Niño e Invitado solo ven lo que permitas. El contenido nuevo permanece oculto hasta que lo revises.</string>
+    <string name="parental_no_profiles">No hay perfiles que gestionar. Añade antes un perfil Niño, Invitado o Estándar.</string>
+    <string name="parental_no_content">Todavía no se ha importado nada.</string>
+    <string name="parental_for_profile">Contenido de %1$s</string>
+    <string name="parental_allowed_count">%1$d de %2$d permitidos</string>
+    <string name="parental_kind_live">En vivo</string>
+    <string name="parental_kind_movies">Películas</string>
+    <string name="parental_allow_all">Permitir toda la categoría</string>
+    <string name="parental_hide_all">Ocultar toda la categoría</string>
+    <string name="parental_allowed">Permitido</string>
+    <string name="parental_hidden">Oculto</string>
+    <string name="menu_parental">Control parental</string>
 </resources>

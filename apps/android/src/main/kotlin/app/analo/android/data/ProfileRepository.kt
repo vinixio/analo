@@ -3,6 +3,7 @@ package app.analo.android.data
 import android.content.Context
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.profile.ParentalPolicy
+import app.analo.domain.profile.PolicyEditor
 import app.analo.domain.profile.Profile
 import app.analo.domain.profile.ProfileId
 import app.analo.domain.profile.ProfileRole
@@ -54,6 +55,14 @@ class ProfileRepository(context: Context) {
         val target = s.profiles.firstOrNull { it.id == id } ?: return false
         if (id == s.activeId || !ProfileRules.canDelete(s.profiles, target)) return false
         update { it.copy(entries = it.entries.filterNot { e -> e.profile.id == id }) }
+        return true
+    }
+
+    /** Replaces one profile's policy. Callers must already have checked administrator authentication. */
+    fun updatePolicy(id: ProfileId, block: (Profile, ParentalPolicy) -> ParentalPolicy): Boolean {
+        val target = _state.value.entries.firstOrNull { it.profile.id == id } ?: return false
+        if (!PolicyEditor.isManageable(target.profile)) return false
+        update { s -> s.copy(entries = s.entries.map { if (it.profile.id == id) it.copy(policy = block(it.profile, it.policy)) else it }) }
         return true
     }
 

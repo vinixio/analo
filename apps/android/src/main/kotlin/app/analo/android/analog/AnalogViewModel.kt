@@ -10,6 +10,7 @@ import app.analo.domain.catalog.ContentId
 import app.analo.domain.catalog.Movie
 import app.analo.domain.catalog.MovieCategory
 import app.analo.domain.preferences.MediaPreferences
+import app.analo.domain.profile.PolicyEditor
 import app.analo.domain.profile.filterMovies
 import app.analo.domain.progress.PlaybackProgress
 import app.analo.domain.progress.ProgressKey
@@ -29,7 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod }
+enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod, Parental }
 
 /** A Continue Watching card: the movie plus its saved progress. */
 data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
@@ -45,6 +46,7 @@ enum class PlaybackStatus { Idle, Loading, Playing, Error }
 sealed interface PinPurpose {
     data object OpenSettings : PinPurpose
     data object ManageProfiles : PinPurpose
+    data object OpenParental : PinPurpose
     data object ChangePin : PinPurpose
     data class SwitchProfile(val id: ProfileId) : PinPurpose
 }
@@ -81,6 +83,7 @@ data class AnalogUiState(
     val continueItems: List<ContinueItem> = emptyList(),
     val detail: MovieDetail? = null,
     val vod: VodRequest? = null,
+    val policies: Map<ProfileId, app.analo.domain.profile.ParentalPolicy> = emptyMap(),
 ) {
     val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
 }
@@ -121,6 +124,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 profile = entry.profile,
                 profiles = profiles.profiles,
                 movies = visibleMovies,
+                policies = profiles.entries.associate { it.profile.id to it.policy },
                 // Never keep another profile's cards, details or player request after a switch.
                 continueItems = if (switched) emptyList() else s.continueItems,
                 detail = if (switched) null else s.detail,
@@ -171,7 +175,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             when (it.destination) {
                 Destination.Live -> it.copy(destination = Destination.Menu, infoVisible = false)
                 Destination.Menu -> it.copy(destination = Destination.Live)
-                Destination.Settings, Destination.Profiles, Destination.Movies -> it.copy(destination = Destination.Menu)
+                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Parental -> it.copy(destination = Destination.Menu)
                 Destination.Detail -> it.copy(destination = Destination.Movies)
                 Destination.Vod -> it.copy(destination = Destination.Detail)
             }
@@ -283,10 +287,30 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         when (purpose) {
             PinPurpose.OpenSettings -> _state.update { it.copy(pinPrompt = null, destination = Destination.Settings) }
             PinPurpose.ManageProfiles -> _state.update { it.copy(pinPrompt = null) }
+            PinPurpose.OpenParental -> _state.update { it.copy(pinPrompt = null, destination = Destination.Parental) }
             PinPurpose.ChangePin -> _state.update { it.copy(pinPrompt = PinPrompt(PinPurpose.ChangePin, PinStep.EnterNew)) }
             is PinPurpose.SwitchProfile -> completeSwitch(purpose.id)
         }
         refreshSecurityFlags()
+    }
+
+    // ---- parental administration -------------------------------------------------------------------
+
+    /** Policy changes are sensitive: administrator profile and a live PIN session are both required (PRD F06). */
+    fun openParental() {
+        if (!_state.value.isAdministrator) return
+        if (security.requiresPin()) prompt(PinPurpose.OpenParental, PinStep.Verify) else go(Destination.Parental)
+    }
+
+    /** Returns false, and asks for the PIN again, when the session expired or the caller is not an administrator. */
+    fun setVisible(profile: ProfileId, ids: Collection<ContentId>, visible: Boolean): Boolean {
+        if (!_state.value.isAdministrator) return false
+        if (security.requiresPin()) {
+            prompt(PinPurpose.ManageProfiles, PinStep.Verify)
+            return false
+        }
+        security.touch()
+        return profileRepo.updatePolicy(profile) { p, policy -> PolicyEditor.setVisible(p, policy, ids, visible) }
     }
 
     // ---- movies and progress ---------------------------------------------------------------------

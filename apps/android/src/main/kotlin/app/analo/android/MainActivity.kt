@@ -27,6 +27,7 @@ import app.analo.android.analog.AnalogViewModel
 import app.analo.android.analog.Destination
 import app.analo.android.menu.QuickMenu
 import app.analo.android.movies.DetailScreen
+import app.analo.android.parental.ParentalScreen
 import app.analo.android.movies.MoviesScreen
 import app.analo.android.playback.VodScreen
 import app.analo.android.playback.PlayerSurface
@@ -84,6 +85,9 @@ class MainActivity : ComponentActivity() {
                                 onBack = viewModel::back,
                             )
                         }
+                        Destination.Parental -> MidnightBackground {
+                            ParentalScreen(state, onSetVisible = viewModel::setVisible, onBack = viewModel::back)
+                        }
                         Destination.Movies -> MidnightBackground {
                             MoviesScreen(state, onOpen = viewModel::openDetail, onBack = viewModel::back)
                         }
@@ -130,6 +134,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenMovies = viewModel::openMovies,
                                     showSettings = state.isAdministrator,
                                     onOpenSettings = viewModel::openSettings,
+                                    onOpenParental = viewModel::openParental,
                                 )
                             }
                         }

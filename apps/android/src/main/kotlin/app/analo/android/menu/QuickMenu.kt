@@ -45,6 +45,7 @@ fun QuickMenu(
     onOpenMovies: () -> Unit,
     showSettings: Boolean,
     onOpenSettings: () -> Unit,
+    onOpenParental: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val first = remember { FocusRequester() }
@@ -60,6 +61,7 @@ fun QuickMenu(
                 MenuItem(stringResource(R.string.menu_return_to_live), true, onReturnToLive, Modifier.focusRequester(first))
                 MenuItem(stringResource(R.string.menu_movies), true, onOpenMovies)
                 MenuItem(stringResource(R.string.menu_profiles), true, onOpenProfiles)
+                if (showSettings) MenuItem(stringResource(R.string.menu_parental), true, onOpenParental)
                 if (showSettings) MenuItem(stringResource(R.string.menu_settings), true, onOpenSettings)
                 MenuItem(stringResource(R.string.menu_live_tv), false, {})
 
