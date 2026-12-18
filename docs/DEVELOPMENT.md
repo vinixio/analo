@@ -129,3 +129,12 @@ The debug build installs as `app.analo.dev` ("ANALO Dev") with data separate fro
 - Debug builds without a configured source show imaginary channels mapped to public HLS developer test streams (Apple bipbop, Mux test stream). Release builds ship no content.
 - Emulator testing without a real provider: serve a synthetic M3U or Xtream-style JSON from the host and point the app at `http://10.0.2.2:<port>`.
 - Known gaps: no PIN gate on Settings yet (only the single local administrator profile can open it), no profile switcher UI, last-channel persistence uses SharedPreferences (Room arrives with the catalog work), only live channels are imported, and the text fields use the value-based `BasicTextField` that Compose has deprecated.
+
+## 8. Profiles and administrator PIN (Milestone 2b)
+
+- Profiles are stored locally (max 8). Roles: Administrator, Standard, Child, Guest. Child and Guest are default-deny: they see no channels until parental administration (Milestone 4) allows content. Presentation never grants privileges.
+- The administrator PIN is 4-8 digits, hashed with PBKDF2WithHmacSHA256 (150,000 iterations, per-install salt). Wrong attempts are rate-limited: 5 free attempts, then a 30 s lock that doubles up to 15 min, persisted across restarts. The unlocked session is memory-only and expires after 5 minutes of inactivity.
+- Settings and profile management require the PIN once one is set. Switching into a PIN-protected administrator requires the PIN; leaving an administrator locks the session. The last administrator cannot be removed; removal asks for confirmation.
+- Verified on the Android TV emulator (API 36), not on physical hardware: PIN creation, wrong-PIN error, PIN on relaunch, Child profile showing an empty state, and the PIN being required to return to Admin. Screenshots: `docs/screenshots/milestone-2b/`.
+- Not yet verified at runtime: the 5-attempt lockout on a device (covered by unit tests only) and the Spanish UI.
+- Known limitations: the PIN does not protect against someone with ADB or root access to app storage; if the PIN is forgotten, the only recovery is clearing app data (this also removes the source). Preferences are in SharedPreferences until Room arrives.

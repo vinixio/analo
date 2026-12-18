@@ -8,19 +8,47 @@ import app.analo.domain.analog.AnalogAction
 import app.analo.domain.analog.AnalogState
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.profile.Authorization
+import app.analo.domain.profile.Profile
+import app.analo.domain.profile.ProfileId
 import app.analo.domain.profile.ProfileRole
+import app.analo.domain.security.PinPolicy
+import app.analo.domain.security.PinResult
 import app.analo.providers.ImportFailureReason
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-enum class Destination { Live, Menu, Settings }
+enum class Destination { Live, Menu, Settings, Profiles }
 
 enum class PlaybackStatus { Idle, Loading, Playing, Error }
 
+/** What a successful PIN entry unlocks. */
+sealed interface PinPurpose {
+    data object OpenSettings : PinPurpose
+    data object ManageProfiles : PinPurpose
+    data object ChangePin : PinPurpose
+    data class SwitchProfile(val id: ProfileId) : PinPurpose
+}
+
+enum class PinStep { Verify, EnterNew, ConfirmNew }
+enum class PinError { Wrong, Locked, InvalidFormat, Mismatch }
+
+/** UI-visible state of the PIN dialog. Digits being typed live in the dialog, never here. */
+data class PinPrompt(
+    val purpose: PinPurpose,
+    val step: PinStep,
+    val error: PinError? = null,
+    val attemptsLeft: Int = 0,
+    val lockedSeconds: Long = 0,
+)
+
 data class AnalogUiState(
     val analog: AnalogState,
+    val profile: Profile,
+    val profiles: List<Profile> = emptyList(),
     val destination: Destination = Destination.Live,
     val infoVisible: Boolean = false,
     /** Incremented on every overlay trigger so the dismissal timer restarts (INTERACTION.md 2). */
@@ -29,44 +57,68 @@ data class AnalogUiState(
     val catalogLoading: Boolean = true,
     val catalogError: ImportFailureReason? = null,
     val hasSource: Boolean = false,
-    val isAdministrator: Boolean = false,
     val catalogRevision: Int = 0,
-)
+    val pinSet: Boolean = false,
+    val canManageProfiles: Boolean = false,
+    val pinPrompt: PinPrompt? = null,
+) {
+    val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
+}
 
 class AnalogViewModel(private val container: AppContainer) : ViewModel() {
-    private val profile = container.activeProfile
+    private val security = container.security
+    private val profileRepo = container.profiles
     private val _state = MutableStateFlow(
-        AnalogUiState(AnalogState.initial(emptyList()), isAdministrator = profile.role == ProfileRole.Administrator),
+        AnalogUiState(AnalogState.initial(emptyList()), profileRepo.state.value.active.profile),
     )
     val state: StateFlow<AnalogUiState> = _state
-    private var restoredRevision = -1
+    private var restoredKey: Pair<Int, ProfileId>? = null
+    private var firstPinEntry: String? = null
 
     init {
         viewModelScope.launch {
-            container.catalog.snapshot.collect { snap ->
-                // Authorization applies before anything reaches navigation, UI or the player.
-                val visible = Authorization.filter(profile, container.policy, snap.catalog.categories)
-                _state.update { s ->
-                    var analog = s.analog.copy(categories = visible).normalized()
-                    if (snap.revision != restoredRevision && !snap.loading) {
-                        restoredRevision = snap.revision
-                        val saved = container.analogPrefs.load(profile.id)
-                        analog = analog.restored(saved.category, saved.channel, saved.byCategory)
-                    }
-                    s.copy(
-                        analog = analog,
-                        catalogLoading = snap.loading,
-                        catalogError = snap.error,
-                        hasSource = snap.hasSource,
-                        catalogRevision = snap.revision,
-                    )
-                }
-            }
+            // Re-evaluated whenever the catalog or the active profile changes.
+            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state) { c, p -> c to p }
+                .collect { (snap, profiles) -> apply(snap, profiles) }
         }
     }
 
+    private fun apply(snap: app.analo.android.data.CatalogSnapshot, profiles: app.analo.android.data.ProfilesState) {
+        val entry = profiles.active
+        val visible = Authorization.filter(entry.profile, entry.policy, snap.catalog.categories)
+        _state.update { s ->
+            val switched = s.profile.id != entry.profile.id
+            var analog = (if (switched) AnalogState.initial(emptyList()) else s.analog).copy(categories = visible).normalized()
+            val key = snap.revision to entry.profile.id
+            if (key != restoredKey && !snap.loading) {
+                restoredKey = key
+                val saved = container.analogPrefs.load(entry.profile.id)
+                analog = analog.restored(saved.category, saved.channel, saved.byCategory)
+            }
+            s.copy(
+                analog = analog,
+                profile = entry.profile,
+                profiles = profiles.profiles,
+                playback = if (switched) PlaybackStatus.Idle else s.playback,
+                infoVisible = if (switched) false else s.infoVisible,
+                catalogLoading = snap.loading,
+                catalogError = snap.error,
+                hasSource = snap.hasSource,
+                catalogRevision = snap.revision,
+                pinSet = security.isPinSet,
+                canManageProfiles = entry.profile.role == ProfileRole.Administrator && !security.requiresPin(),
+            )
+        }
+    }
+
+    private fun refreshSecurityFlags() = _state.update {
+        it.copy(pinSet = security.isPinSet, canManageProfiles = it.isAdministrator && !security.requiresPin())
+    }
+
+    // ---- analog navigation -------------------------------------------------------------------
+
     fun onAction(action: AnalogAction) = _state.update { s ->
-        if (s.destination != Destination.Live) return@update s
+        if (s.destination != Destination.Live || s.pinPrompt != null) return@update s
         val next = s.analog.reduce(action)
         if (next == s.analog) s
         else s.copy(analog = next, infoVisible = true, infoRevision = s.infoRevision + 1, playback = PlaybackStatus.Loading)
@@ -81,26 +133,137 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         if (s.infoRevision == revision) s.copy(infoVisible = false) else s
     }
 
-    fun back() = _state.update { s ->
-        when (s.destination) {
-            Destination.Live -> s.copy(destination = Destination.Menu, infoVisible = false)
-            Destination.Menu -> s.copy(destination = Destination.Live)
-            Destination.Settings -> s.copy(destination = Destination.Menu)
+    fun back() {
+        val s = _state.value
+        if (s.pinPrompt != null) { cancelPin(); return }
+        _state.update {
+            when (it.destination) {
+                Destination.Live -> it.copy(destination = Destination.Menu, infoVisible = false)
+                Destination.Menu -> it.copy(destination = Destination.Live)
+                Destination.Settings, Destination.Profiles -> it.copy(destination = Destination.Menu)
+            }
         }
     }
 
     fun goLive() = _state.update { it.copy(destination = Destination.Live) }
 
-    fun openSettings() = _state.update {
-        if (it.isAdministrator) it.copy(destination = Destination.Settings) else it
+    // ---- protected navigation ------------------------------------------------------------------
+
+    fun openSettings() {
+        if (!_state.value.isAdministrator) return
+        if (security.requiresPin()) prompt(PinPurpose.OpenSettings, PinStep.Verify) else go(Destination.Settings)
     }
 
+    fun openProfiles() = go(Destination.Profiles)
+
+    /** Admin-only management mode on the profiles screen. */
+    fun requestManageProfiles() {
+        if (!_state.value.isAdministrator) return
+        if (security.requiresPin()) prompt(PinPurpose.ManageProfiles, PinStep.Verify) else refreshSecurityFlags()
+    }
+
+    fun startSetPin() {
+        if (!_state.value.isAdministrator) return
+        if (security.requiresPin()) prompt(PinPurpose.ChangePin, PinStep.Verify) else prompt(PinPurpose.ChangePin, PinStep.EnterNew)
+    }
+
+    fun switchProfile(id: ProfileId) {
+        val target = profileRepo.state.value.profiles.firstOrNull { it.id == id } ?: return
+        if (target.id == _state.value.profile.id) { go(Destination.Live); return }
+        // Administrator profiles are protected once a PIN exists; others never expose admin rights.
+        if (target.role == ProfileRole.Administrator && security.requiresPin()) {
+            prompt(PinPurpose.SwitchProfile(id), PinStep.Verify)
+        } else completeSwitch(id)
+    }
+
+    private fun completeSwitch(id: ProfileId) {
+        // Leaving an administrator profile always ends the admin session.
+        if (_state.value.isAdministrator) security.lock()
+        profileRepo.setActive(id)
+        _state.update { it.copy(destination = Destination.Live, pinPrompt = null) }
+        refreshSecurityFlags()
+    }
+
+    fun createProfile(name: String, role: ProfileRole): Boolean {
+        if (!_state.value.canManageProfiles) return false
+        security.touch()
+        return profileRepo.create(name, role)
+    }
+
+    fun deleteProfile(id: ProfileId): Boolean {
+        if (!_state.value.canManageProfiles) return false
+        security.touch()
+        return profileRepo.delete(id)
+    }
+
+    private fun go(d: Destination) = _state.update { it.copy(destination = d) }
+
+    private fun prompt(purpose: PinPurpose, step: PinStep) {
+        firstPinEntry = null
+        _state.update { it.copy(pinPrompt = PinPrompt(purpose, step), infoVisible = false) }
+    }
+
+    fun cancelPin() {
+        firstPinEntry = null
+        _state.update { it.copy(pinPrompt = null) }
+    }
+
+    /** Hashing is deliberately expensive, so it runs off the main thread. */
+    fun submitPin(pin: String) {
+        val prompt = _state.value.pinPrompt ?: return
+        viewModelScope.launch {
+            when (prompt.step) {
+                PinStep.Verify -> {
+                    val result = withContext(Dispatchers.Default) { security.verify(pin) }
+                    when (result) {
+                        PinResult.Success, PinResult.NotSet -> onVerified(prompt.purpose)
+                        is PinResult.Wrong -> setPromptError(PinError.Wrong, attempts = result.attemptsBeforeLock)
+                        is PinResult.Locked -> setPromptError(PinError.Locked, seconds = (result.remainingMs + 999) / 1000)
+                    }
+                }
+                PinStep.EnterNew ->
+                    if (!PinPolicy.isValidFormat(pin)) setPromptError(PinError.InvalidFormat)
+                    else {
+                        firstPinEntry = pin
+                        _state.update { it.copy(pinPrompt = prompt.copy(step = PinStep.ConfirmNew, error = null)) }
+                    }
+                PinStep.ConfirmNew ->
+                    if (pin != firstPinEntry) {
+                        firstPinEntry = null
+                        _state.update { it.copy(pinPrompt = prompt.copy(step = PinStep.EnterNew, error = PinError.Mismatch)) }
+                    } else {
+                        withContext(Dispatchers.Default) { security.setPin(pin) }
+                        firstPinEntry = null
+                        _state.update { it.copy(pinPrompt = null) }
+                        refreshSecurityFlags()
+                    }
+            }
+        }
+    }
+
+    private fun setPromptError(error: PinError, attempts: Int = 0, seconds: Long = 0) = _state.update {
+        it.copy(pinPrompt = it.pinPrompt?.copy(error = error, attemptsLeft = attempts, lockedSeconds = seconds))
+    }
+
+    private fun onVerified(purpose: PinPurpose) {
+        when (purpose) {
+            PinPurpose.OpenSettings -> _state.update { it.copy(pinPrompt = null, destination = Destination.Settings) }
+            PinPurpose.ManageProfiles -> _state.update { it.copy(pinPrompt = null) }
+            PinPurpose.ChangePin -> _state.update { it.copy(pinPrompt = PinPrompt(PinPurpose.ChangePin, PinStep.EnterNew)) }
+            is PinPurpose.SwitchProfile -> completeSwitch(purpose.id)
+        }
+        refreshSecurityFlags()
+    }
+
+    // ---- playback ------------------------------------------------------------------------------
+
     /**
-     * Resolves the stream locator right before playback, re-checking authorization
-     * (ARCHITECTURE.md section 7). Returns null for anything the profile may not play.
+     * Resolves the stream locator right before playback, re-checking authorization against the
+     * *current* profile (ARCHITECTURE.md section 7). Returns null for anything it may not play.
      */
     fun playbackUrl(id: ContentId?): String? {
-        if (id == null || !Authorization.canAccess(profile, container.policy, id)) return null
+        val entry = profileRepo.state.value.active
+        if (id == null || !Authorization.canAccess(entry.profile, entry.policy, id)) return null
         return container.catalog.locatorFor(id)
     }
 
@@ -108,9 +271,10 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(playback = status) }
         // Only a channel that actually played becomes the remembered one.
         if (status == PlaybackStatus.Playing && id != null) {
-            val a = _state.value.analog
+            val s = _state.value
+            val a = s.analog
             if (a.channelId == id) {
-                container.analogPrefs.save(profile.id, AnalogPrefs.Saved(a.categoryId, a.channelId, a.lastChannelByCategory))
+                container.analogPrefs.save(s.profile.id, AnalogPrefs.Saved(a.categoryId, a.channelId, a.lastChannelByCategory))
             }
         }
     }

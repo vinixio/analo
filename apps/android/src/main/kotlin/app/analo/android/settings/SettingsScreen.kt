@@ -32,7 +32,13 @@ import androidx.compose.ui.text.input.KeyboardType
 
 /** Source settings (PRD F01): define an Xtream Codes API or M3U playlist source. Administrator only. */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    pinSet: Boolean,
+    onSetPin: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocus() }
@@ -42,6 +48,13 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, modifier: M
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         BasicText(stringResource(R.string.settings_title), style = AnaloTheme.typography.screenTitle)
+        GlassPanel(Modifier.widthIn(max = 720.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BasicText(stringResource(R.string.settings_pin_heading), style = AnaloTheme.typography.sectionTitle)
+                BasicText(stringResource(if (pinSet) R.string.settings_pin_set else R.string.settings_pin_unset), style = AnaloTheme.typography.bodySecondary)
+                AnaloButton(stringResource(if (pinSet) R.string.settings_pin_change else R.string.settings_pin_create), onSetPin, Modifier.focusRequester(first))
+            }
+        }
         GlassPanel(Modifier.widthIn(max = 720.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 BasicText(stringResource(R.string.settings_source_heading), style = AnaloTheme.typography.sectionTitle)
@@ -53,7 +66,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, modifier: M
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AnaloButton(stringResource(R.string.source_type_m3u), { viewModel.setType(SourceType.M3u) },
-                        Modifier.focusRequester(first), selected = state.type == SourceType.M3u)
+                        selected = state.type == SourceType.M3u)
                     AnaloButton(stringResource(R.string.source_type_xtream), { viewModel.setType(SourceType.Xtream) },
                         selected = state.type == SourceType.Xtream)
                 }

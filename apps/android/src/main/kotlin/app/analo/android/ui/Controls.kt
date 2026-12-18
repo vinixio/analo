@@ -44,6 +44,7 @@ fun AnaloButton(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
+    minHeight: androidx.compose.ui.unit.Dp = 56.dp,
 ) {
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -55,7 +56,7 @@ fun AnaloButton(
     }
     Box(
         modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = minHeight)
             .background(if (focused) c.accent else c.surfaceElevated, FieldShape)
             .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, FieldShape)
             .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
