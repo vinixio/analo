@@ -2,10 +2,10 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 0.2 |
+| Version | 0.3 |
 | Status | Owner-approved visual direction; implementation and device validation pending |
 | Date | 2026-12-18 |
-| Design intent | Minimal, analog-inspired, contemporary and adaptable |
+| Design intent | Midnight & Ivory; Immersive Glass + Cinema Editorial + auteur-inspired editorial typography |
 
 ## 1. Design philosophy
 
@@ -22,7 +22,7 @@ ANALO is not a catalog-first app. It is a personal television experience with mo
 
 ## 2. Visual identity — Midnight + Ivory
 
-The owner selected the hybrid Cinema Editorial / Immersive Glass direction after comparing prototype screens, accents and neutral wallpapers. This is the default implementation baseline; the final wordmark and brand clearance remain open. Use "analo." in a simple, slightly rounded lowercase sans serif, with an optional abstract dial/TV symbol. The experience should feel contemporary without requiring new habits. Avoid faux CRT scan lines and decorative retro typography. Keep the splash short and optional during session restoration.
+The owner originally selected the hybrid Cinema Editorial / Immersive Glass direction (design laboratory Option 2), then approved the more refined auteur-inspired Editorial direction (Option 3). Option 3 is now the visual implementation baseline, extending rather than replacing Option 2's screen-specific treatment, navigation rules, contrast and neutral wallpaper. Option 2 remains a previous design reference, not a required second theme. The final wordmark, font selection and brand clearance remain open. Use the wordmark "analo." (lowercase, with a trailing period) in warm Ivory in a simple, slightly rounded sans serif, with an optional abstract dial/TV symbol. The experience should feel contemporary without requiring new habits. Avoid faux CRT scan lines and decorative retro typography. Keep the splash short and optional during session restoration.
 
 ### Semantic palette (dark TV default)
 
@@ -46,17 +46,19 @@ The owner selected the hybrid Cinema Editorial / Immersive Glass direction after
 
 Text and accent are separate semantic roles even when their default hex values match. Accent customization must never recolor primary labels or headings. Explicitly assign foreground colors to all typography and controls; do not inherit a light-theme black heading on the dark UI. For a custom accent, derive an accessible onAccent color and test focus separately. Dark text is intended on Ivory-filled controls, never on dark backgrounds.
 
-Midnight is the approved default wallpaper for general navigation. Use two restrained, static radial gradients: primary glow at approximately 14% x, 0% y, fading to transparent by 66%; secondary glow at 100% x, 85% y, fading by 70%, over the base. A subtle dark scrim may reduce brightness in the lower/right areas. It must remain neutral and unobtrusive. No film stills, random posters, busy textures, or animated background in general screens. Other explored wallpapers (Obsidian, Warm Graphite, Matte Black) are alternatives only; user-facing theme customization is optional and not an MVP dependency. Light theme may be explored on mobile later.
+Midnight is the approved default wallpaper for general navigation. Use two restrained, static radial gradients: primary glow at approximately 14% x, 0% y, fading to transparent by 66%; secondary glow at 100% x, 85% y, fading by 70%, over the base. A subtle dark scrim may reduce brightness in the lower/right areas. It must remain neutral and unobtrusive. No full-screen film stills, random posters, busy textures, or animated backgrounds in general navigation. A contained hero banner in Movies/Series may display artwork of its own featured, authorized title; Midnight remains the surrounding wallpaper. Other explored wallpapers (Obsidian, Warm Graphite, Matte Black) are alternatives only; user-facing theme customization is optional and not an MVP dependency. Light theme may be explored on mobile later.
 
-### Hybrid visual language
+### Hybrid visual language — Auteur Editorial
 
 **Cinema Editorial:** full-bleed actual playback, minimal typographic hierarchy, subtle dark side/bottom scrims and a small amount of essential metadata. Use for the analog channel-change overlay and paused movie/episode player. Keep playback visible, avoid permanent panels, and remove every overlay when the viewer returns to idle live viewing or resumes playback. Pause: show title, elapsed/total time, seek progress, resume/play and secondary audio/subtitle actions; no competing recommendations. Channel change: show a prominent channel number/name, category and current program if available; transient rather than permanent.
 
 **Immersive Glass:** use layered, subtly translucent dark overlays for browsing/settings. Initial overlay tint #0E1117 at 68% opacity, fine low-emphasis light border (around 13% white), and restrained blur (prototype 12 px; adapt to native density and capability). Use solid tinted fallback or increase opacity whenever blur is unsupported, slow, or compromises contrast. Do not require real-time video blur or expensive graphics on low-powered TV hardware. Maintain the same hierarchy in the fallback. Translucency is a visual treatment, not a new navigation or authorization mode.
 
+**Auteur-inspired editorial refinement:** add carefully selected serif display titles, ample negative space, a restrained floating dark-glass navigation bar, and original cinematic imagery. Use warm Ivory for the wordmark, primary typography, line icons and primary actions; use the existing secondary color for metadata. This is a distinct ANALO visual language, not a recreation of another streaming service. Keep the analog experience unchanged and never use decorative editorial treatment to make everyday tasks harder. Use a contained editorial content feature in Movies/Series, rather than a full-screen discovery backdrop.
+
 ### Background policy
 
-- General home, catalogs, guide, profiles, parental administration, editing, settings, and tablet navigation: Midnight neutral wallpaper, with artwork confined to relevant cards or a contained preview.
+- General home, catalogs, guide, profiles, parental administration, editing, settings, and tablet navigation: Midnight neutral wallpaper, with artwork confined to relevant cards, a contained preview or a Movies/Series editorial hero tied to its featured authorized title. Never use a hero as the wallpaper of unrelated screens.
 - When a quick menu opens over actual authorized playback, retain that current frame/video beneath a readability scrim and glass menu. If no content is playing, use Midnight.
 - A selected title detail/Continue Movie view can use artwork belonging only to that authorized title, with a strong readability scrim and primary resume action. If art is missing or not authorized, use Midnight.
 - Full playback and the analog channel-change overlay show actual authorized current video, not a decorative film background. Never show the previous profile's frame/art when switching profiles or authenticating. Loading/denied states remain neutral.
@@ -69,16 +71,44 @@ Midnight is the approved default wallpaper for general navigation. Use two restr
 | Analog channel change | Cinema Editorial | Brief lower-screen channel number, name, category and now; dark scrim over actual video |
 | Movie/episode paused | Cinema Editorial | Full-bleed video, prominent title, seek bar and essential playback actions |
 | Quick menu | Immersive Glass | Compact overlay of curated destinations and profile switch where authorized |
-| Simplified home | Immersive Glass + Midnight | Clear Ivory heading, few primary destinations, prominent Continue Watching with recent cards; no hero wallpaper |
+| Simplified home | Immersive Glass + Midnight, restrained editorial typography | Clear Ivory heading, few primary destinations, prominent Continue Watching with recent cards; no hero banner or wallpaper |
 | Complete live TV | Immersive Glass + Midnight | Categories, channel list and contained authorized program preview; now/next |
 | Program guide | Immersive Glass + Midnight | Legible time grid, focused program, current-time marker |
-| Movies and series | Immersive Glass + Midnight | Navigation, prominent Continue Watching near top, poster rows; no decorative backdrop |
-| Continue movie / title detail | Immersive Glass | Contextual title artwork if available, scrim, primary Resume and secondary Start over |
+| Movies and series | Auteur Editorial + Immersive Glass + Midnight | Floating navigation, contained contextual hero, panoramic Curated Selection, prominent Continue Watching; no decorative full-screen backdrop |
+| Continue movie / title detail | Immersive Glass + editorial display typography | Contextual title artwork if available, scrim, primary Resume and secondary Start over |
 | Profiles | Immersive Glass + Midnight | Large readable avatar/name, clear focused profile and relevant lock |
 | Parental controls | Immersive Glass + Midnight | Calm clear allowlist and protected settings; no blocked art |
 | Organize channels | Immersive Glass + Midnight | Category/channel lists, focus, explicit reorder/edit actions |
 | Tablet | Immersive Glass + Midnight | Adaptive touch navigation; optional contained mini-player when authorized |
 | Other settings, source management and neutral states | Immersive Glass + Midnight | Consistent design system, readable fields, clear feedback |
+
+### Editorial Movies & Series discovery layout
+
+The approved Option 3 prototype is a flat, frontal 16:9 TV composition, also adaptable to landscape tablet and larger displays. Use three clear regions in this order; D-pad focus follows the same hierarchy.
+
+1. **Floating navigation:** a compact rounded smoked-glass header within the TV safe area; wordmark `analo.` at left, restrained links in the center and a thin-line search icon at right. The prototype labels are **Explore / Collections / My Archive** (Spanish: **Explorar / Colecciones / Mi Archivo**). Explore opens the authorized catalog, Collections groups existing categories/favorites or authorized curated groups, and My Archive provides Continue Watching, favorites and permitted history. Search is accessible by ordinary D-pad focus and has a localized accessible label. These labels are information architecture for the existing features, not a requirement for a new cloud archive, content recommendation service or standalone streaming subscription. Preserve Movies and Series as separately reachable filtered destinations from the quick menu and Simplified Home.
+2. **Contained editorial hero:** a single dominant feature card with subtle rounding and a restrained border. It uses an authorized featured title's atmospheric cinematic still, soft film-like color grading and enough dark negative space for text. Overlay an Ivory serif title, short relevant metadata and one Ivory **Play** (Spanish: **Reproducir**) button with Midnight or other verified dark onAccent text. If the hero title already has valid progress, the primary action becomes Resume rather than resetting progress. Use a dark directional scrim to maintain contrast. Prefer deterministic local selection from authorized catalog data; no mandatory editorial service, carousel auto-rotation or autoplay. Omit the hero when no suitable title is authorized; show Continue Watching and safe catalog navigation instead. The featured title in the prototype is fictional; actual imagery must correspond to the displayed title and come from authorized artwork or original/licensed assets.
+3. **Editorial shelf:** heading **Curated Selection** (Spanish: **Selección Curada**) in Ivory, generous spacing and a horizontal row of three to five visible panoramic artwork cards, each with a clear title, focus ring and subtle rounded corners. The count adapts to viewport and font scale. Where unfinished content exists, keep a prominent labeled **Continue Watching** entry visible near the top or alongside the curated shelf, with direct access to a recent-items shelf; users must not have to scroll past discovery to resume. In My Archive, show the per-profile recent progress shelf first. Curated titles must come from the permitted catalog; if no manual curated group exists, use a clearly labeled authorized local category/selection instead. No fabricated or restricted titles.
+
+A visual wireframe (illustrative, not exact pixel geometry):
+
+```text
++-------------------------------------------------------------+
+|   analo.          Explore   Collections   My Archive    [Q] |
+|                                                             |
+|   +-----------------------------------------------------+   |
+|   | Featured title               atmospheric still      |   |
+|   | A large serif title          belonging to this title|   |
+|   | Relevant metadata                                   |   |
+|   | [ Play / Resume ]                                   |   |
+|   +-----------------------------------------------------+   |
+|   Curated Selection                        Continue Watching|
+|   [ landscape ]   [ landscape ]   [ landscape ]   [ land ] |
+|      Title            Title           Title          Title   |
++-------------------------------------------------------------+
+```
+
+The neutral background, layout and primary Ivory roles remain consistent on other screens. Apply editorial serif headings selectively to Simplified Home, title detail, profile selection and the paused player; use functional sans-serif wherever speed and clarity matter. Do not add floating navigation or hero banners to idle analog viewing, channel-change overlays, the quick menu, PIN prompts, parental controls, guide or settings. For tablet portrait and smaller screens, reorganize the content into adaptive touch layouts rather than squeezing the TV composition.
 
 ### Contrast is a release requirement
 
@@ -88,12 +118,13 @@ Target WCAG AA: at least 4.5:1 for ordinary text (including actionable labels), 
 
 ### Typography and spacing
 
-- Use native/system sans-serif typography initially (Roboto on Android); reserve brand font for logo if licensed.
+- Use a two-family typography system: a modern, elegant serif with substantial readable strokes for principal screen headings, featured title and selected editorial section headings; a clean system sans-serif (Roboto on Android) for navigation, buttons, channel numbers, EPG, metadata, settings, PIN entry and dense functional content. The prototype used Georgia as a serif reference; select a licensed/bundled equivalent with Spanish accents, suitable numerals, consistent metrics and accessible weights on Android. Fall back to a readable platform serif or sans-serif where necessary; avoid thin hairlines and all-caps functional text.
+- Editorial hierarchy does not reduce functional contrast: Continue Watching is a high-priority section heading or clearly actionable labeled destination in full-opacity Ivory and readable weight; do not style it as muted metadata. Use sans-serif for it if a serif is not sufficiently legible at TV distance. Keep title sizes/weights independent of the chosen accent.
 - Proposed TV text scale: display 36–42sp, screen title 28–32sp, section title 22–26sp, body 18–22sp, metadata 14–16sp. No tiny text for essential information.
 - Proposed mobile scale: screen title 24–28sp, body 16sp, metadata 12–14sp; support OS font scaling without clipping.
 - Spacing rhythm: 4/8/12/16/24/32/48dp. TV screen padding start at 32–48dp depending on safe area, touch 16–24dp; verify overscan and actual layout size. Use responsive constraints rather than fixed pixel dimensions.
 - Cards and overlays: restrained 8–16dp corner radii; consistent alignment. Use a 2–3dp high-contrast outline plus restrained scale (up to 1.04x) to distinguish focused TV cards. Focus must not rely on scale/color alone or be confused with selection.
-- Artwork should serve discovery, not fill screens unnecessarily. Use 2:3 portrait movie posters and 16:9 landscape program art only where appropriate. Plain placeholders when unavailable; no real titles/artwork in demo fixtures without rights.
+- Artwork should serve discovery, not fill screens unnecessarily. Use 2:3 portrait movie posters for dense catalog grids; use 16:9 to approximately 2.2:1 panoramic thumbnails for curated editorial shelves and landscape program art. Crop intentionally (no stretched images or overlaid text baked into generated art). Use quiet placeholders when unavailable; no real titles/artwork in demo fixtures without rights.
 
 ## 3. Presentation modes
 
@@ -151,7 +182,7 @@ On touch devices use tap/swipe, responsive portrait/landscape layouts and drag-t
 | Complete home | Permitted sections and search | Context and focus restoration |
 | Live catalog | Category list, channel name/logo and now/next when available | Preview optional; no autoplay of unauthorized item |
 | Guide | Time scale, channel rows, programs and current-time marker | Horizontal time, vertical channel; readable local times |
-| Movies/series | Poster and title; relevant metadata only | Filter and search; single series entry in recents |
+| Movies/series | Floating navigation, optional contextual editorial hero, Curated Selection, prominent Continue Watching and permitted poster rows | Explore/Collections/My Archive, filter and search; single series entry in recents |
 | Title detail | Title, description, progress, resume/play and start over | Resume primary when valid; explicit reset |
 | VOD player | Video, time, seek bar, play/pause, tracks via secondary menu | Restore exact authorized state; optional autoplay next |
 | Channel/category editor | Lists, selected item, order, hide, rename, membership | Drag or move up/down; undo where safe; explicit delete |
@@ -182,15 +213,15 @@ Design each screen for loading, empty, offline/cached, network error, retry, den
 
 Every major composable should include isolated previews with synthetic deterministic state for TV dimensions, phone and tablet where applicable. Include both English/Spanish, normal and large text, focused and error states, with a light theme preview where implemented.
 
-Suggested review matrix: TV 16:9 (1080p and 4K output profiles; layout in dp), phone portrait/landscape, tablet landscape and portrait. Capture actual emulator/runtime screenshots and list target/branch/commit; static previews are not proof of D-pad behavior or playback. Verify focused items, overlays with bright/dark content, contrast, clipping, modal/back behavior and restricted state. Include explicit regression screenshots/tests for the Simplified Home heading and Continue Watching headings in both Simplified Home and Movies/Series, with Midnight and an alternate accent. Check the neutral background rule and glass fallback on older hardware. Use a small fixture of imaginary channels and titles with generated/licensed artwork or placeholders.
+Suggested review matrix: TV 16:9 (1080p and 4K output profiles; layout in dp), phone portrait/landscape, tablet landscape and portrait. Capture actual emulator/runtime screenshots and list target/branch/commit; static previews are not proof of D-pad behavior or playback. Verify focused items, overlays with bright/dark content, contrast, clipping, modal/back behavior and restricted state. Include explicit regression screenshots/tests for the Simplified Home heading and Continue Watching headings in both Simplified Home and Movies/Series, with Midnight and an alternate accent. Check the neutral background rule and glass fallback on older hardware. Capture Option 3 Movies/Series in normal and large type, with and without hero artwork, with valid resume progress, and with restricted/empty catalogs. Verify serif readability, Ivory labels, panoramic card focus, floating navigation D-pad paths, and preservation of the unchanged analog and simplified experiences. Use a small fixture of imaginary channels and titles with generated/licensed artwork or placeholders.
 
 Usability acceptance: a person unfamiliar with ANALO can turn on the TV, reach an authorized channel, move between curated categories and leave/return without navigating the complete catalog. A parent can configure safe content without exposing it to a restricted profile. Iterate with actual household feedback; no usability claims before testing.
 
 ## 10. Open design decisions
 
-- Final logo, brand clearance and typography.
+- Final logo, brand clearance and exact licensed serif/sans-serif typefaces; editorial two-family typography direction is approved.
 - Validate the approved Midnight/Ivory palette, composited contrast, focus treatment, overlay size/placement, glass performance and timing on Xiaomi; refine only through review.
 - Decide initial mode and light-theme priority, exact navigation for movies/series in analog mode, and accessibility variations.
 - Validate phone/tablet patterns before finalizing layout breakpoints.
 
-Midnight/Ivory and the hybrid screen mapping are the approved visual direction, not proof of a native implementation or a final brand specification. Propose and document deviations through review. See [PRD](PRD.md), [Architecture](ARCHITECTURE.md), and [Development Workflow](DEVELOPMENT.md).
+Midnight/Ivory, the hybrid screen mapping and the Option 3 auteur-inspired editorial refinement are the approved visual direction, not proof of a native implementation or a final brand specification. Propose and document deviations through review. See [PRD](PRD.md), [Architecture](ARCHITECTURE.md), and [Development Workflow](DEVELOPMENT.md).
