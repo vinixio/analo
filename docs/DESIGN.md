@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 0.1 |
-| Status | Proposed design baseline; refine through usability testing |
+| Version | 0.2 |
+| Status | Owner-approved visual direction; implementation and device validation pending |
 | Date | 2026-12-18 |
 | Design intent | Minimal, analog-inspired, contemporary and adaptable |
 
@@ -20,29 +20,71 @@ ANALO is not a catalog-first app. It is a personal television experience with mo
 - Use original design and assets; familiar conventions are fine, exact copies of existing IPTV interfaces are not.
 - Avoid gratuitous gradients, glowing ornaments, badges, carousels, numbering, labels and animations that do not communicate actionable information.
 
-## 2. Visual identity (proposal, not final brand)
+## 2. Visual identity — Midnight + Ivory
 
-The wordmark is "analo." in a simple, slightly rounded lowercase sans serif, paired with an optional abstract dial/TV symbol. Avoid faux CRT scan lines, heavy skeuomorphism and stylized retro text that compromises readability. The splash/launch screen should be short and optional when restoring a session.
+The owner selected the hybrid Cinema Editorial / Immersive Glass direction after comparing prototype screens, accents and neutral wallpapers. This is the default implementation baseline; the final wordmark and brand clearance remain open. Use "analo." in a simple, slightly rounded lowercase sans serif, with an optional abstract dial/TV symbol. The experience should feel contemporary without requiring new habits. Avoid faux CRT scan lines and decorative retro typography. Keep the splash short and optional during session restoration.
 
-Default theme: warm charcoal, soft off-white type and a restrained sage accent. A light theme may be optional for mobile; dark first for TV. These exact tokens are proposed, not final brand approval.
+### Semantic palette (dark TV default)
 
-| Semantic token | Dark value | Use |
+| Semantic token | Value | Use |
 | --- | --- | --- |
-| background | #111512 | App background |
-| surface | #1B211D | Panels and sheets |
-| surfaceElevated | #26312A | Elevated controls |
-| textPrimary | #F1F3EE | Titles, channel labels |
-| textSecondary | #BAC5BB | Metadata, descriptions |
-| textMuted | #9AA79E | Low-priority labels (validate contrast) |
-| accent | #B8CDA8 | Primary action, focus, progress |
-| onAccent | #172219 | Text on accent |
-| outline | #49584E | Nonessential borders and separators |
-| focusRing | #D8EBC8 | Visible TV focus |
+| background | #0B111B | Midnight wallpaper base |
+| backgroundGlowPrimary | #202E49 | Subtle upper-left cool-blue gradient |
+| backgroundGlowSecondary | #182535 | Subtle lower-right blue-gray gradient |
+| surface | #0E1117 | Neutral overlay tint and opaque fallback |
+| surfaceElevated | #202837 | Raised opaque controls |
+| textPrimary | #F5F1E7 | Ivory titles, actionable labels, channel names |
+| textSecondary | #B9C3CD | Secondary details and descriptions |
+| textMuted | #A4AFBC | Nonessential metadata only; validate contrast |
+| accent | #F5F1E7 | Ivory primary action, selection and progress |
+| onAccent | #17202D | Dark foreground ONLY on light accent fills |
+| outline | #48566A | Nonessential borders and separators |
+| focusRing | #F5F1E7 | High-contrast remote focus outline |
 | success | #A6DBB0 | Successful state |
 | warning | #F2C57C | Recoverable issue |
-| error | #FFB4AB | Failed action; pair with icon/text |
+| error | #FFB4AB | Failure; pair with icon/text |
 
-Derive semantic light tokens later. Never use the outline token as the only UI indicator of focus or validation. Verify contrast against actual backgrounds, including video. Aim for WCAG AA (4.5:1 body text, 3:1 large text and interactive visual boundaries); confirm accessibility on real displays.
+Text and accent are separate semantic roles even when their default hex values match. Accent customization must never recolor primary labels or headings. Explicitly assign foreground colors to all typography and controls; do not inherit a light-theme black heading on the dark UI. For a custom accent, derive an accessible onAccent color and test focus separately. Dark text is intended on Ivory-filled controls, never on dark backgrounds.
+
+Midnight is the approved default wallpaper for general navigation. Use two restrained, static radial gradients: primary glow at approximately 14% x, 0% y, fading to transparent by 66%; secondary glow at 100% x, 85% y, fading by 70%, over the base. A subtle dark scrim may reduce brightness in the lower/right areas. It must remain neutral and unobtrusive. No film stills, random posters, busy textures, or animated background in general screens. Other explored wallpapers (Obsidian, Warm Graphite, Matte Black) are alternatives only; user-facing theme customization is optional and not an MVP dependency. Light theme may be explored on mobile later.
+
+### Hybrid visual language
+
+**Cinema Editorial:** full-bleed actual playback, minimal typographic hierarchy, subtle dark side/bottom scrims and a small amount of essential metadata. Use for the analog channel-change overlay and paused movie/episode player. Keep playback visible, avoid permanent panels, and remove every overlay when the viewer returns to idle live viewing or resumes playback. Pause: show title, elapsed/total time, seek progress, resume/play and secondary audio/subtitle actions; no competing recommendations. Channel change: show a prominent channel number/name, category and current program if available; transient rather than permanent.
+
+**Immersive Glass:** use layered, subtly translucent dark overlays for browsing/settings. Initial overlay tint #0E1117 at 68% opacity, fine low-emphasis light border (around 13% white), and restrained blur (prototype 12 px; adapt to native density and capability). Use solid tinted fallback or increase opacity whenever blur is unsupported, slow, or compromises contrast. Do not require real-time video blur or expensive graphics on low-powered TV hardware. Maintain the same hierarchy in the fallback. Translucency is a visual treatment, not a new navigation or authorization mode.
+
+### Background policy
+
+- General home, catalogs, guide, profiles, parental administration, editing, settings, and tablet navigation: Midnight neutral wallpaper, with artwork confined to relevant cards or a contained preview.
+- When a quick menu opens over actual authorized playback, retain that current frame/video beneath a readability scrim and glass menu. If no content is playing, use Midnight.
+- A selected title detail/Continue Movie view can use artwork belonging only to that authorized title, with a strong readability scrim and primary resume action. If art is missing or not authorized, use Midnight.
+- Full playback and the analog channel-change overlay show actual authorized current video, not a decorative film background. Never show the previous profile's frame/art when switching profiles or authenticating. Loading/denied states remain neutral.
+
+### Screen-specific visual direction
+
+| Screen/state | Approved treatment | Implementation intent |
+| --- | --- | --- |
+| Analog live, idle | Content only | Full-screen video; no persistent chrome |
+| Analog channel change | Cinema Editorial | Brief lower-screen channel number, name, category and now; dark scrim over actual video |
+| Movie/episode paused | Cinema Editorial | Full-bleed video, prominent title, seek bar and essential playback actions |
+| Quick menu | Immersive Glass | Compact overlay of curated destinations and profile switch where authorized |
+| Simplified home | Immersive Glass + Midnight | Clear Ivory heading, few primary destinations, prominent Continue Watching with recent cards; no hero wallpaper |
+| Complete live TV | Immersive Glass + Midnight | Categories, channel list and contained authorized program preview; now/next |
+| Program guide | Immersive Glass + Midnight | Legible time grid, focused program, current-time marker |
+| Movies and series | Immersive Glass + Midnight | Navigation, prominent Continue Watching near top, poster rows; no decorative backdrop |
+| Continue movie / title detail | Immersive Glass | Contextual title artwork if available, scrim, primary Resume and secondary Start over |
+| Profiles | Immersive Glass + Midnight | Large readable avatar/name, clear focused profile and relevant lock |
+| Parental controls | Immersive Glass + Midnight | Calm clear allowlist and protected settings; no blocked art |
+| Organize channels | Immersive Glass + Midnight | Category/channel lists, focus, explicit reorder/edit actions |
+| Tablet | Immersive Glass + Midnight | Adaptive touch navigation; optional contained mini-player when authorized |
+| Other settings, source management and neutral states | Immersive Glass + Midnight | Consistent design system, readable fields, clear feedback |
+
+### Contrast is a release requirement
+
+The prototype review identified a black heading on Simplified Home and weak emphasis for "Continue Watching" in Movies and Series. Do not reproduce these mistakes. Render the Simplified Home heading and all Continue Watching headings with explicit textPrimary (Ivory), full opacity, semibold/bold weight and section-title sizing; visually distinguish them from metadata. Continue Watching belongs near the top whenever authorized unfinished items exist, ordered by most recent activity. It must be easy to locate from sofa distance.
+
+Target WCAG AA: at least 4.5:1 for ordinary text (including actionable labels), 3:1 for large text and relevant non-text boundaries; prefer more contrast for essential TV labels. Validate composited colors against the brightest underlying wallpaper/video, glass opacity, focused/selected states, and every supported accent. Increase scrim/opacity as needed. Never use outline alone as the only focus cue. Test actual device viewing distance and large fonts.
 
 ### Typography and spacing
 
@@ -57,7 +99,7 @@ Derive semantic light tokens later. Never use the outline token as the only UI i
 
 ### Analog Mode (primary product differentiator)
 
-Full-screen live video. No persistent header, rail, catalog menu, advertising or floating navigation. The temporary overlay conveys channel, category and optionally current program; choose concise metadata. Suggested overlay auto-dismiss: 3 seconds, configurable; pressing OK toggles it. During overlay display, video remains visible. Text needs a solid or sufficiently opaque scrim over video.
+Full-screen live video. No persistent header, rail, catalog menu, advertising or floating navigation. The temporary Cinema Editorial overlay conveys channel, category and optionally current program; choose concise metadata. Suggested overlay auto-dismiss: 3 seconds, configurable; pressing OK toggles it. During overlay display, video remains visible. Text needs a solid or sufficiently opaque scrim over video.
 
 ```text
 +-------------------------------------------------------------+
@@ -72,11 +114,11 @@ Full-screen live video. No persistent header, rail, catalog menu, advertising or
 +-------------------------------------------------------------+
 ```
 
-Overlay is illustrative; final placement and size are adjustable. Show category on left/right category changes and channel on up/down; avoid requiring an extra OK to tune. Retain last authorized channel per category, skip empty/denied categories, provide wraparound option. No persistent UI when idle. BACK opens a compact menu: Live, Movies, Series, Guide, Profiles (authorized), Settings (authorized). Long OK can open channel actions, but a regular reachable menu alternative is mandatory.
+Overlay is illustrative; the approved Cinema Editorial treatment is a compact lower-screen typographic overlay, not a permanently boxed panel. Fine-tune placement and size on the target TV. Show category on left/right category changes and channel on up/down; avoid requiring an extra OK to tune. Retain last authorized channel per category, skip empty/denied categories, provide wraparound option. No persistent UI when idle. BACK opens a compact menu: Live, Movies, Series, Guide, Profiles (authorized), Settings (authorized). Long OK can open channel actions, but a regular reachable menu alternative is mandatory.
 
 ### Simplified Mode
 
-A short list of curated destinations and, if non-empty, a Continue Watching shelf. Keep primary destinations obvious: Live TV, Movies, Series, Guide. Avoid full-catalog discovery shelves by default. Show only profile-visible categories and favorites. Keep administration behind a protected and deliberate entry.
+A short list of curated destinations on the Midnight wallpaper and, if non-empty, a prominent Ivory Continue Watching shelf (full opacity, large and semibold/bold). Keep primary destinations obvious: Live TV, Movies, Series, Guide. Avoid full-catalog discovery shelves by default. Show only profile-visible categories and favorites. Keep administration behind a protected and deliberate entry.
 
 ### Complete Mode
 
@@ -138,15 +180,15 @@ Design each screen for loading, empty, offline/cached, network error, retry, den
 
 Every major composable should include isolated previews with synthetic deterministic state for TV dimensions, phone and tablet where applicable. Include both English/Spanish, normal and large text, focused and error states, with a light theme preview where implemented.
 
-Suggested review matrix: TV 16:9 (1080p and 4K output profiles; layout in dp), phone portrait/landscape, tablet landscape and portrait. Capture actual emulator/runtime screenshots and list target/branch/commit; static previews are not proof of D-pad behavior or playback. Verify focused items, overlays with bright/dark content, contrast, clipping, modal/back behavior and restricted state. Use a small fixture of imaginary channels and titles with generated/licensed artwork or placeholders.
+Suggested review matrix: TV 16:9 (1080p and 4K output profiles; layout in dp), phone portrait/landscape, tablet landscape and portrait. Capture actual emulator/runtime screenshots and list target/branch/commit; static previews are not proof of D-pad behavior or playback. Verify focused items, overlays with bright/dark content, contrast, clipping, modal/back behavior and restricted state. Include explicit regression screenshots/tests for the Simplified Home heading and Continue Watching headings in both Simplified Home and Movies/Series, with Midnight and an alternate accent. Check the neutral background rule and glass fallback on older hardware. Use a small fixture of imaginary channels and titles with generated/licensed artwork or placeholders.
 
 Usability acceptance: a person unfamiliar with ANALO can turn on the TV, reach an authorized channel, move between curated categories and leave/return without navigating the complete catalog. A parent can configure safe content without exposing it to a restricted profile. Iterate with actual household feedback; no usability claims before testing.
 
 ## 10. Open design decisions
 
 - Final logo, brand clearance and typography.
-- Validate token palette, focus treatment, overlay size/placement and timing on Xiaomi.
+- Validate the approved Midnight/Ivory palette, composited contrast, focus treatment, overlay size/placement, glass performance and timing on Xiaomi; refine only through review.
 - Decide initial mode and light-theme priority, exact navigation for movies/series in analog mode, and accessibility variations.
 - Validate phone/tablet patterns before finalizing layout breakpoints.
 
-This is a starting guide, not a locked brand specification. Propose and document changes through review. See [PRD](PRD.md), [Architecture](ARCHITECTURE.md), and [Development Workflow](DEVELOPMENT.md).
+Midnight/Ivory and the hybrid screen mapping are the approved visual direction, not proof of a native implementation or a final brand specification. Propose and document deviations through review. See [PRD](PRD.md), [Architecture](ARCHITECTURE.md), and [Development Workflow](DEVELOPMENT.md).
