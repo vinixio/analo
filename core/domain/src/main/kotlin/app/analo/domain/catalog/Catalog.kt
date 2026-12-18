@@ -20,3 +20,17 @@ data class Category(
     val name: String,
     val channels: List<Channel>,
 )
+
+/** A movie (VOD item). Contains no secret-bearing locator. [durationMs] is null when the source does not say. */
+data class Movie(
+    val id: ContentId,
+    val title: String,
+    val durationMs: Long?,
+    val year: Int? = null,
+)
+
+data class MovieCategory(
+    val id: CategoryId,
+    val name: String,
+    val movies: List<Movie>,
+)

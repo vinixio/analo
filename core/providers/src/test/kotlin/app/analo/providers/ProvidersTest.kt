@@ -39,11 +39,18 @@ class ProvidersTest {
         assertEquals(4, catalog.categories.sumOf { it.channels.size }) // 3 news + 1 loose
     }
 
-    private fun xtream(streams: String, cats: String = """[{"category_id":"1","category_name":"News"}]""") =
+    private fun xtream(
+        streams: String,
+        cats: String = """[{"category_id":"1","category_name":"News"}]""",
+        vodCats: String = "[]",
+        vodStreams: String = "[]",
+    ) =
         HttpFetcher { url ->
             when {
                 "get_live_categories" in url -> cats
                 "get_live_streams" in url -> streams
+                "get_vod_categories" in url -> vodCats
+                "get_vod_streams" in url -> vodStreams
                 else -> error("unexpected")
             }
         }
@@ -67,5 +74,21 @@ class ProvidersTest {
         assertEquals(ImportFailureReason.Empty, reason(xtream("[]")).reason)
         assertEquals(ImportFailureReason.InvalidConfig, reason({ "" }, SourceConfig.M3uPlaylist("nope")).reason)
         assertTrue(CatalogImporter({ m3u }).import(SourceConfig.M3uPlaylist("https://h/x.m3u")).isSuccess)
+    }
+
+    @Test fun `xtream imports movies with stable ids and keeps live when vod fails`() = runTest {
+        val live = """[{"num":1,"name":"Harbor","stream_id":42,"category_id":"1"}]"""
+        val vod = """[{"name":"Lighthouse","stream_id":9,"category_id":"5","container_extension":"mkv","duration_secs":"5400","year":"1999"}]"""
+        val result = CatalogImporter(xtream(live, vodCats = """[{"category_id":"5","category_name":"Drama"}]""", vodStreams = vod))
+            .import(config).getOrThrow()
+        val movie = result.movies.single().movies.single()
+        assertEquals(ContentId("xt:vod:9"), movie.id)
+        assertEquals(5_400_000L, movie.durationMs)
+        assertEquals("Drama", result.movies.single().name)
+        assertEquals("http://host:8080/movie/us%20er/p%40ss/9.mkv", result.locatorFor(movie.id))
+        assertFalse(result.toString().contains("p@ss"))
+        // A failing VOD endpoint must not break live import.
+        val broken = HttpFetcher { url -> if ("vod" in url) throw IOException("x") else xtream(live).get(url) }
+        assertTrue(CatalogImporter(broken).import(config).getOrThrow().movies.isEmpty())
     }
 }
