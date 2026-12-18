@@ -1,6 +1,8 @@
 package app.analo.android.data
 
 import app.analo.domain.catalog.ContentId
+import app.analo.domain.catalog.SeriesDetail
+import java.util.concurrent.ConcurrentHashMap
 import app.analo.domain.source.SourceConfig
 import app.analo.providers.CatalogImporter
 import app.analo.providers.ImportFailure
@@ -59,8 +61,35 @@ class CatalogRepository(
         refresh()
     }
 
+    // Episodes load on demand. Details and their private locators live only until the next catalog import.
+    private val seriesCache = ConcurrentHashMap<ContentId, SeriesDetail>()
+    private val episodeLocators = ConcurrentHashMap<ContentId, String>()
+    @Volatile private var cacheRevision = -1
+
+    /** Seasons and episodes of one series. Failure is returned, never thrown, so the UI can offer a retry. */
+    suspend fun loadSeries(id: ContentId): Result<SeriesDetail> {
+        val snap = _snapshot.value
+        synchronized(this) {
+            if (cacheRevision != snap.revision) {
+                seriesCache.clear(); episodeLocators.clear(); cacheRevision = snap.revision
+            }
+        }
+        seriesCache[id]?.let { return Result.success(it) }
+        snap.catalog.seriesDetails[id]?.let { return Result.success(it) }
+        val series = snap.catalog.series.flatMap { it.series }.firstOrNull { it.id == id }
+            ?: return Result.failure(ImportFailure(ImportFailureReason.Empty))
+        val config = store.load() ?: return Result.failure(ImportFailure(ImportFailureReason.Empty))
+        return importer.loadSeries(config, series).map { result ->
+            if (_snapshot.value.revision == snap.revision) {
+                seriesCache[id] = result.detail
+                result.detail.episodes.forEach { e -> result.locatorFor(e.id)?.let { episodeLocators[e.id] = it } }
+            }
+            result.detail
+        }
+    }
+
     /** Secret-bearing locator for one item. Callers must have passed the authorization check. */
-    fun locatorFor(id: ContentId): String? = _snapshot.value.catalog.locatorFor(id)
+    fun locatorFor(id: ContentId): String? = _snapshot.value.catalog.locatorFor(id) ?: episodeLocators[id]
 
     companion object {
         fun reasonOf(e: Throwable) = (e as? ImportFailure)?.reason ?: ImportFailureReason.Network

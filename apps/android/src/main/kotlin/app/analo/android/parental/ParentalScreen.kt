@@ -54,9 +54,10 @@ fun ParentalScreen(
     // Pending bulk action awaiting confirmation: true = allow everything, false = hide everything.
     var bulk by remember { mutableStateOf<Boolean?>(null) }
     val newTitle = stringResource(R.string.parental_new_group)
-    val catalogGroups = remember(state.analog.categories, state.movies) {
+    val catalogGroups = remember(state.analog.categories, state.movies, state.series) {
         state.analog.categories.map { c -> Group("live:${c.id.value}", c.name, c.channels.map { Item(it.id, it.name) }) } +
-            state.movies.map { c -> Group("movie:${c.id.value}", c.name, c.movies.map { Item(it.id, it.title) }) }
+            state.movies.map { c -> Group("movie:${c.id.value}", c.name, c.movies.map { Item(it.id, it.title) }) } +
+            state.series.map { c -> Group("series:${c.id.value}", c.name, c.series.map { Item(it.id, it.title) }) }
     }
     // The review queue comes first so new content is handled before anything else.
     val groups = remember(catalogGroups, state.pendingReview, newTitle) {
@@ -139,7 +140,13 @@ private fun GroupList(
         items(groups.size, key = { groups[it].key }) { i ->
             val g = groups[i]
             val count = PolicyEditor.visibleCount(profile, policy, g.items.map { it.id })
-            val kind = stringResource(if (g.key.startsWith("movie:")) R.string.parental_kind_movies else R.string.parental_kind_live)
+            val kind = stringResource(
+                when {
+                    g.key.startsWith("movie:") -> R.string.parental_kind_movies
+                    g.key.startsWith("series:") -> R.string.parental_kind_series
+                    else -> R.string.parental_kind_live
+                },
+            )
             AnaloButton(
                 if (g.isNew) "${g.title} · ${stringResource(R.string.parental_new_count, g.items.size)}"
                 else "${g.title} · $kind · ${stringResource(R.string.parental_allowed_count, count, g.items.size)}",

@@ -10,6 +10,7 @@ import app.analo.android.data.ProgressService
 import app.analo.android.data.ProfileRepository
 import app.analo.android.data.ReviewStore
 import app.analo.android.data.SecurityPrefs
+import app.analo.android.data.SeriesPrefs
 import app.analo.android.data.SourceStore
 import app.analo.domain.security.AdminSecurity
 import app.analo.providers.CatalogImporter
@@ -26,6 +27,7 @@ class AppContainer(app: Application) {
     val profiles = ProfileRepository(app)
     val progress = ProgressService(ProgressDb(app), System::currentTimeMillis)
     val mediaPrefs = MediaPrefsStore(app)
+    val seriesPrefs = SeriesPrefs(app)
     val review = ReviewStore(app)
 
     /** Wall-clock based so a lockout survives process death; the admin session itself is memory-only. */

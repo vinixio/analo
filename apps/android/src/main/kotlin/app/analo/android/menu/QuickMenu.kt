@@ -43,6 +43,7 @@ fun QuickMenu(
     onReturnToLive: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenMovies: () -> Unit,
+    onOpenSeries: () -> Unit,
     showSettings: Boolean,
     onOpenSettings: () -> Unit,
     onOpenParental: () -> Unit,
@@ -60,12 +61,13 @@ fun QuickMenu(
                 BasicText(stringResource(R.string.menu_profile_label, profileName), style = AnaloTheme.typography.metadata)
                 MenuItem(stringResource(R.string.menu_return_to_live), true, onReturnToLive, Modifier.focusRequester(first))
                 MenuItem(stringResource(R.string.menu_movies), true, onOpenMovies)
+                MenuItem(stringResource(R.string.menu_series), true, onOpenSeries)
                 MenuItem(stringResource(R.string.menu_profiles), true, onOpenProfiles)
                 if (showSettings) MenuItem(stringResource(R.string.menu_parental), true, onOpenParental)
                 if (showSettings) MenuItem(stringResource(R.string.menu_settings), true, onOpenSettings)
                 MenuItem(stringResource(R.string.menu_live_tv), false, {})
 
-                MenuItem(stringResource(R.string.menu_series), false, {})
+
                 MenuItem(stringResource(R.string.menu_guide), false, {})
             }
         }

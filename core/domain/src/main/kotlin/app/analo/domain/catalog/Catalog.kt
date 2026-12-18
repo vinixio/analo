@@ -34,3 +34,33 @@ data class MovieCategory(
     val name: String,
     val movies: List<Movie>,
 )
+
+/** A series as listed in a category. Episodes are loaded on demand, so the list carries no episode data. */
+data class Series(
+    val id: ContentId,
+    val title: String,
+    val year: Int? = null,
+)
+
+data class SeriesCategory(
+    val id: CategoryId,
+    val name: String,
+    val series: List<Series>,
+)
+
+/** One episode. [seriesId] ties it to its series, which alone decides authorization. No locator here. */
+data class Episode(
+    val id: ContentId,
+    val seriesId: ContentId,
+    val seasonNumber: Int,
+    val number: Int,
+    val title: String,
+    val durationMs: Long?,
+)
+
+data class Season(val number: Int, val episodes: List<Episode>)
+
+/** Seasons and episodes of one series, already sorted by season then episode number. */
+data class SeriesDetail(val series: Series, val seasons: List<Season>) {
+    val episodes: List<Episode> get() = seasons.flatMap { it.episodes }
+}

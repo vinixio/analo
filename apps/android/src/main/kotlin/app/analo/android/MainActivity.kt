@@ -33,6 +33,9 @@ import app.analo.android.playback.VodScreen
 import app.analo.android.playback.PlayerSurface
 import app.analo.android.profiles.ProfilesScreen
 import app.analo.android.security.PinDialog
+import app.analo.android.series.EpisodeScreen
+import app.analo.android.series.SeriesDetailScreen
+import app.analo.android.series.SeriesScreen
 import app.analo.android.settings.SettingsScreen
 import app.analo.android.settings.SettingsViewModel
 import app.analo.designsystem.AnaloTheme
@@ -91,6 +94,32 @@ class MainActivity : ComponentActivity() {
                         Destination.Movies -> MidnightBackground {
                             MoviesScreen(state, onOpen = viewModel::openDetail, onBack = viewModel::back)
                         }
+                        Destination.Series -> MidnightBackground {
+                            SeriesScreen(state, onOpen = viewModel::openSeries, onBack = viewModel::back)
+                        }
+                        Destination.SeriesDetail -> state.seriesPage?.let { page ->
+                            MidnightBackground {
+                                SeriesDetailScreen(
+                                    page,
+                                    onPlayCard = viewModel::playSeriesCard,
+                                    onSelectSeason = viewModel::selectSeason,
+                                    onOpenEpisode = viewModel::openEpisode,
+                                    onRemoveFromContinue = viewModel::removeSeriesFromContinueWatching,
+                                    onRetry = viewModel::retrySeries,
+                                    onBack = viewModel::back,
+                                )
+                            }
+                        }
+                        Destination.Episode -> state.episodePage?.let { page ->
+                            MidnightBackground {
+                                EpisodeScreen(
+                                    page,
+                                    onPlay = viewModel::playOpenEpisode,
+                                    onMarkWatched = viewModel::markEpisodeWatched,
+                                    onBack = viewModel::back,
+                                )
+                            }
+                        }
                         Destination.Detail -> state.detail?.let { detail ->
                             MidnightBackground {
                                 DetailScreen(
@@ -104,14 +133,14 @@ class MainActivity : ComponentActivity() {
                         }
                         Destination.Vod -> state.vod?.let { request ->
                             // The locator is resolved here, after re-checking authorization for the current profile.
-                            val url = remember(request) { viewModel.playbackUrl(request.movie.id) }
+                            val url = remember(request) { viewModel.playbackUrl(request.contentId, request.seriesId) }
                             if (url != null) {
                                 VodScreen(
-                                    title = request.movie.title,
+                                    title = request.title,
                                     url = url,
                                     startMs = request.startMs,
                                     profile = state.profile.id,
-                                    content = request.movie.id,
+                                    content = request.contentId,
                                     progress = container.progress,
                                     initialPreferences = request.preferences,
                                     onPreferencesChanged = viewModel::saveMediaPreferences,
@@ -132,6 +161,7 @@ class MainActivity : ComponentActivity() {
                                     onReturnToLive = viewModel::goLive,
                                     onOpenProfiles = viewModel::openProfiles,
                                     onOpenMovies = viewModel::openMovies,
+                                    onOpenSeries = viewModel::openSeriesList,
                                     showSettings = state.isAdministrator,
                                     onOpenSettings = viewModel::openSettings,
                                     onOpenParental = viewModel::openParental,

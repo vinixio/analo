@@ -26,4 +26,19 @@ class CatalogImporter(private val fetcher: HttpFetcher) {
     } catch (e: IOException) {
         Result.failure(ImportFailure(ImportFailureReason.Network))
     }
+
+    /** Loads seasons and episodes of one series on demand. Only Xtream sources have series. */
+    suspend fun loadSeries(config: SourceConfig, series: app.analo.domain.catalog.Series): Result<SeriesDetailResult> = try {
+        val xtream = config as? SourceConfig.XtreamCodes ?: throw ImportFailure(ImportFailureReason.Empty)
+        Result.success(XtreamClient(fetcher).loadSeriesDetail(xtream, series))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ImportFailure) {
+        Result.failure(e)
+    } catch (e: HttpStatusException) {
+        val reason = if (e.code == 401 || e.code == 403) ImportFailureReason.Unauthorized else ImportFailureReason.Network
+        Result.failure(ImportFailure(reason))
+    } catch (e: IOException) {
+        Result.failure(ImportFailure(ImportFailureReason.Network))
+    }
 }
