@@ -1,0 +1,94 @@
+package app.analo.android.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.analo.android.R
+import app.analo.android.ui.AnaloButton
+import app.analo.android.ui.AnaloTextField
+import app.analo.android.ui.importErrorText
+import app.analo.android.ui.sourceIssueText
+import app.analo.designsystem.AnaloTheme
+import app.analo.designsystem.GlassPanel
+import androidx.compose.ui.text.input.KeyboardType
+
+/** Source settings (PRD F01): define an Xtream Codes API or M3U playlist source. Administrator only. */
+@Composable
+fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestFocus() }
+
+    Column(
+        modifier.fillMaxSize().padding(48.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        BasicText(stringResource(R.string.settings_title), style = AnaloTheme.typography.screenTitle)
+        GlassPanel(Modifier.widthIn(max = 720.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                BasicText(stringResource(R.string.settings_source_heading), style = AnaloTheme.typography.sectionTitle)
+                val current = state.currentEndpoint
+                BasicText(
+                    if (current == null) stringResource(R.string.settings_none)
+                    else stringResource(R.string.settings_current, stringResource(typeLabel(state.currentType)), current),
+                    style = AnaloTheme.typography.bodySecondary,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AnaloButton(stringResource(R.string.source_type_m3u), { viewModel.setType(SourceType.M3u) },
+                        Modifier.focusRequester(first), selected = state.type == SourceType.M3u)
+                    AnaloButton(stringResource(R.string.source_type_xtream), { viewModel.setType(SourceType.Xtream) },
+                        selected = state.type == SourceType.Xtream)
+                }
+                when (state.type) {
+                    SourceType.M3u -> AnaloTextField(stringResource(R.string.field_m3u_url), state.m3uUrl, viewModel::setM3uUrl)
+                    SourceType.Xtream -> {
+                        AnaloTextField(stringResource(R.string.field_server), state.server, viewModel::setServer)
+                        AnaloTextField(stringResource(R.string.field_username), state.username, viewModel::setUsername, keyboardType = KeyboardType.Text)
+                        AnaloTextField(stringResource(R.string.field_password), state.password, viewModel::setPassword, secret = true)
+                    }
+                }
+                StatusLine(state.status)
+                Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AnaloButton(stringResource(R.string.action_save), viewModel::save, Modifier.fillMaxWidth())
+                    if (state.currentEndpoint != null) AnaloButton(stringResource(R.string.action_remove), viewModel::remove, Modifier.fillMaxWidth())
+                    AnaloButton(stringResource(R.string.action_back), onBack, Modifier.fillMaxWidth())
+                }
+                BasicText(stringResource(R.string.settings_secrets_note), style = AnaloTheme.typography.metadata)
+            }
+        }
+    }
+}
+
+private fun typeLabel(t: SourceType?) = if (t == SourceType.Xtream) R.string.source_type_xtream else R.string.source_type_m3u
+
+@Composable
+private fun StatusLine(status: SaveStatus) {
+    val c = AnaloTheme.colors
+    val (text, color) = when (status) {
+        SaveStatus.Idle -> return
+        SaveStatus.Working -> stringResource(R.string.state_loading) to c.textSecondary
+        is SaveStatus.Success -> pluralStringResource(R.plurals.settings_loaded, status.channels, status.channels) to c.success
+        is SaveStatus.Invalid -> status.issues.map { sourceIssueText(it) }.joinToString(" ") to c.error
+        is SaveStatus.Failed -> importErrorText(status.reason) to c.error
+    }
+    // Status is always text (never color alone).
+    BasicText(text, Modifier.fillMaxWidth(), style = AnaloTheme.typography.body.copy(color = color))
+}

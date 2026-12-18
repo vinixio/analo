@@ -1,0 +1,29 @@
+package app.analo.providers
+
+import app.analo.domain.source.SourceConfig
+import app.analo.domain.source.SourceValidator
+import kotlinx.coroutines.CancellationException
+import java.io.IOException
+
+/** Single entry point turning a [SourceConfig] into a catalog. Never logs URLs or credentials. */
+class CatalogImporter(private val fetcher: HttpFetcher) {
+
+    suspend fun import(config: SourceConfig): Result<ImportedCatalog> = try {
+        if (SourceValidator.validate(config).isNotEmpty()) throw ImportFailure(ImportFailureReason.InvalidConfig)
+        val catalog = when (config) {
+            is SourceConfig.M3uPlaylist -> M3uParser.parse(fetcher.get(config.url.trim()))
+            is SourceConfig.XtreamCodes -> XtreamClient(fetcher).importLive(config)
+        }
+        if (catalog.categories.isEmpty()) throw ImportFailure(ImportFailureReason.Empty)
+        Result.success(catalog)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ImportFailure) {
+        Result.failure(e)
+    } catch (e: HttpStatusException) {
+        val reason = if (e.code == 401 || e.code == 403) ImportFailureReason.Unauthorized else ImportFailureReason.Network
+        Result.failure(ImportFailure(reason))
+    } catch (e: IOException) {
+        Result.failure(ImportFailure(ImportFailureReason.Network))
+    }
+}

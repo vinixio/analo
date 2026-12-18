@@ -20,7 +20,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests, lint and debug build
-        run: ./gradlew :core:domain:test :apps:android:lintDebug :apps:android:assembleDebug --console=plain
+        run: ./gradlew :core:domain:test :core:providers:test :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleRelease --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -28,4 +28,5 @@ jobs:
           path: |
             apps/android/build/outputs/apk/debug/*.apk
             core/domain/build/reports/tests/
+            core/providers/build/reports/tests/
             apps/android/build/reports/lint-results-debug.html

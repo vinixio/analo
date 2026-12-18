@@ -1,0 +1,71 @@
+package app.analo.providers
+
+import app.analo.domain.catalog.ContentId
+import app.analo.domain.source.SourceConfig
+import kotlinx.coroutines.test.runTest
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+class ProvidersTest {
+    private val m3u = """
+        #EXTM3U
+        #EXTINF:-1 tvg-id="harbor" tvg-chno="5" group-title="News",Harbor News
+        https://example.test/a.m3u8?token=SECRET
+        #EXTINF:-1 group-title="News",Daily Brief
+        https://example.test/b.m3u8
+        #EXTINF:-1,Loose Channel
+        https://example.test/c.m3u8
+        #EXTINF:-1 group-title="News",Daily Brief
+        https://example.test/d.m3u8
+        #EXTINF:-1,Bad scheme
+        javascript:alert(1)
+    """.trimIndent()
+
+    @Test fun `m3u groups channels and keeps identity independent of the url`() {
+        val catalog = M3uParser.parse(m3u)
+        assertEquals(listOf("News", "Uncategorized"), catalog.categories.map { it.name })
+        val news = catalog.categories.first().channels
+        assertEquals(3, news.size)
+        assertEquals(5, news.first().number)
+        val changed = M3uParser.parse(m3u.replace("a.m3u8?token=SECRET", "rotated.m3u8?token=OTHER"))
+        assertEquals(news.map { it.id }, changed.categories.first().channels.map { it.id })
+        assertNotEquals(news[1].id, news[2].id) // duplicate names get distinct ids
+        assertEquals("https://example.test/a.m3u8?token=SECRET", catalog.locatorFor(news.first().id))
+        assertFalse(catalog.toString().contains("SECRET"))
+        assertEquals(4, catalog.categories.sumOf { it.channels.size }) // 3 news + 1 loose
+    }
+
+    private fun xtream(streams: String, cats: String = """[{"category_id":"1","category_name":"News"}]""") =
+        HttpFetcher { url ->
+            when {
+                "get_live_categories" in url -> cats
+                "get_live_streams" in url -> streams
+                else -> error("unexpected")
+            }
+        }
+
+    private val config = SourceConfig.XtreamCodes("http://host:8080/", "us er", "p@ss")
+
+    @Test fun `xtream imports live channels with encoded locators`() = runTest {
+        val streams = """[{"num":1,"name":"Harbor","stream_id":42,"category_id":"1"},{"name":"X","stream_id":"7","category_id":2}]"""
+        val result = CatalogImporter(xtream(streams)).import(config).getOrThrow()
+        assertEquals(listOf("News", "Uncategorized"), result.categories.map { it.name })
+        assertEquals("http://host:8080/live/us%20er/p%40ss/42.m3u8", result.locatorFor(ContentId("xt:live:42")))
+    }
+
+    @Test fun `failures map to localizable reasons and keep secrets out`() = runTest {
+        suspend fun reason(f: HttpFetcher, c: SourceConfig = config) =
+            (CatalogImporter(f).import(c).exceptionOrNull() as ImportFailure)
+        assertEquals(ImportFailureReason.Unauthorized, reason(xtream("""{"user_info":{"auth":0}}""", "{}")).reason)
+        assertEquals(ImportFailureReason.Network, reason({ throw IOException("down") }).reason)
+        assertEquals(ImportFailureReason.Unauthorized, reason({ throw HttpStatusException(401) }).reason)
+        assertEquals(ImportFailureReason.Malformed, reason({ "not json" }).reason)
+        assertEquals(ImportFailureReason.Empty, reason(xtream("[]")).reason)
+        assertEquals(ImportFailureReason.InvalidConfig, reason({ "" }, SourceConfig.M3uPlaylist("nope")).reason)
+        assertTrue(CatalogImporter({ m3u }).import(SourceConfig.M3uPlaylist("https://h/x.m3u")).isSuccess)
+    }
+}

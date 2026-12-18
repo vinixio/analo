@@ -1,4 +1,6 @@
 package app.analo.android
 
+import app.analo.providers.ImportedCatalog
+
 /** Release builds ship no bundled content. */
-fun defaultCatalogProvider(): CatalogProvider = CatalogProvider { emptyList() }
+fun fallbackCatalog(): ImportedCatalog = ImportedCatalog.Empty
