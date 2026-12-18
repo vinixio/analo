@@ -100,4 +100,17 @@
     <string name="vod_error">This movie could not be played.</string>
     <string name="vod_not_seekable">Seeking is not available for this video.</string>
     <string name="vod_seek_bar">Timeline</string>
+    <string name="parental_title">Parental controls</string>
+    <string name="parental_intro">Choose what each profile can see. Child and Guest profiles see only what you allow. New content stays hidden until you review it.</string>
+    <string name="parental_no_profiles">There are no profiles to manage. Add a Child, Guest or Standard profile first.</string>
+    <string name="parental_no_content">Nothing has been imported yet.</string>
+    <string name="parental_for_profile">Content for %1$s</string>
+    <string name="parental_allowed_count">%1$d of %2$d allowed</string>
+    <string name="parental_kind_live">Live</string>
+    <string name="parental_kind_movies">Movies</string>
+    <string name="parental_allow_all">Allow all in this category</string>
+    <string name="parental_hide_all">Hide all in this category</string>
+    <string name="parental_allowed">Allowed</string>
+    <string name="parental_hidden">Hidden</string>
+    <string name="menu_parental">Parental controls</string>
 </resources>

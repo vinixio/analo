@@ -91,4 +91,20 @@ class ProvidersTest {
         val broken = HttpFetcher { url -> if ("vod" in url) throw IOException("x") else xtream(live).get(url) }
         assertTrue(CatalogImporter(broken).import(config).getOrThrow().movies.isEmpty())
     }
+
+    @Test fun `an item injected by a refresh is invisible to a restricted profile until reviewed`() = runTest {
+        val before = """[{"num":1,"name":"Harbor","stream_id":42,"category_id":"1"}]"""
+        val after = """[{"num":1,"name":"Harbor","stream_id":42,"category_id":"1"},{"num":2,"name":"Unreviewed","stream_id":43,"category_id":"1"}]"""
+        val child = app.analo.domain.profile.Profile(app.analo.domain.profile.ProfileId("kid"), "Kid", app.analo.domain.profile.ProfileRole.Child)
+        val first = CatalogImporter(xtream(before)).import(config).getOrThrow()
+        // The parent reviews the first import and approves everything in it.
+        val approved = app.analo.domain.profile.PolicyEditor.setVisible(
+            child, app.analo.domain.profile.ParentalPolicy(), first.categories.flatMap { c -> c.channels.map { it.id } }, true,
+        )
+        val refreshed = CatalogImporter(xtream(after)).import(config).getOrThrow()
+        val visible = app.analo.domain.profile.Authorization.filter(child, approved, refreshed.categories).flatMap { it.channels }
+        assertEquals(listOf("Harbor"), visible.map { it.name })
+        // Identity is stable across the refresh, so the earlier approval still applies.
+        assertEquals(ContentId("xt:live:42"), visible.single().id)
+    }
 }
