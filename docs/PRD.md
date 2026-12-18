@@ -80,6 +80,8 @@ P0 = required for Android TV MVP; P1 = near-term Android expansion; P2 = future.
 
 ### F03 — Presentation modes
 
+See [Interaction and Remote Control Specification](INTERACTION.md) for detailed mappings, input states, focus and verification criteria.
+
 **Analog:** full-screen video without permanent menus or large channel grids. A brief, configurable overlay appears after changing channels or categories.
 
 | Remote key | Proposed action |
