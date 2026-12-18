@@ -20,6 +20,8 @@ import app.analo.android.analog.AnalogViewModel
 import app.analo.android.analog.Destination
 import app.analo.android.menu.QuickMenu
 import app.analo.android.playback.PlayerSurface
+import app.analo.android.profiles.ProfilesScreen
+import app.analo.android.security.PinDialog
 import app.analo.android.settings.SettingsScreen
 import app.analo.android.settings.SettingsViewModel
 import app.analo.designsystem.AnaloTheme
@@ -36,12 +38,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             AnaloTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                // BACK: Live -> quick menu -> Live; Settings -> quick menu (INTERACTION.md 2).
+                // BACK: closes a PIN dialog first, then Live -> quick menu -> Live; other screens -> menu.
                 BackHandler(enabled = true) { viewModel.back() }
 
-                val live = state.destination != Destination.Settings
+                val live = state.destination == Destination.Live || state.destination == Destination.Menu
                 val channelId = state.analog.currentChannel?.id
-                val url = remember(channelId, state.catalogRevision, live) {
+                val url = remember(channelId, state.catalogRevision, live, state.profile.id) {
                     if (live) viewModel.playbackUrl(channelId) else null
                 }
 
@@ -51,25 +53,38 @@ class MainActivity : ComponentActivity() {
                     }
                     when (state.destination) {
                         Destination.Settings -> MidnightBackground {
-                            SettingsScreen(settingsViewModel, onBack = viewModel::back)
+                            SettingsScreen(settingsViewModel, state.pinSet, viewModel::startSetPin, viewModel::back)
+                        }
+                        Destination.Profiles -> MidnightBackground {
+                            ProfilesScreen(
+                                state = state,
+                                onSwitch = viewModel::switchProfile,
+                                onManage = viewModel::requestManageProfiles,
+                                onCreate = viewModel::createProfile,
+                                onDelete = { viewModel.deleteProfile(it) },
+                                onBack = viewModel::back,
+                            )
                         }
                         else -> {
                             AnalogScreen(
                                 state = state,
-                                inputEnabled = state.destination == Destination.Live,
+                                inputEnabled = state.destination == Destination.Live && state.pinPrompt == null,
                                 onAction = viewModel::onAction,
                                 onToggleInfo = viewModel::toggleInfo,
                                 onHideInfo = viewModel::hideInfo,
                             )
                             if (state.destination == Destination.Menu) {
                                 QuickMenu(
+                                    profileName = state.profile.name,
                                     onReturnToLive = viewModel::goLive,
+                                    onOpenProfiles = viewModel::openProfiles,
                                     showSettings = state.isAdministrator,
                                     onOpenSettings = viewModel::openSettings,
                                 )
                             }
                         }
                     }
+                    state.pinPrompt?.let { PinDialog(it, onSubmit = viewModel::submitPin, onCancel = viewModel::cancelPin) }
                 }
             }
         }

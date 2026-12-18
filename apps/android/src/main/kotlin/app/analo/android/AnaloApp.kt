@@ -4,11 +4,10 @@ import android.app.Application
 import app.analo.android.data.AnalogPrefs
 import app.analo.android.data.CatalogRepository
 import app.analo.android.data.OkHttpFetcher
+import app.analo.android.data.ProfileRepository
+import app.analo.android.data.SecurityPrefs
 import app.analo.android.data.SourceStore
-import app.analo.domain.profile.ParentalPolicy
-import app.analo.domain.profile.Profile
-import app.analo.domain.profile.ProfileId
-import app.analo.domain.profile.ProfileRole
+import app.analo.domain.security.AdminSecurity
 import app.analo.providers.CatalogImporter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,10 +19,10 @@ class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val catalog = CatalogRepository(SourceStore(app), CatalogImporter(OkHttpFetcher()), ::fallbackCatalog)
     val analogPrefs = AnalogPrefs(app)
+    val profiles = ProfileRepository(app)
 
-    /** Milestone 2: one local administrator profile. Profile management UI comes later. */
-    val activeProfile = Profile(ProfileId("default-admin"), "Admin", ProfileRole.Administrator)
-    val policy = ParentalPolicy()
+    /** Wall-clock based so a lockout survives process death; the admin session itself is memory-only. */
+    val security = AdminSecurity(SecurityPrefs(app), System::currentTimeMillis)
 
     init { scope.launch { catalog.refresh() } }
 }

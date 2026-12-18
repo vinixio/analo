@@ -128,6 +128,8 @@ internal fun ChannelInfoOverlay(channel: Channel, category: String, modifier: Mo
 private fun EmptyState(state: AnalogUiState) {
     val title = when {
         state.catalogLoading -> stringResource(R.string.state_loading)
+        // Non-administrators never see source/Settings guidance, and nothing that hints at hidden content.
+        !state.isAdministrator -> stringResource(R.string.state_restricted_empty)
         state.catalogError != null -> importErrorText(state.catalogError)
         state.hasSource -> stringResource(R.string.empty_title)
         else -> stringResource(R.string.state_no_source)
@@ -135,7 +137,7 @@ private fun EmptyState(state: AnalogUiState) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(title, style = AnaloTheme.typography.screenTitle)
-            if (!state.catalogLoading) BasicText(stringResource(R.string.empty_hint), style = AnaloTheme.typography.bodySecondary)
+            if (!state.catalogLoading && state.isAdministrator) BasicText(stringResource(R.string.empty_hint), style = AnaloTheme.typography.bodySecondary)
         }
     }
 }
