@@ -10,7 +10,8 @@ Before implementation, read these documents in full:
 2. [Product Requirements Document](docs/PRD.md) — scope, priorities and acceptance criteria.
 3. [Architecture](docs/ARCHITECTURE.md) — proposed stack, system boundaries and technical constraints.
 4. [Design Guidelines](docs/DESIGN.md) — presentation modes, interaction and shared design tokens.
-5. [Development Workflow](docs/DEVELOPMENT.md) — branches, CI, emulator and release checks.
+5. [Interaction Specification](docs/INTERACTION.md) — remote button mappings, input priority, focus restoration, gestures and interaction acceptance tests.
+6. [Development Workflow](docs/DEVELOPMENT.md) — branches, CI, emulator and release checks.
 
 Treat these as baseline requirements, not proof that a feature exists. Resolve contradictions with the owner; document significant deviations with rationale. User instructions take precedence. Never silently broaden product scope.
 
@@ -39,6 +40,7 @@ Treat these as baseline requirements, not proof that a feature exists. Resolve c
 ## UI implementation
 
 - Read design guidelines before any UI change. Build original components using design tokens, Material/TV foundations where appropriate and platform-adaptive layouts.
+- Implement the context-specific control mapping, input ownership, repeat handling and acceptance tests in `docs/INTERACTION.md`. Do not reinterpret basic analog arrow semantics or require long presses for essential actions.
 - D-pad navigation is mandatory on TV, including focus restoration, predictable directional movement, visible focus and BACK behavior. Never require a mouse, number keys or long press for essential actions.
 - Analog mode is full-screen content first; no persistent navigation overlays. Keep actions discoverable in a small secondary menu. Simplified mode shows curated options only; Complete mode reveals permitted advanced features.
 - Implement accessible text/contrast, large touch targets, clear focus and localized content descriptions. Test English and Spanish at larger font scales.
