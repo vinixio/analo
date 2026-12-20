@@ -61,6 +61,12 @@ data class AnalogState(
         return select(category, channel.id)
     }
 
+    /** Tunes to [channel] if it is part of the authorized [categories]; otherwise nothing changes. */
+    fun withChannel(channel: ContentId): AnalogState {
+        val category = eligible.firstOrNull { c -> c.channels.any { it.id == channel } } ?: return this
+        return select(category, channel)
+    }
+
     private fun select(category: Category, channel: ContentId) = copy(
         categoryId = category.id,
         channelId = channel,

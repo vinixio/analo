@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.analo.android.analog.AnalogScreen
 import app.analo.android.analog.AnalogViewModel
 import app.analo.android.analog.Destination
+import app.analo.android.epg.EpgScreen
 import app.analo.android.menu.QuickMenu
 import app.analo.android.movies.DetailScreen
 import app.analo.android.parental.ParentalScreen
@@ -92,6 +93,12 @@ class MainActivity : ComponentActivity() {
                         }
                         Destination.Parental -> MidnightBackground {
                             ParentalScreen(state, onSetVisible = viewModel::setVisible, onBack = viewModel::back)
+                        }
+                        Destination.Guide -> MidnightBackground {
+                            EpgScreen(state, onTune = viewModel::tuneFromGuide)
+                        }
+                        Destination.Guide -> MidnightBackground {
+                            EpgScreen(state, onTune = viewModel::tuneFromGuide)
                         }
                         Destination.Movies -> MidnightBackground {
                             MoviesScreen(state, onOpen = viewModel::openDetail, onBack = viewModel::back)
@@ -169,6 +176,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenProfiles = viewModel::openProfiles,
                                     onOpenMovies = viewModel::openMovies,
                                     onOpenSeries = viewModel::openSeriesList,
+                                    onOpenGuide = viewModel::openGuide,
                                     showSettings = state.isAdministrator,
                                     onOpenSettings = viewModel::openSettings,
                                     onOpenParental = viewModel::openParental,

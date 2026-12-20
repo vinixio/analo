@@ -4,6 +4,7 @@ import android.app.Application
 import app.analo.android.data.AnalogPrefs
 import app.analo.android.data.CatalogRepository
 import app.analo.android.data.FavoritesPrefs
+import app.analo.android.data.EpgRepository
 import app.analo.android.data.MediaPrefsStore
 import app.analo.android.data.OkHttpFetcher
 import app.analo.android.data.ProgressDb
@@ -31,6 +32,7 @@ class AppContainer(app: Application) {
     val seriesPrefs = SeriesPrefs(app)
     val review = ReviewStore(app)
     val favorites = FavoritesPrefs(app)
+    val epg = EpgRepository({ catalog.savedSource }, CatalogImporter(OkHttpFetcher()), System::currentTimeMillis)
 
     /** Wall-clock based so a lockout survives process death; the admin session itself is memory-only. */
     val security = AdminSecurity(SecurityPrefs(app), System::currentTimeMillis)

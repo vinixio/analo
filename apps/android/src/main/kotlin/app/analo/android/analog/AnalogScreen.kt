@@ -30,12 +30,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.analo.android.R
+import app.analo.android.epg.nowNextLines
+import app.analo.android.epg.rememberNowMs
 import app.analo.android.ui.importErrorText
 import app.analo.designsystem.AnaloTheme
 import app.analo.designsystem.GlassPanel
 import app.analo.domain.analog.AnalogAction
 import app.analo.domain.catalog.Channel
 import app.analo.domain.favorites.Favorites
+import app.analo.domain.epg.NowNext
 import kotlinx.coroutines.delay
 
 private const val OVERLAY_MILLIS = 3_000L
@@ -100,7 +103,12 @@ fun AnalogScreen(
             if (state.infoVisible || state.playback == PlaybackStatus.Error) {
                 val category = state.analog.currentCategory
                 val categoryName = if (category?.id == Favorites.FAVORITES_CATEGORY) stringResource(R.string.favorites_title) else category?.name.orEmpty()
-                ChannelInfoOverlay(channel, categoryName, Modifier.align(Alignment.BottomStart))
+                ChannelInfoOverlay(
+                    channel,
+                    categoryName,
+                    state.epg.nowNext(channel.id, rememberNowMs()),
+                    Modifier.align(Alignment.BottomStart),
+                )
             }
             if (state.playback == PlaybackStatus.Error) {
                 GlassPanel(Modifier.align(Alignment.Center), tintAlpha = 0.86f) {
@@ -113,7 +121,7 @@ fun AnalogScreen(
 
 /** Cinema Editorial: compact lower-screen typographic overlay over a dark scrim (DESIGN.md). */
 @Composable
-internal fun ChannelInfoOverlay(channel: Channel, category: String, modifier: Modifier = Modifier) {
+internal fun ChannelInfoOverlay(channel: Channel, category: String, nowNext: NowNext, modifier: Modifier = Modifier) {
     val number = channel.number?.let { stringResource(R.string.channel_number_format, it) }.orEmpty()
     val description = stringResource(R.string.overlay_channel_description, number, channel.name, category)
     Box(
@@ -128,6 +136,7 @@ internal fun ChannelInfoOverlay(channel: Channel, category: String, modifier: Mo
             Column {
                 BasicText(channel.name, style = AnaloTheme.typography.screenTitle)
                 BasicText(category, style = AnaloTheme.typography.bodySecondary)
+                if (!nowNext.isEmpty) nowNextLines(nowNext).forEach { BasicText(it, style = AnaloTheme.typography.metadata) }
             }
         }
     }

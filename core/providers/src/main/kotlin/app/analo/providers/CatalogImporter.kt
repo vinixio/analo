@@ -27,6 +27,15 @@ class CatalogImporter(private val fetcher: HttpFetcher) {
         Result.failure(ImportFailure(ImportFailureReason.Network))
     }
 
+    /**
+     * Program guide for the given live channels. Optional by design: M3U sources and failures
+     * yield an empty guide, so live TV never depends on it. [nowMs] bounds retention.
+     */
+    suspend fun loadEpg(config: SourceConfig, channels: List<app.analo.domain.catalog.ContentId>, nowMs: Long): app.analo.domain.epg.EpgGuide {
+        val xtream = config as? SourceConfig.XtreamCodes ?: return app.analo.domain.epg.EpgGuide.Empty
+        return XtreamEpg(fetcher).load(xtream, channels, nowMs)
+    }
+
     /** Loads seasons and episodes of one series on demand. Only Xtream sources have series. */
     suspend fun loadSeries(config: SourceConfig, series: app.analo.domain.catalog.Series): Result<SeriesDetailResult> = try {
         val xtream = config as? SourceConfig.XtreamCodes ?: throw ImportFailure(ImportFailureReason.Empty)

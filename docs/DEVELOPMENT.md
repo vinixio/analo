@@ -259,3 +259,15 @@ Observations: the first key press after a cold start can land before the quick m
 **Not verified at runtime:** no emulator or device was used for this change (it was in use by another process). D-pad focus, the long-press shortcut, the banner and the Spanish UI are verified only by unit tests and successful builds.
 
 Known limitations: removing a channel from favorites while watching it inside the Favorites category makes navigation fall back to the first remaining channel (or the first regular category); favorites of a deleted profile stay in `favorites_prefs` (ids only); no manual reordering of favorites; the banner is not announced beyond a polite live region.
+## 15. Program guide (EPG)
+
+- Domain (`core/domain/.../epg`): `Program`, `NowNext`, `EpgRules` (ordering, overlap handling, bounded retention: 2 h past, 36 h future, 48 programs per channel; now/next from an injected clock) and `EpgGuide`, whose `authorizedFor(profile, policy)` drops every channel the profile may not access (default deny).
+- Provider (`XtreamEpg`, `CatalogImporter.loadEpg`): Xtream `get_short_epg&stream_id=` per channel, base64 titles/descriptions, `start_timestamp`/`stop_timestamp`. Requests are bounded (60 channels, 4 concurrent). Any failure yields no data for that channel; live TV never depends on the guide. M3U sources have no guide. Credentials and URLs are never logged.
+- App: the channel-change overlay shows now/next for the tuned channel (requested 400 ms after tuning, so fast zapping does not flood the server). Quick menu > Program Guide opens a D-pad list of the current category's channels with current and next program and local time; OK tunes the channel, BACK returns to the menu. Missing data reads "No guide data". The guide is only requested for, and only kept for, channels the active profile may access, and is re-filtered when the policy or profile changes.
+- Tests: `:core:domain:test` (`EpgTest`), `:core:providers:test` (`EpgTest`) with synthetic fixtures.
+
+### Known limitations
+
+- Runtime behavior on an emulator or device was not verified for this change; only unit tests, lint and builds were run.
+- XMLTV (`xmltv.php`) is not implemented; only Xtream short EPG. Debug fixture channels have no guide.
+- The guide lists one category at a time (the current one), not a time-grid; the cache is in memory only and is dropped on a catalog refresh.
