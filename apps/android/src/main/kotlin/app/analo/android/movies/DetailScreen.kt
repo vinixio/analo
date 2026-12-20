@@ -33,6 +33,8 @@ fun DetailScreen(
     detail: MovieDetail,
     onPlay: (startOver: Boolean) -> Unit,
     onMarkWatched: (Boolean) -> Unit,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     onRemoveFromContinue: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -71,6 +73,7 @@ fun DetailScreen(
                     stringResource(if (watched) R.string.detail_mark_unwatched else R.string.detail_mark_watched),
                     { onMarkWatched(!watched) },
                 )
+                AnaloButton(stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add), onToggleFavorite)
                 if (canRemove) AnaloButton(stringResource(R.string.detail_remove_continue), onRemoveFromContinue)
                 AnaloButton(stringResource(R.string.movies_back), onBack)
             }

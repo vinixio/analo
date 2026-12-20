@@ -24,6 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -121,3 +124,28 @@ fun sourceIssueText(issue: SourceIssue): String = stringResource(
         SourceIssue.MissingPassword -> R.string.issue_missing_password
     },
 )
+
+private const val NOTICE_MILLIS = 2_000L
+
+/** Short, non-focusable confirmation of a favorites change. It never takes focus, so the remote keeps working. */
+@Composable
+fun FavoriteNoticeBanner(
+    notice: app.analo.android.analog.FavoriteNotice?,
+    onHide: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.runtime.LaunchedEffect(notice?.revision) {
+        if (notice != null) {
+            kotlinx.coroutines.delay(NOTICE_MILLIS)
+            onHide(notice.revision)
+        }
+    }
+    if (notice == null) return
+    val text = stringResource(if (notice.added) R.string.favorite_notice_added else R.string.favorite_notice_removed)
+    Box(
+        modifier.padding(32.dp)
+            .background(AnaloTheme.colors.surfaceElevated, FieldShape)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    ) { BasicText(text, style = AnaloTheme.typography.body) }
+}

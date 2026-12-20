@@ -47,6 +47,9 @@ fun QuickMenu(
     showSettings: Boolean,
     onOpenSettings: () -> Unit,
     onOpenParental: () -> Unit,
+    /** Null when no channel is tuned; otherwise whether it is a favorite. */
+    channelIsFavorite: Boolean? = null,
+    onToggleChannelFavorite: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val first = remember { FocusRequester() }
@@ -60,6 +63,9 @@ fun QuickMenu(
                 BasicText(stringResource(R.string.menu_title), style = AnaloTheme.typography.sectionTitle)
                 BasicText(stringResource(R.string.menu_profile_label, profileName), style = AnaloTheme.typography.metadata)
                 MenuItem(stringResource(R.string.menu_return_to_live), true, onReturnToLive, Modifier.focusRequester(first))
+                if (channelIsFavorite != null) {
+                    MenuItem(stringResource(if (channelIsFavorite) R.string.favorite_channel_remove else R.string.favorite_channel_add), true, onToggleChannelFavorite)
+                }
                 MenuItem(stringResource(R.string.menu_movies), true, onOpenMovies)
                 MenuItem(stringResource(R.string.menu_series), true, onOpenSeries)
                 MenuItem(stringResource(R.string.menu_profiles), true, onOpenProfiles)
