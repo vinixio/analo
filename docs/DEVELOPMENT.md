@@ -237,3 +237,13 @@ Traceability: PRD F06 ("newly imported items until reviewed").
 - The reviewed set is device-wide, not per profile or per source: deciding for one profile removes the items from "New content" for all. Existing installs will see the whole current catalog as new once.
 - Live-channel stop relies on the existing list normalization and URL re-resolution, not a dedicated UI test.
 - Series are not covered.
+
+## 13. Emulator verification of series, review queue and parental flow
+
+Android TV emulator (API 36), not physical hardware; synthetic local Xtream server (live, movies, one series with 2 seasons) redirecting to public test streams. Screenshots in `docs/screenshots/milestone-4b/`.
+
+Verified: Series entry and list; series page with seasons and episodes; episode playback; one Continue Watching card per series after a hard process kill (S1 - E1 - 0:40); Parental screen per-profile "N new" count, "New content" group, bulk actions, Series groups; "Allow all new content" clears the group and focus recovers; a Child profile then sees the allowed series and live channel, and its menu has no Parental or Settings entries.
+
+Not verified at runtime: hiding an item while a restricted profile is playing it (live recheck), Spanish UI, auto-advance, physical device.
+
+Observations: the first key press after a cold start can land before the quick menu has focus; with a long list, initial focus on the "New content" group scrolls the bulk buttons partly under the header. A series that only had progress below the 15 s visibility threshold shows no card by design.
