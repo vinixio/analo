@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="menu_title">Menú rápido</string>
-    <string name="menu_live_tv">TV en vivo</string>
     <string name="menu_movies">Películas</string>
     <string name="menu_series">Series</string>
     <string name="menu_guide">Guía de programación</string>
@@ -51,7 +50,7 @@
     <string name="profiles_add_heading">Añadir un perfil</string>
     <string name="profiles_name_field">Nombre</string>
     <string name="profiles_name_rejected">Introduce un nombre único de hasta 24 caracteres.</string>
-    <string name="profiles_child_note">Los perfiles Infantil e Invitado no ven nada hasta que un adulto permita contenido (la administración parental aún no está disponible).</string>
+    <string name="profiles_child_note">Los perfiles Infantil e Invitado no ven nada hasta que un adulto permita contenido en Control parental.</string>
     <string name="profiles_add">Añadir perfil</string>
     <string name="profiles_remove">Quitar</string>
     <string name="profiles_pin_protected">PIN</string>
@@ -60,7 +59,7 @@
     <string name="role_guest">Invitado</string>
     <string name="role_child">Infantil</string>
     <string name="settings_pin_heading">PIN de administrador</string>
-    <string name="settings_pin_set">Un PIN protege la Configuración, la gestión de perfiles y el perfil de administrador.</string>
+    <string name="settings_pin_set">Un PIN protege el control parental, el cambio de PIN y el perfil de administrador.</string>
     <string name="settings_pin_unset">Aún no hay PIN: cualquiera que use el perfil de administrador puede cambiar estos ajustes.</string>
     <string name="settings_pin_create">Crear PIN</string>
     <string name="settings_pin_change">Cambiar PIN</string>
@@ -107,11 +106,15 @@
     <string name="vod_not_seekable">No se puede avanzar ni retroceder en este vídeo.</string>
     <string name="vod_seek_bar">Línea de tiempo</string>
     <string name="parental_title">Control parental</string>
-    <string name="parental_intro">Elige qué puede ver cada perfil. Los perfiles Niño e Invitado solo ven lo que permitas. El contenido nuevo permanece oculto hasta que lo revises.</string>
-    <string name="parental_no_profiles">No hay perfiles que gestionar. Añade antes un perfil Niño, Invitado o Estándar.</string>
+    <string name="parental_intro">Elige qué puede ver cada perfil. Los perfiles Infantil e Invitado solo ven lo que permitas. El contenido nuevo permanece oculto hasta que lo revises.</string>
+    <string name="parental_no_profiles">No hay perfiles que gestionar. Añade antes un perfil Infantil, Invitado o Estándar.</string>
     <string name="parental_no_content">Todavía no se ha importado nada.</string>
     <string name="parental_for_profile">Contenido de %1$s</string>
-    <string name="parental_allowed_count">%1$d de %2$d permitidos</string>
+    <plurals name="parental_allowed_count">
+        <item quantity="one">%1$d de %2$d permitido</item>
+        <item quantity="many">%1$d de %2$d permitidos</item>
+        <item quantity="other">%1$d de %2$d permitidos</item>
+    </plurals>
     <string name="parental_kind_live">En vivo</string>
     <string name="parental_kind_movies">Películas</string>
     <string name="parental_allow_all">Permitir toda la categoría</string>
@@ -144,7 +147,11 @@
     <string name="series_episode_progress">%1$s vistos</string>
     <string name="series_back_to_episodes">Volver a episodios</string>
     <string name="parental_new_group">Contenido nuevo</string>
-    <string name="parental_new_count">%1$d nuevos</string>
+    <plurals name="parental_new_count">
+        <item quantity="one">%1$d nuevo</item>
+        <item quantity="many">%1$d nuevos</item>
+        <item quantity="other">%1$d nuevos</item>
+    </plurals>
     <string name="parental_allow_all_new">Permitir todo el contenido nuevo</string>
     <string name="parental_hide_all_new">Ocultar todo el contenido nuevo</string>
     <string name="parental_bulk_allow">Permitir todo en esta fuente</string>
