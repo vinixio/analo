@@ -37,6 +37,7 @@ import app.analo.designsystem.AnaloTheme
 import app.analo.designsystem.GlassPanel
 import app.analo.domain.analog.AnalogAction
 import app.analo.domain.catalog.Channel
+import app.analo.domain.favorites.Favorites
 import app.analo.domain.epg.NowNext
 import kotlinx.coroutines.delay
 
@@ -61,6 +62,7 @@ fun AnalogScreen(
     inputEnabled: Boolean,
     onAction: (AnalogAction) -> Unit,
     onToggleInfo: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onHideInfo: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,7 +87,12 @@ fun AnalogScreen(
                 val action = keyToAction(code)
                 when {
                     action != null -> { onAction(action); true }
-                    isOk(code) -> { onToggleInfo(); true }
+                    // Long OK is an optional favorites shortcut; the quick menu entry is the regular path. Key repeats never re-toggle.
+                    isOk(code) -> {
+                        val nk = event.nativeKeyEvent
+                        if (nk.isLongPress) onToggleFavorite() else if (nk.repeatCount == 0) onToggleInfo()
+                        true
+                    }
                     else -> false
                 }
             },
@@ -94,9 +101,11 @@ fun AnalogScreen(
             EmptyState(state)
         } else {
             if (state.infoVisible || state.playback == PlaybackStatus.Error) {
+                val category = state.analog.currentCategory
+                val categoryName = if (category?.id == Favorites.FAVORITES_CATEGORY) stringResource(R.string.favorites_title) else category?.name.orEmpty()
                 ChannelInfoOverlay(
                     channel,
-                    state.analog.currentCategory?.name.orEmpty(),
+                    categoryName,
                     state.epg.nowNext(channel.id, rememberNowMs()),
                     Modifier.align(Alignment.BottomStart),
                 )

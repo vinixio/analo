@@ -8,6 +8,7 @@ import app.analo.android.data.CatalogRepository
 import app.analo.domain.analog.AnalogAction
 import app.analo.domain.analog.AnalogState
 import app.analo.domain.catalog.ContentId
+import app.analo.domain.favorites.Favorites
 import app.analo.domain.catalog.Movie
 import app.analo.domain.catalog.MovieCategory
 import app.analo.domain.catalog.Episode
@@ -56,6 +57,9 @@ enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod, Pa
 data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
 
 data class MovieDetail(val movie: Movie, val progress: PlaybackProgress?)
+
+/** Transient confirmation of a favorites toggle. */
+data class FavoriteNotice(val added: Boolean, val revision: Int)
 
 /** What the VOD player was asked to open. [startMs] is already clamped by the resume policy. */
 data class VodRequest(
@@ -137,6 +141,12 @@ data class AnalogUiState(
     val policies: Map<ProfileId, app.analo.domain.profile.ParentalPolicy> = emptyMap(),
     /** Catalog ids the administrator has not decided on yet (review queue). */
     val pendingReview: List<ContentId> = emptyList(),
+    /** Active profile's favorites (raw preference). Only the authorized subsets below are ever displayed. */
+    val favorites: Favorites = Favorites(),
+    val favoriteMovies: List<Movie> = emptyList(),
+    val favoriteSeries: List<Series> = emptyList(),
+    /** Short confirmation after a favorites change; [FavoriteNotice.revision] restarts its dismissal timer. */
+    val favoriteNotice: FavoriteNotice? = null,
     /** Program guide, already limited to channels the active profile may see. */
     val epg: app.analo.domain.epg.EpgGuide = app.analo.domain.epg.EpgGuide.Empty,
     val guideLoading: Boolean = false,
@@ -184,7 +194,10 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             snap.catalog.movies.flatMap { c -> c.movies.map { it.id } } +
             snap.catalog.series.flatMap { c -> c.series.map { it.id } }
         if (!snap.loading) container.review.forgetUnknown(catalogIds)
-        val visible = Authorization.filter(entry.profile, entry.policy, snap.catalog.categories)
+        val favorites = container.favorites.load(entry.profile.id)
+        // The virtual Favorites category comes first and only exists when non-empty; it is re-authorized, never trusted.
+        val visible = listOfNotNull(favorites.channelCategory(entry.profile, entry.policy, snap.catalog.categories)) +
+            Authorization.filter(entry.profile, entry.policy, snap.catalog.categories)
         val visibleMovies = Authorization.filterMovies(entry.profile, entry.policy, snap.catalog.movies)
         val visibleSeries = Authorization.filterSeries(entry.profile, entry.policy, snap.catalog.series)
         _state.update { s ->
@@ -207,6 +220,10 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 profiles = profiles.profiles,
                 movies = visibleMovies,
                 series = visibleSeries,
+                favorites = favorites,
+                favoriteMovies = favorites.select(entry.profile, entry.policy, visibleMovies.flatMap { it.movies }) { it.id },
+                favoriteSeries = favorites.select(entry.profile, entry.policy, visibleSeries.flatMap { it.series }) { it.id },
+                favoriteNotice = if (switched) null else s.favoriteNotice,
                 // Another profile's series cards and pages never survive a switch.
                 seriesContinue = if (switched) emptyList() else s.seriesContinue,
                 seriesPage = if (switched) null else s.seriesPage,
@@ -672,6 +689,37 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             container.progress.act { removeFromContinueWatching(ProgressKey(entry.profile.id, card.anchor)) }
             reloadSeriesPage()
         }
+    }
+
+    // ---- favorites -----------------------------------------------------------------------------
+
+    /** Toggles the live channel currently tuned. Shows the info overlay so the viewer sees which channel changed. */
+    fun toggleChannelFavorite() {
+        val id = _state.value.analog.currentChannel?.id ?: return
+        if (toggleFavorite(id)) _state.update { it.copy(infoVisible = true, infoRevision = it.infoRevision + 1) }
+    }
+
+    fun toggleMovieFavorite() { _state.value.detail?.movie?.id?.let(::toggleFavorite) }
+
+    fun toggleSeriesFavorite() { _state.value.seriesPage?.series?.id?.let(::toggleFavorite) }
+
+    fun hideFavoriteNotice(revision: Int) = _state.update { s ->
+        if (s.favoriteNotice?.revision == revision) s.copy(favoriteNotice = null) else s
+    }
+
+    /**
+     * Favorites are a preference, not a permission: adding re-checks authorization (default-deny), removing is
+     * always allowed. The committed set is then re-derived through the same filters as the catalog.
+     */
+    private fun toggleFavorite(id: ContentId): Boolean {
+        val entry = profileRepo.state.value.active
+        val current = container.favorites.load(entry.profile.id)
+        if (id !in current && !Authorization.canAccess(entry.profile, entry.policy, id)) return false
+        val next = current.toggle(id)
+        container.favorites.save(entry.profile.id, next)
+        apply(container.catalog.snapshot.value, profileRepo.state.value, container.review.reviewed.value)
+        _state.update { it.copy(favoriteNotice = FavoriteNotice(id in next, (it.favoriteNotice?.revision ?: 0) + 1)) }
+        return true
     }
 
     // ---- playback ------------------------------------------------------------------------------

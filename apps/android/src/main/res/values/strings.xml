@@ -81,6 +81,13 @@
     <string name="movies_continue">Continue watching</string>
     <string name="movies_empty">No movies available in this profile.</string>
     <string name="movies_back">Back</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="favorite_channel_add">Add channel to favorites</string>
+    <string name="favorite_channel_remove">Remove channel from favorites</string>
+    <string name="favorite_notice_added">Added to favorites</string>
+    <string name="favorite_notice_removed">Removed from favorites</string>
     <string name="detail_play">Play</string>
     <string name="detail_resume">Resume from %1$s</string>
     <string name="detail_start_over">Start over</string>

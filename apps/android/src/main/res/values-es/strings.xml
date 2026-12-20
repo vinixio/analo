@@ -80,6 +80,13 @@
     <string name="movies_continue">Seguir viendo</string>
     <string name="movies_empty">No hay películas disponibles en este perfil.</string>
     <string name="movies_back">Volver</string>
+    <string name="favorites_title">Favoritos</string>
+    <string name="favorite_add">Añadir a favoritos</string>
+    <string name="favorite_remove">Quitar de favoritos</string>
+    <string name="favorite_channel_add">Añadir canal a favoritos</string>
+    <string name="favorite_channel_remove">Quitar canal de favoritos</string>
+    <string name="favorite_notice_added">Añadido a favoritos</string>
+    <string name="favorite_notice_removed">Quitado de favoritos</string>
     <string name="detail_play">Reproducir</string>
     <string name="detail_resume">Continuar desde %1$s</string>
     <string name="detail_start_over">Empezar de nuevo</string>

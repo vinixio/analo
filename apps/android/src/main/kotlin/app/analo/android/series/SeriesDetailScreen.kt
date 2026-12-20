@@ -45,6 +45,8 @@ fun SeriesDetailScreen(
     onSelectSeason: (Int) -> Unit,
     onOpenEpisode: (ContentId) -> Unit,
     onRemoveFromContinue: () -> Unit,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -84,14 +86,14 @@ fun SeriesDetailScreen(
                 BasicText(stringResource(R.string.series_no_episodes), style = AnaloTheme.typography.bodySecondary)
                 AnaloButton(stringResource(R.string.series_back), onBack, Modifier.focusRequester(fallback))
             } else {
-                LoadedContent(page, load, season?.number, listState, primary, restore, onPlayCard, onSelectSeason, onOpenEpisode, onRemoveFromContinue, onBack)
+                LoadedContent(page, load, season?.number, listState, primary, restore, onPlayCard, onSelectSeason, onOpenEpisode, onRemoveFromContinue, isFavorite, onToggleFavorite, onBack)
             }
         }
     }
 }
 
-/** Items before the first episode row: primary actions block, remove block, seasons heading, seasons row, episodes heading. */
-private const val FIXED_ITEMS = 5
+/** Items before the first episode row: primary actions block, remove block, favorite button, seasons heading, seasons row, episodes heading. */
+private const val FIXED_ITEMS = 6
 
 @Composable
 private fun LoadedContent(
@@ -105,6 +107,8 @@ private fun LoadedContent(
     onSelectSeason: (Int) -> Unit,
     onOpenEpisode: (ContentId) -> Unit,
     onRemoveFromContinue: () -> Unit,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     onBack: () -> Unit,
 ) {
     val detail = load.detail
@@ -127,6 +131,9 @@ private fun LoadedContent(
         }
         item(key = "remove") {
             if (card != null) AnaloButton(stringResource(R.string.series_remove_continue), onRemoveFromContinue, Modifier.widthIn(max = 640.dp))
+        }
+        item(key = "favorite") {
+            AnaloButton(stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add), onToggleFavorite, Modifier.widthIn(max = 640.dp))
         }
         item(key = "seasons-title") { BasicText(stringResource(R.string.series_seasons), style = AnaloTheme.typography.sectionTitle) }
         item(key = "seasons") {
