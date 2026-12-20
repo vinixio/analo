@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -68,8 +72,15 @@ fun PinDialog(prompt: PinPrompt, onSubmit: (String) -> Unit, onCancel: () -> Uni
             },
         contentAlignment = Alignment.Center,
     ) {
-        GlassPanel(Modifier.width(460.dp), tintAlpha = 0.92f) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Grow with the system font scale so labels such as "Borrar" never wrap, and scroll if it still does not fit.
+        val panelWidth = (460f * LocalDensity.current.fontScale.coerceIn(1f, 2f)).coerceAtMost(880f).dp
+        val keyWidth = (panelWidth - 76.dp) / 3
+        GlassPanel(Modifier.width(panelWidth).padding(vertical = 16.dp), tintAlpha = 0.92f) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 BasicText(stringResource(titleFor(prompt.step)), style = AnaloTheme.typography.sectionTitle)
                 val masked = "●".repeat(digits.length) + "○".repeat((PinPolicy.MIN_LENGTH - digits.length).coerceAtLeast(0))
                 val maskedDescription = stringResource(R.string.pin_entered_count, digits.length)
@@ -94,12 +105,12 @@ fun PinDialog(prompt: PinPrompt, onSubmit: (String) -> Unit, onCancel: () -> Uni
                                     }
                                 },
                                 minHeight = 48.dp,
-                                modifier = Modifier.width(128.dp).let { if (row == 0 && col == 0) it.focusRequester(first) else it },
+                                modifier = Modifier.width(keyWidth).let { if (row == 0 && col == 0) it.focusRequester(first) else it },
                             )
                         }
                     }
                 }
-                AnaloButton(stringResource(R.string.action_cancel), onCancel, Modifier.width(404.dp), minHeight = 48.dp)
+                AnaloButton(stringResource(R.string.action_cancel), onCancel, Modifier.width(panelWidth - 56.dp), minHeight = 48.dp)
             }
         }
     }

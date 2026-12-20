@@ -289,3 +289,14 @@ Fixed:
 - Removed the disabled "Live TV — Not available yet" placeholder from the quick menu (it duplicated "Return to live").
 
 Not reviewed: larger font scales, and any screen not listed above.
+
+### Large font scale and favorites shelves
+
+Checked on the API 36 TV emulator with the system font scale at 1.3 and 2.0 (not on the Xiaomi TV Box):
+
+- Quick menu and Settings read correctly and scroll at 2.0.
+- The PIN dialog overflowed at 2.0 ("Borrar" wrapped, "Cancelar" was clipped). It now widens with the font scale and scrolls;
+  at 1.0 its dimensions are unchanged.
+- The movies "Favoritos" shelf appears after adding a movie from its detail page ("Añadir a favoritos" becomes "Quitar de favoritos").
+
+Still unchecked at large font scales: the parental group list, player controls and the series page.
