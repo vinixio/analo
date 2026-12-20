@@ -37,7 +37,7 @@ fun MoviesScreen(
 ) {
     val first = remember { FocusRequester() }
     // Continue watching loads asynchronously; re-request when it appears so the first card gets the initial focus.
-    LaunchedEffect(state.movies.isEmpty(), state.continueItems.isEmpty()) { runCatching { first.requestFocus() } }
+    LaunchedEffect(state.movies.isEmpty(), state.continueItems.isEmpty(), state.favoriteMovies.isEmpty()) { runCatching { first.requestFocus() } }
 
     Column(modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BasicText(stringResource(R.string.movies_title), style = AnaloTheme.typography.screenTitle)
@@ -57,10 +57,19 @@ fun MoviesScreen(
                     }
                 }
             }
+            if (state.favoriteMovies.isNotEmpty()) {
+                item(key = "favorites") {
+                    Shelf(stringResource(R.string.favorites_title)) {
+                        itemsIndexed(state.favoriteMovies, key = { _, m -> m.id.value }) { index, movie ->
+                            AnaloButton(movie.label(), { onOpen(movie.id) }, (if (state.continueItems.isEmpty() && index == 0) Modifier.focusRequester(first) else Modifier).width(300.dp))
+                        }
+                    }
+                }
+            }
             itemsIndexed(state.movies, key = { _, c -> c.id.value }) { categoryIndex, category ->
                 Shelf(category.name) {
                     itemsIndexed(category.movies, key = { _, m -> m.id.value }) { index, movie ->
-                        val isFirst = state.continueItems.isEmpty() && categoryIndex == 0 && index == 0
+                        val isFirst = state.continueItems.isEmpty() && state.favoriteMovies.isEmpty() && categoryIndex == 0 && index == 0
                         AnaloButton(movie.label(), { onOpen(movie.id) }, (if (isFirst) Modifier.focusRequester(first) else Modifier).width(300.dp))
                     }
                 }

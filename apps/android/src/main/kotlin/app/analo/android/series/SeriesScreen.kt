@@ -51,10 +51,10 @@ fun SeriesScreen(
     val last = state.lastSeriesId
     val lastShelf = last?.let { id -> state.series.indexOfFirst { c -> c.series.any { it.id == id } } } ?: -1
     val lastIndex = if (lastShelf >= 0) state.series[lastShelf].series.indexOfFirst { it.id == last } else -1
-    val offset = if (state.seriesContinue.isNotEmpty()) 1 else 0
+    val offset = (if (state.seriesContinue.isNotEmpty()) 1 else 0) + (if (state.favoriteSeries.isNotEmpty()) 1 else 0)
 
     // The Continue shelf loads asynchronously: when it appears, the restore target or the first card takes focus again.
-    LaunchedEffect(state.series.isEmpty(), state.seriesContinue.size) {
+    LaunchedEffect(state.series.isEmpty(), state.seriesContinue.size, state.favoriteSeries.isEmpty()) {
         if (lastShelf >= 0) {
             columnState.scrollToItem(lastShelf + offset)
             rowStates[lastShelf]?.scrollToItem(lastIndex)
@@ -88,11 +88,20 @@ fun SeriesScreen(
                     }
                 }
             }
+            if (state.favoriteSeries.isNotEmpty()) {
+                item(key = "favorites") {
+                    Shelf(stringResource(R.string.favorites_title), remember { LazyListState() }) {
+                        itemsIndexed(state.favoriteSeries, key = { _, s -> s.id.value }) { index, series ->
+                            AnaloButton(series.label(), { onOpen(series.id) }, (if (state.seriesContinue.isEmpty() && index == 0) Modifier.focusRequester(first) else Modifier).width(300.dp))
+                        }
+                    }
+                }
+            }
             itemsIndexed(state.series, key = { _, c -> c.id.value }) { categoryIndex, category ->
                 val rowState = rowStates.getOrPut(categoryIndex) { LazyListState() }
                 Shelf(category.name, rowState) {
                     itemsIndexed(category.series, key = { _, s -> s.id.value }) { index, series ->
-                        val isFirst = state.seriesContinue.isEmpty() && categoryIndex == 0 && index == 0
+                        val isFirst = state.seriesContinue.isEmpty() && state.favoriteSeries.isEmpty() && categoryIndex == 0 && index == 0
                         val isRestore = categoryIndex == lastShelf && index == lastIndex
                         var m: Modifier = Modifier
                         if (isFirst) m = m.focusRequester(first)

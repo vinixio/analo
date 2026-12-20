@@ -28,6 +28,8 @@ import app.analo.android.analog.Destination
 import app.analo.android.menu.QuickMenu
 import app.analo.android.movies.DetailScreen
 import app.analo.android.parental.ParentalScreen
+import app.analo.android.ui.FavoriteNoticeBanner
+import androidx.compose.ui.Alignment
 import app.analo.android.movies.MoviesScreen
 import app.analo.android.playback.VodScreen
 import app.analo.android.playback.PlayerSurface
@@ -105,6 +107,8 @@ class MainActivity : ComponentActivity() {
                                     onSelectSeason = viewModel::selectSeason,
                                     onOpenEpisode = viewModel::openEpisode,
                                     onRemoveFromContinue = viewModel::removeSeriesFromContinueWatching,
+                                    isFavorite = page.series.id in state.favorites,
+                                    onToggleFavorite = viewModel::toggleSeriesFavorite,
                                     onRetry = viewModel::retrySeries,
                                     onBack = viewModel::back,
                                 )
@@ -126,6 +130,8 @@ class MainActivity : ComponentActivity() {
                                     detail,
                                     onPlay = viewModel::playMovie,
                                     onMarkWatched = viewModel::markWatched,
+                                    isFavorite = detail.movie.id in state.favorites,
+                                    onToggleFavorite = viewModel::toggleMovieFavorite,
                                     onRemoveFromContinue = viewModel::removeFromContinueWatching,
                                     onBack = viewModel::back,
                                 )
@@ -153,6 +159,7 @@ class MainActivity : ComponentActivity() {
                                 inputEnabled = state.destination == Destination.Live && state.pinPrompt == null,
                                 onAction = viewModel::onAction,
                                 onToggleInfo = viewModel::toggleInfo,
+                                onToggleFavorite = viewModel::toggleChannelFavorite,
                                 onHideInfo = viewModel::hideInfo,
                             )
                             if (state.destination == Destination.Menu) {
@@ -165,10 +172,13 @@ class MainActivity : ComponentActivity() {
                                     showSettings = state.isAdministrator,
                                     onOpenSettings = viewModel::openSettings,
                                     onOpenParental = viewModel::openParental,
+                                    channelIsFavorite = state.analog.currentChannel?.let { it.id in state.favorites },
+                                    onToggleChannelFavorite = viewModel::toggleChannelFavorite,
                                 )
                             }
                         }
                     }
+                    FavoriteNoticeBanner(state.favoriteNotice, viewModel::hideFavoriteNotice, Modifier.align(Alignment.TopEnd))
                     state.pinPrompt?.let { PinDialog(it, onSubmit = viewModel::submitPin, onCancel = viewModel::cancelPin) }
                 }
             }

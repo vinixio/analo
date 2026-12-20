@@ -247,3 +247,15 @@ Verified: Series entry and list; series page with seasons and episodes; episode 
 Not verified at runtime: hiding an item while a restricted profile is playing it (live recheck), Spanish UI, auto-advance, physical device.
 
 Observations: the first key press after a cold start can land before the quick menu has focus; with a long list, initial focus on the "New content" group scrolls the bulk buttons partly under the header. A series that only had progress below the 15 s visibility threshold shows no card by design.
+
+## 14. Favorites (PRD F04, per profile)
+
+- **Domain** (`core/domain/.../favorites/Favorites.kt`, pure and unit-tested): a per-profile list of `ContentId` (channels, movies, series), newest first, bounded to 500. Favorites are a preference, never a permission: every read goes through `Authorization`, so a favorite that becomes hidden/denied (or is not explicitly allowed for a Child/Guest profile) disappears from every surface and returns if it is allowed again. Adding re-checks authorization too (default-deny).
+- **Storage**: `FavoritesPrefs` (SharedPreferences `favorites_prefs`, key `fav:<profileId>`, ids only, synchronous `commit()`). No secrets or URLs.
+- **Live TV**: a virtual "Favorites" category (`analo:favorites`, localized label) is the first category only while it has authorized channels; it is reached with the usual LEFT/RIGHT category navigation. Channels keep catalog order. Toggle the current channel from the quick menu ("Add/Remove channel to/from favorites"), or with a long press on OK (optional shortcut; a short press still toggles the info overlay and key repeats are ignored). A short confirmation banner is shown.
+- **Movies / Series**: "Add to favorites" / "Remove from favorites" on the movie page and the series page; a "Favorites" shelf appears above the categories (after Continue watching) only when non-empty. Initial focus is the first card of the first visible shelf; focus restore on the series list still targets the last opened series.
+- Strings exist in English and Spanish. Hiding channels per profile (F04) is not implemented here.
+
+**Not verified at runtime:** no emulator or device was used for this change (it was in use by another process). D-pad focus, the long-press shortcut, the banner and the Spanish UI are verified only by unit tests and successful builds.
+
+Known limitations: removing a channel from favorites while watching it inside the Favorites category makes navigation fall back to the first remaining channel (or the first regular category); favorites of a deleted profile stay in `favorites_prefs` (ids only); no manual reordering of favorites; the banner is not announced beyond a polite live region.
