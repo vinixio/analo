@@ -44,6 +44,7 @@ fun QuickMenu(
     onOpenProfiles: () -> Unit,
     onOpenMovies: () -> Unit,
     onOpenSeries: () -> Unit,
+    onOpenGuide: () -> Unit,
     showSettings: Boolean,
     onOpenSettings: () -> Unit,
     onOpenParental: () -> Unit,
@@ -68,7 +69,7 @@ fun QuickMenu(
                 MenuItem(stringResource(R.string.menu_live_tv), false, {})
 
 
-                MenuItem(stringResource(R.string.menu_guide), false, {})
+                MenuItem(stringResource(R.string.menu_guide), true, onOpenGuide)
             }
         }
     }

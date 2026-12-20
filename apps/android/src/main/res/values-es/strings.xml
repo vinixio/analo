@@ -146,4 +146,9 @@
     <string name="parental_confirm_hide">¿Ocultar los %1$d elementos a %2$s? No se verá nada hasta que lo permitas de nuevo.</string>
     <string name="parental_confirm_yes">Sí, aplicar a todo</string>
     <string name="parental_confirm_cancel">Cancelar</string>
+    <string name="guide_now">Ahora: %1$s (%2$s–%3$s)</string>
+    <string name="guide_next">Después: %1$s (%2$s)</string>
+    <string name="guide_no_data">Sin datos de guía</string>
+    <string name="guide_loading">Cargando guía…</string>
+    <string name="guide_no_channels">No hay canales que mostrar en la guía.</string>
 </resources>

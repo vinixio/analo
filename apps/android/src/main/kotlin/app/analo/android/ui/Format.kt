@@ -8,3 +8,7 @@ fun formatClock(ms: Long): String {
     val s = total % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
+
+/** Local wall-clock time in the device's short format (12h or 24h per system settings), e.g. "20:30". */
+fun formatLocalTime(epochMs: Long): String =
+    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(epochMs))

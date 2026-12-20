@@ -43,10 +43,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode }
+enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode, Guide }
 
 /** A Continue Watching card: the movie plus its saved progress. */
 data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
@@ -133,11 +137,19 @@ data class AnalogUiState(
     val policies: Map<ProfileId, app.analo.domain.profile.ParentalPolicy> = emptyMap(),
     /** Catalog ids the administrator has not decided on yet (review queue). */
     val pendingReview: List<ContentId> = emptyList(),
+    /** Program guide, already limited to channels the active profile may see. */
+    val epg: app.analo.domain.epg.EpgGuide = app.analo.domain.epg.EpgGuide.Empty,
+    val guideLoading: Boolean = false,
 ) {
     val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
 }
 
 class AnalogViewModel(private val container: AppContainer) : ViewModel() {
+    private companion object {
+        const val EPG_DEBOUNCE_MS = 400L
+        const val GUIDE_MAX_CHANNELS = 60
+    }
+
     private val security = container.security
     private val profileRepo = container.profiles
     private val _state = MutableStateFlow(
@@ -152,6 +164,13 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             // Re-evaluated whenever the catalog or the active profile changes.
             kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state, container.review.reviewed) { c, p, r -> Triple(c, p, r) }
                 .collect { (snap, profiles, reviewed) -> apply(snap, profiles, reviewed) }
+        }
+        viewModelScope.launch {
+            // Now/next for the tuned channel, debounced so fast zapping does not fire a request per step.
+            _state.map { it.analog.currentChannel?.id to it.catalogRevision }.distinctUntilChanged()
+                .collectLatest { (id, _) ->
+                    if (id != null) { delay(EPG_DEBOUNCE_MS); fetchEpg(listOf(id)) }
+                }
         }
     }
 
@@ -202,6 +221,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 destination = if (vodStopped || detailStopped) Destination.Movies else s.destination,
                 playback = if (switched) PlaybackStatus.Idle else s.playback,
                 infoVisible = if (switched) false else s.infoVisible,
+                epg = if (switched) app.analo.domain.epg.EpgGuide.Empty else s.epg.authorizedFor(entry.profile, entry.policy),
                 catalogLoading = snap.loading,
                 catalogError = snap.error,
                 hasSource = snap.hasSource,
@@ -248,7 +268,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             when (it.destination) {
                 Destination.Live -> it.copy(destination = Destination.Menu, infoVisible = false)
                 Destination.Menu -> it.copy(destination = Destination.Live)
-                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Parental, Destination.Series ->
+                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Parental, Destination.Series, Destination.Guide ->
                     it.copy(destination = Destination.Menu)
                 Destination.Detail -> it.copy(destination = Destination.Movies)
                 Destination.SeriesDetail -> it.copy(destination = Destination.Series, seriesPage = null)
@@ -259,6 +279,36 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun goLive() = _state.update { it.copy(destination = Destination.Live) }
+
+    // ---- program guide ------------------------------------------------------------------------------
+
+    /** Loads guide data for [ids]. Only channels the active profile may access are ever requested or kept. */
+    private suspend fun fetchEpg(ids: List<ContentId>) {
+        val entry = profileRepo.state.value.active
+        val allowed = ids.filter { Authorization.canAccess(entry.profile, entry.policy, it) }
+        if (allowed.isEmpty()) return
+        val guide = container.epg.load(allowed, _state.value.catalogRevision)
+        val now = profileRepo.state.value.active
+        _state.update { s ->
+            if (s.profile.id != now.profile.id) s
+            else s.copy(epg = (s.epg + guide).authorizedFor(now.profile, now.policy))
+        }
+    }
+
+    fun openGuide() {
+        val channels = _state.value.analog.currentCategory?.channels.orEmpty().map { it.id }.take(GUIDE_MAX_CHANNELS)
+        _state.update { it.copy(destination = Destination.Guide, guideLoading = true) }
+        viewModelScope.launch {
+            try { fetchEpg(channels) } finally { _state.update { it.copy(guideLoading = false) } }
+        }
+    }
+
+    /** Tunes to a channel chosen in the guide and returns to live TV. Unknown or unauthorized ids change nothing. */
+    fun tuneFromGuide(id: ContentId) = _state.update { s ->
+        val next = s.analog.withChannel(id)
+        if (next == s.analog) s.copy(destination = Destination.Live)
+        else s.copy(analog = next, destination = Destination.Live, infoVisible = true, infoRevision = s.infoRevision + 1, playback = PlaybackStatus.Loading)
+    }
 
     // ---- protected navigation ------------------------------------------------------------------
 

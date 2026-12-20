@@ -147,4 +147,9 @@
     <string name="parental_confirm_hide">Hide all %1$d items from %2$s? Nothing will be visible until you allow it again.</string>
     <string name="parental_confirm_yes">Yes, apply to everything</string>
     <string name="parental_confirm_cancel">Cancel</string>
+    <string name="guide_now">Now: %1$s (%2$s–%3$s)</string>
+    <string name="guide_next">Next: %1$s (%2$s)</string>
+    <string name="guide_no_data">No guide data</string>
+    <string name="guide_loading">Loading guide…</string>
+    <string name="guide_no_channels">No channels to show in the guide.</string>
 </resources>
