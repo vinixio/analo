@@ -72,9 +72,6 @@ fun QuickMenu(
                 MenuItem(stringResource(R.string.menu_profiles), true, onOpenProfiles)
                 if (showSettings) MenuItem(stringResource(R.string.menu_parental), true, onOpenParental)
                 if (showSettings) MenuItem(stringResource(R.string.menu_settings), true, onOpenSettings)
-                MenuItem(stringResource(R.string.menu_live_tv), false, {})
-
-
                 MenuItem(stringResource(R.string.menu_guide), true, onOpenGuide)
             }
         }

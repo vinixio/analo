@@ -18,12 +18,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.analo.android.R
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.ui.AnaloButton
 import app.analo.designsystem.AnaloTheme
+import app.analo.domain.favorites.Favorites
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.profile.ParentalPolicy
 import app.analo.domain.profile.PolicyEditor
@@ -55,7 +57,7 @@ fun ParentalScreen(
     var bulk by remember { mutableStateOf<Boolean?>(null) }
     val newTitle = stringResource(R.string.parental_new_group)
     val catalogGroups = remember(state.analog.categories, state.movies, state.series) {
-        state.analog.categories.map { c -> Group("live:${c.id.value}", c.name, c.channels.map { Item(it.id, it.name) }) } +
+        state.analog.categories.filter { it.id != Favorites.FAVORITES_CATEGORY }.map { c -> Group("live:${c.id.value}", c.name, c.channels.map { Item(it.id, it.name) }) } +
             state.movies.map { c -> Group("movie:${c.id.value}", c.name, c.movies.map { Item(it.id, it.title) }) } +
             state.series.map { c -> Group("series:${c.id.value}", c.name, c.series.map { Item(it.id, it.title) }) }
     }
@@ -110,9 +112,9 @@ private fun ProfileList(
     if (profiles.isEmpty()) BasicText(stringResource(R.string.parental_no_profiles), style = AnaloTheme.typography.body)
     profiles.forEachIndexed { i, p ->
         val count = PolicyEditor.visibleCount(p, policies[p.id] ?: ParentalPolicy(), all)
-        val news = if (newCount > 0) " · ${stringResource(R.string.parental_new_count, newCount)}" else ""
+        val news = if (newCount > 0) " · ${pluralStringResource(R.plurals.parental_new_count, newCount, newCount)}" else ""
         AnaloButton(
-            "${p.name} · ${stringResource(R.string.parental_allowed_count, count, all.size)}$news",
+            "${p.name} · ${pluralStringResource(R.plurals.parental_allowed_count, all.size, count, all.size)}$news",
             { onPick(p) }, Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(first) else Modifier),
         )
     }
@@ -148,8 +150,8 @@ private fun GroupList(
                 },
             )
             AnaloButton(
-                if (g.isNew) "${g.title} · ${stringResource(R.string.parental_new_count, g.items.size)}"
-                else "${g.title} · $kind · ${stringResource(R.string.parental_allowed_count, count, g.items.size)}",
+                if (g.isNew) "${g.title} · ${pluralStringResource(R.plurals.parental_new_count, g.items.size, g.items.size)}"
+                else "${g.title} · $kind · ${pluralStringResource(R.plurals.parental_allowed_count, g.items.size, count, g.items.size)}",
                 { onPick(g) }, Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(first) else Modifier),
             )
         }

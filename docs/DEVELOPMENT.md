@@ -271,3 +271,21 @@ Known limitations: removing a channel from favorites while watching it inside th
 - Runtime behavior on an emulator or device was not verified for this change; only unit tests, lint and builds were run.
 - XMLTV (`xmltv.php`) is not implemented; only Xtream short EPG. Debug fixture channels have no guide.
 - The guide lists one category at a time (the current one), not a time-grid; the cache is in memory only and is dropped on a catalog refresh.
+
+## 16. Spanish runtime review
+
+Reviewed on the API 36 TV emulator (not on the Xiaomi TV Box) with the per-app locale set to Spanish
+(`adb shell cmd locale set-app-locales app.analo.dev --locales es`), covering the quick menu, Settings, Profiles,
+Movies, movie detail, player controls, Series (list, page, seasons), Parental controls, the PIN dialog and the Program Guide.
+
+Fixed:
+
+- Stale PIN copy: Settings and profile management no longer require the PIN (the PIN protects parental controls,
+  PIN changes and the administrator profile).
+- Stale note that parental administration was "not available yet".
+- Role naming: the Child role is "Infantil" everywhere (two strings said "Niño").
+- Plurals: "1 de 1 permitidos" and "1 nuevos" now use `<plurals>` keyed on the total.
+- The virtual "Favorites" category leaked into the parental groups (English name, duplicated channels); it is now excluded.
+- Removed the disabled "Live TV — Not available yet" placeholder from the quick menu (it duplicated "Return to live").
+
+Not reviewed: larger font scales, and any screen not listed above.
