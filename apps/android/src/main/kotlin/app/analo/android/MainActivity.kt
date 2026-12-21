@@ -203,6 +203,7 @@ private fun Shell(tab: NavTab?, state: AnalogUiState, vm: AnalogViewModel, conte
         CompleteShell(
             active = tab,
             profileName = state.profile.name,
+            profileAvatar = state.profile.avatar,
             showSettings = state.isAdministrator,
             onSelect = {
                 when (it) {

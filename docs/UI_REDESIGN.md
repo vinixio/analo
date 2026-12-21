@@ -44,4 +44,5 @@ its own wordmark and original components; nothing from the reference (logo, red 
 - Profiles are shown as large avatar tiles with name, role and a lock/active marker, as a centered row. "Manage profiles" switches the same screen to management: tiles show an edit mark, an "Add profile" tile appears, and a panel creates a profile or edits one (avatar, remove with confirmation).
 - Eight original built-in avatars (drawn faces that differ by color, eyes and mouth, never by color alone). No third-party character art. `Profile.avatar` is stored locally (JSON, default 0, out-of-range values fall back to 0).
 - Rules are unchanged: managing profiles needs the administrator session; switching into a PIN-protected administrator still asks for the PIN; the last administrator cannot be removed; Child and Guest stay default-deny.
+- Buttons across the app are pills (fully rounded); text fields keep rounded rectangles. The top bar shows the active profile as its avatar (the name stays as the accessible label).
 - Not done: rename a profile, per-profile PIN lock, custom/uploaded avatars, a profile-picker shown at app start (today it is reached from the top bar or quick menu).

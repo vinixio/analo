@@ -47,6 +47,7 @@ private val TabShape = RoundedCornerShape(24.dp)
 fun CompleteShell(
     active: NavTab?,
     profileName: String,
+    profileAvatar: Int,
     showSettings: Boolean,
     onSelect: (NavTab) -> Unit,
     onOpenProfiles: () -> Unit,
@@ -54,7 +55,7 @@ fun CompleteShell(
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
-        TopNavBar(active, profileName, showSettings, onSelect, onOpenProfiles)
+        TopNavBar(active, profileName, profileAvatar, showSettings, onSelect, onOpenProfiles)
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }
 }
@@ -63,6 +64,7 @@ fun CompleteShell(
 private fun TopNavBar(
     active: NavTab?,
     profileName: String,
+    profileAvatar: Int,
     showSettings: Boolean,
     onSelect: (NavTab) -> Unit,
     onOpenProfiles: () -> Unit,
@@ -90,7 +92,7 @@ private fun TopNavBar(
                 Spacer(Modifier.width(8.dp))
             }
         }
-        NavItem(profileName, selected = active == null, onClick = onOpenProfiles, description = stringResource(R.string.menu_profiles))
+        AvatarNavItem(profileName, profileAvatar, selected = active == null, onClick = onOpenProfiles)
     }
 }
 
@@ -121,6 +123,25 @@ private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, descr
             )
         }
         // The current destination is marked with an underline as well as weight, never by color alone.
+        Box(Modifier.padding(top = 2.dp).width(28.dp).height(3.dp).background(if (selected) c.accent else c.surface.copy(alpha = 0f)))
+    }
+}
+
+/** Active profile shown as its avatar. The name is the accessible label, so nothing is lost for screen readers. */
+@Composable
+private fun AvatarNavItem(name: String, avatar: Int, selected: Boolean, onClick: () -> Unit) {
+    val c = AnaloTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val label = stringResource(R.string.menu_profiles) + ": " + name
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .border(if (focused) 3.dp else 0.dp, if (focused) c.focusRing else c.surface.copy(alpha = 0f), RoundedCornerShape(12.dp))
+                .padding(3.dp)
+                .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
+                .semantics { this.selected = selected; contentDescription = label },
+        ) { app.analo.android.ui.ProfileAvatar(avatar, 44.dp) }
         Box(Modifier.padding(top = 2.dp).width(28.dp).height(3.dp).background(if (selected) c.accent else c.surface.copy(alpha = 0f)))
     }
 }
