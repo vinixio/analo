@@ -3,6 +3,9 @@
     <string name="app_name" translatable="false">ANALO</string>
     <string name="menu_title">Quick menu</string>
     <string name="menu_movies">Movies</string>
+    <string name="nav_live_tv">Live TV</string>
+    <string name="nav_guide">Guide</string>
+    <string name="nav_settings">Settings</string>
     <string name="menu_series">Series</string>
     <string name="menu_guide">Program Guide</string>
     <string name="menu_settings">Settings</string>
