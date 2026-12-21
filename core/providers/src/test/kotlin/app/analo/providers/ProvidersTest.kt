@@ -77,6 +77,12 @@ class ProvidersTest {
         assertTrue(CatalogImporter({ m3u }).import(SourceConfig.M3uPlaylist("https://h/x.m3u")).isSuccess)
     }
 
+    @Test fun `movie artwork accepts only http and https urls`() = runTest {
+        val vod = """[{"stream_id":1,"name":"A","category_id":"1","stream_icon":" https://img.example/a.jpg "},{"stream_id":2,"name":"B","category_id":"1","stream_icon":"javascript:alert(1)"},{"stream_id":3,"name":"C","category_id":"1"}]"""
+        val movies = CatalogImporter(xtream("""[{"name":"Harbor","stream_id":42,"category_id":"1"}]""", vodCats = """[{"category_id":"1","category_name":"D"}]""", vodStreams = vod)).import(config).getOrThrow().movies.single().movies
+        assertEquals(listOf("https://img.example/a.jpg", null, null), movies.map { it.artwork })
+    }
+
     @Test fun `xtream imports movies with stable ids and keeps live when vod fails`() = runTest {
         val live = """[{"num":1,"name":"Harbor","stream_id":42,"category_id":"1"}]"""
         val vod = """[{"name":"Lighthouse","stream_id":9,"category_id":"5","container_extension":"mkv","duration_secs":"5400","year":"1999"}]"""

@@ -31,3 +31,10 @@ its own wordmark and original components; nothing from the reference (logo, red 
 3. Title detail hero.
 4. Complete Home.
 5. Guide time grid, Settings sidebar, search.
+
+## Slice 2 status: poster shelves (done)
+
+- `Movie.artwork` and `Series.artwork` carry the provider's poster URL (Xtream `stream_icon` / `cover`). Only http(s) URLs are kept.
+- `PosterCard` shows the poster (160x240), title and an optional subtitle (progress, next episode). With no artwork, or if loading fails, it shows a title tile.
+- Images load through a small in-app loader (OkHttp, 4 MB cap, down-sampled, 24 MB memory cache). Artwork is requested only for items already allowed for the current profile, because the shelves are built from Authorization-filtered lists.
+- Not done: Live channel logos, M3U `tvg-logo`, a disk cache, and category counts.

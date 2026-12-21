@@ -22,6 +22,7 @@ import androidx.compose.runtime.withFrameNanos
 import app.analo.android.R
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.ui.AnaloButton
+import app.analo.android.ui.PosterCard
 import app.analo.android.ui.formatClock
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
@@ -79,11 +80,7 @@ fun SeriesScreen(
                             val code = episodeCode(c.episode)
                             val sub = if (c.progress != null) stringResource(R.string.series_card_subtitle, code, formatClock(c.progress!!.positionMs))
                             else stringResource(R.string.series_card_next, code, c.episode.title)
-                            AnaloButton(
-                                "${c.detail.series.title}\n$sub",
-                                { onOpen(c.detail.series.id) },
-                                (if (index == 0) Modifier.focusRequester(first) else Modifier).width(300.dp),
-                            )
+                            PosterCard(c.detail.series.title, c.detail.series.artwork, { onOpen(c.detail.series.id) }, if (index == 0) Modifier.focusRequester(first) else Modifier, subtitle = sub)
                         }
                     }
                 }
@@ -92,7 +89,7 @@ fun SeriesScreen(
                 item(key = "favorites") {
                     Shelf(stringResource(R.string.favorites_title), remember { LazyListState() }) {
                         itemsIndexed(state.favoriteSeries, key = { _, s -> s.id.value }) { index, series ->
-                            AnaloButton(series.label(), { onOpen(series.id) }, (if (state.seriesContinue.isEmpty() && index == 0) Modifier.focusRequester(first) else Modifier).width(300.dp))
+                            PosterCard(series.label(), series.artwork, { onOpen(series.id) }, if (state.seriesContinue.isEmpty() && index == 0) Modifier.focusRequester(first) else Modifier)
                         }
                     }
                 }
@@ -106,7 +103,7 @@ fun SeriesScreen(
                         var m: Modifier = Modifier
                         if (isFirst) m = m.focusRequester(first)
                         if (isRestore) m = m.focusRequester(restore)
-                        AnaloButton(series.label(), { onOpen(series.id) }, m.width(300.dp))
+                        PosterCard(series.label(), series.artwork, { onOpen(series.id) }, m)
                     }
                 }
             }

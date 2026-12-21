@@ -46,7 +46,7 @@ internal class XtreamSeries(private val fetcher: HttpFetcher) {
             val id = ContentId("xt:series:$sid")
             val title = o.str("name").orEmpty().ifBlank { id.value }
             val year = (o.str("year") ?: o.str("releaseDate") ?: o.str("release_date"))?.take(4)?.toIntOrNull()
-            grouped.getOrPut(o.str("category_id").orEmpty()) { mutableListOf() }.add(Series(id, title, year))
+            grouped.getOrPut(o.str("category_id").orEmpty()) { mutableListOf() }.add(Series(id, title, year, artwork(o.str("cover"))))
         }
         return ListResult(
             grouped.map { (cid, series) ->
@@ -96,6 +96,8 @@ internal class XtreamSeries(private val fetcher: HttpFetcher) {
 
     private fun base(c: SourceConfig.XtreamCodes) = c.server.trim().trimEnd('/')
     private fun auth(c: SourceConfig.XtreamCodes) = "username=${enc(c.username)}&password=${enc(c.password)}"
+    private fun artwork(raw: String?): String? = raw?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+
     private fun array(body: String): JsonArray = Json.parseToJsonElement(body) as? JsonArray ?: JsonArray(emptyList())
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
     private fun JsonArray?.orEmpty(): JsonArray = this ?: JsonArray(emptyList())
