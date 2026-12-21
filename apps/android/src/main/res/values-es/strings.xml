@@ -2,6 +2,9 @@
 <resources>
     <string name="menu_title">Menú rápido</string>
     <string name="menu_movies">Películas</string>
+    <string name="nav_live_tv">TV en vivo</string>
+    <string name="nav_guide">Guía</string>
+    <string name="nav_settings">Ajustes</string>
     <string name="menu_series">Series</string>
     <string name="menu_guide">Guía de programación</string>
     <string name="menu_settings">Configuración</string>

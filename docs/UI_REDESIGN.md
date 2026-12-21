@@ -1,0 +1,33 @@
+# Complete-mode interface redesign (roadmap)
+
+Reference: public screenshots of another IPTV player were reviewed for structure only. ANALO keeps Midnight & Ivory,
+its own wordmark and original components; nothing from the reference (logo, red accent, icons, artwork) is reused.
+
+## Patterns taken from the reference and how they map
+
+| Reference pattern | ANALO adaptation | Status |
+|---|---|---|
+| Top tab bar (For you, Movies, Series, Live TV, Guide, Search, Settings, avatar) | `CompleteShell` top bar: Movies, Series, Live TV, Guide, Settings, profile | **Done (slice 1)** |
+| "For you" home with shelves | Complete Home: Continue Watching, favorites, recently added | Planned |
+| Poster shelves, ranked "trending" numbers | Poster cards from provider artwork; rank numbers only for a real, labeled ranking | Planned (needs an image loader and artwork URLs in the catalog) |
+| Title detail hero with Play and circular actions (favorite, mark watched, queue) | Contained hero with Play/Resume and icon actions | Planned |
+| Category sidebar with item counts and a floating category button | Left category list with counts on Movies and Series | Planned |
+| Guide: channel list at the left, programs on a time line, "Live" badge | Time-grid guide (needs XMLTV or longer Xtream EPG) | Planned |
+| Settings: profile card and a left section menu | Settings sidebar (Source, Account, Player, Live TV, Appearance) | Planned |
+| Player: circular overlay controls, subtitles, lock, info | Align the VOD overlay controls | Planned |
+| Search | Global search across channels, movies, series | Planned |
+
+## Constraints that shape the work
+
+- Analog mode (the product differentiator) is not redesigned.
+- Artwork comes only from the user's authorized source at runtime; no bundled or placeholder commercial art, and restricted profiles
+  never see art or metadata of items they cannot open.
+- Every screen stays fully D-pad operable, with large-font and Spanish/English checks.
+
+## Next slices
+
+1. Image loading and artwork fields in the catalog (provider icons/covers), with a safe fallback.
+2. Poster shelves and the Movies/Series category sidebar.
+3. Title detail hero.
+4. Complete Home.
+5. Guide time grid, Settings sidebar, search.

@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.analo.android.analog.AnalogScreen
+import app.analo.android.analog.AnalogUiState
 import app.analo.android.analog.AnalogViewModel
 import app.analo.android.analog.Destination
 import app.analo.android.epg.EpgScreen
@@ -39,6 +40,9 @@ import app.analo.android.security.PinDialog
 import app.analo.android.series.EpisodeScreen
 import app.analo.android.series.SeriesDetailScreen
 import app.analo.android.series.SeriesScreen
+import app.analo.android.ui.CompleteShell
+import app.analo.android.ui.NavTab
+import androidx.compose.runtime.Composable
 import app.analo.android.settings.SettingsScreen
 import app.analo.android.settings.SettingsViewModel
 import app.analo.designsystem.AnaloTheme
@@ -78,10 +82,10 @@ class MainActivity : ComponentActivity() {
                         PlayerSurface(url = url, onStatus = { viewModel.onPlaybackStatus(it, channelId) })
                     }
                     when (state.destination) {
-                        Destination.Settings -> MidnightBackground {
+                        Destination.Settings -> Shell(NavTab.Settings, state, viewModel) {
                             SettingsScreen(settingsViewModel, state.pinSet, viewModel::startSetPin, viewModel::back)
                         }
-                        Destination.Profiles -> MidnightBackground {
+                        Destination.Profiles -> Shell(null, state, viewModel) {
                             ProfilesScreen(
                                 state = state,
                                 onSwitch = viewModel::switchProfile,
@@ -91,19 +95,16 @@ class MainActivity : ComponentActivity() {
                                 onBack = viewModel::back,
                             )
                         }
-                        Destination.Parental -> MidnightBackground {
+                        Destination.Parental -> Shell(null, state, viewModel) {
                             ParentalScreen(state, onSetVisible = viewModel::setVisible, onBack = viewModel::back)
                         }
-                        Destination.Guide -> MidnightBackground {
+                        Destination.Guide -> Shell(NavTab.Guide, state, viewModel) {
                             EpgScreen(state, onTune = viewModel::tuneFromGuide)
                         }
-                        Destination.Guide -> MidnightBackground {
-                            EpgScreen(state, onTune = viewModel::tuneFromGuide)
-                        }
-                        Destination.Movies -> MidnightBackground {
+                        Destination.Movies -> Shell(NavTab.Movies, state, viewModel) {
                             MoviesScreen(state, onOpen = viewModel::openDetail, onBack = viewModel::back)
                         }
-                        Destination.Series -> MidnightBackground {
+                        Destination.Series -> Shell(NavTab.Series, state, viewModel) {
                             SeriesScreen(state, onOpen = viewModel::openSeries, onBack = viewModel::back)
                         }
                         Destination.SeriesDetail -> state.seriesPage?.let { page ->
@@ -191,5 +192,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+/** Complete-mode frame (top navigation) over the Midnight wallpaper, for browse and administration screens. */
+@Composable
+private fun Shell(tab: NavTab?, state: AnalogUiState, vm: AnalogViewModel, content: @Composable () -> Unit) {
+    MidnightBackground {
+        CompleteShell(
+            active = tab,
+            profileName = state.profile.name,
+            showSettings = state.isAdministrator,
+            onSelect = {
+                when (it) {
+                    NavTab.Movies -> vm.openMovies()
+                    NavTab.Series -> vm.openSeriesList()
+                    NavTab.Live -> vm.goLive()
+                    NavTab.Guide -> vm.openGuide()
+                    NavTab.Settings -> vm.openSettings()
+                }
+            },
+            onOpenProfiles = vm::openProfiles,
+            content = content,
+        )
     }
 }

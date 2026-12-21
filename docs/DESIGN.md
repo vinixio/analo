@@ -225,3 +225,14 @@ Usability acceptance: a person unfamiliar with ANALO can turn on the TV, reach a
 - Validate phone/tablet patterns before finalizing layout breakpoints.
 
 Midnight/Ivory, the hybrid screen mapping and the Option 3 auteur-inspired editorial refinement are the approved visual direction, not proof of a native implementation or a final brand specification. Propose and document deviations through review. See [PRD](PRD.md), [Architecture](ARCHITECTURE.md), and [Development Workflow](DEVELOPMENT.md).
+
+## Complete-mode top navigation (owner decision, 2026-12-21)
+
+This amends the earlier rule that kept floating navigation off the guide, settings and other administration screens.
+
+- Complete mode shows one restrained top bar on its browse and administration screens: wordmark `analo.`, destinations
+  (Movies, Series, Live TV, Guide, Settings for administrators) and the active profile at the right.
+- Analog live TV, the channel-change overlay, the quick menu, PIN prompts and title detail/player screens do **not** show the bar.
+- The active destination is marked by an underline and weight, never by color alone. Focus uses the Ivory fill and ring.
+- Labels stay on one line; the destinations scroll horizontally at large font scales.
+- The palette stays Midnight & Ivory. The structure is inspired by a reference app's navigation pattern; no third-party logo, icon, artwork or color is reused.
