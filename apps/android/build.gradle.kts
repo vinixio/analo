@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+
+// Public Firebase client key for the dev project. Kept out of git: set analo.firebase.apiKey in local.properties
+// or the ANALO_FIREBASE_API_KEY environment variable. Empty means the account feature is reported as not configured.
+val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }
+val firebaseApiKey: String = localProps.getProperty("analo.firebase.apiKey") ?: System.getenv("ANALO_FIREBASE_API_KEY") ?: ""
+val authBaseOverride: String = localProps.getProperty("analo.firebase.authBase") ?: ""
 
 android {
     namespace = "app.analo.android"
@@ -13,6 +22,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0-dev"
+        buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
     }
 
     buildTypes {
@@ -20,8 +30,11 @@ android {
             // Separate application ID and data from future stable builds (DEVELOPMENT.md section 3).
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-debug"
+            // Debug-only: point the auth client at a local fake server (emulator host 10.0.2.2) for offline tests.
+            buildConfigField("String", "AUTH_BASE_OVERRIDE", "\"$authBaseOverride\"")
         }
         release {
+            buildConfigField("String", "AUTH_BASE_OVERRIDE", "\"\"")
             isMinifyEnabled = false
         }
     }
@@ -30,7 +43,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     lint { abortOnError = true }
 }
 

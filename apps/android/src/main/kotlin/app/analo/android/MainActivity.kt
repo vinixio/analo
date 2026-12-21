@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.analo.android.account.AccountScreen
+import app.analo.android.account.AccountViewModel
 import app.analo.android.analog.AnalogScreen
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.analog.AnalogViewModel
@@ -54,6 +56,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: AnalogViewModel by viewModels { viewModelFactory { initializer { AnalogViewModel(container) } } }
     private val settingsViewModel: SettingsViewModel by viewModels { viewModelFactory { initializer { SettingsViewModel(container) } } }
+    private val accountViewModel: AccountViewModel by viewModels { viewModelFactory { initializer { AccountViewModel(container) } } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,7 +88,10 @@ class MainActivity : ComponentActivity() {
                     }
                     when (state.destination) {
                         Destination.Settings -> Shell(NavTab.Settings, state, viewModel) {
-                            SettingsScreen(settingsViewModel, state.pinSet, viewModel::startSetPin, viewModel::back)
+                            SettingsScreen(settingsViewModel, state.pinSet, viewModel::startSetPin, viewModel::openAccount, viewModel::back)
+                        }
+                        Destination.Account -> Shell(NavTab.Settings, state, viewModel) {
+                            AccountScreen(accountViewModel, viewModel::back)
                         }
                         Destination.Profiles -> Shell(null, state, viewModel) {
                             ProfilesScreen(

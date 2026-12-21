@@ -51,7 +51,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Destination { Live, Menu, Settings, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode, Guide }
+enum class Destination { Live, Menu, Settings, Account, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode, Guide }
 
 /** A Continue Watching card: the movie plus its saved progress. */
 data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
@@ -285,6 +285,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             when (it.destination) {
                 Destination.Live -> it.copy(destination = Destination.Menu, infoVisible = false)
                 Destination.Menu -> it.copy(destination = Destination.Live)
+                Destination.Account -> it.copy(destination = Destination.Settings)
                 Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Parental, Destination.Series, Destination.Guide ->
                     it.copy(destination = Destination.Menu)
                 Destination.Detail -> it.copy(destination = Destination.Movies)
@@ -328,6 +329,9 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     // ---- protected navigation ------------------------------------------------------------------
+
+    /** The account screen lives under Settings, so it needs the same administrator session. */
+    fun openAccount() { if (_state.value.isAdministrator) go(Destination.Account) }
 
     fun openSettings() {
         if (!_state.value.isAdministrator) return

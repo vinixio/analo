@@ -9,3 +9,6 @@ local.properties
 *.keystore
 captures/
 .kotlin/
+
+# Firebase client config contains the project API key and must not be committed without owner approval
+google-services.json

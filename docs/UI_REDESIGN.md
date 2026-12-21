@@ -54,3 +54,11 @@ its own wordmark and original components; nothing from the reference (logo, red 
 - Welcome screen shown once at app start for 1.8 s over a Midnight glow; any remote key skips it; playback starts only after it ends. Announced to screen readers as name plus tagline.
 - Launcher: adaptive icon (Midnight background, mark in the safe zone) and the TV banner now use the mark.
 - Open: an exact vector/SVG source of the logo from the owner, a bundled wordmark font, a monochrome (themed) icon layer.
+
+## Slice 5 status: account sign-in and sign-up (Milestone B, first part)
+
+- Settings > Account: create account (needs the adult-responsibility confirmation), sign in, password reset, sign out, delete account (two-step confirm).
+- Firebase Authentication email/password over REST; refresh token stored encrypted with the Keystore key; passwords never stored or logged.
+- Local data is untouched by signing in or out. Sync itself (profiles, favorites, progress, source) is not implemented yet.
+- Build input: the public Firebase API key of `analo-dev`, as `analo.firebase.apiKey` in the git-ignored `local.properties` (or `ANALO_FIREBASE_API_KEY`). No key means "accounts not available" and a fully local app. `google-services.json` is not needed (REST, no SDK) and is git-ignored. Restrict the key in Google Cloud to the app package and certificate.
+- Debug builds can point at a fake server with `analo.firebase.authBase` for offline tests; release builds ignore it.
