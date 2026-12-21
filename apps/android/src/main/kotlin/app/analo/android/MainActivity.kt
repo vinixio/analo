@@ -42,6 +42,7 @@ import app.analo.android.series.SeriesDetailScreen
 import app.analo.android.series.SeriesScreen
 import app.analo.android.ui.CompleteShell
 import app.analo.android.ui.NavTab
+import app.analo.android.ui.SplashScreen
 import androidx.compose.runtime.Composable
 import app.analo.android.settings.SettingsScreen
 import app.analo.android.settings.SettingsViewModel
@@ -71,14 +72,15 @@ class MainActivity : ComponentActivity() {
                 // Dialogs take focus with them when they close; without this the remote would be dead (INTERACTION.md focus rules).
                 val focusManager = LocalFocusManager.current
                 var hasFocus by remember { mutableStateOf(false) }
-                LaunchedEffect(state.pinPrompt == null, state.destination) {
+                var splashDone by remember { mutableStateOf(false) }
+                LaunchedEffect(state.pinPrompt == null, state.destination, splashDone) {
                     if (state.pinPrompt == null) {
                         delay(150)
                         if (!hasFocus) focusManager.moveFocus(FocusDirection.Enter)
                     }
                 }
                 Box(Modifier.fillMaxSize().background(Color.Black).onFocusChanged { hasFocus = it.hasFocus }) {
-                    if (live) {
+                    if (live && splashDone) {
                         PlayerSurface(url = url, onStatus = { viewModel.onPlaybackStatus(it, channelId) })
                     }
                     when (state.destination) {
@@ -188,6 +190,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    if (!splashDone) SplashScreen(onFinished = { splashDone = true })
                     FavoriteNoticeBanner(state.favoriteNotice, viewModel::hideFavoriteNotice, Modifier.align(Alignment.TopEnd))
                     state.pinPrompt?.let { PinDialog(it, onSubmit = viewModel::submitPin, onCancel = viewModel::cancelPin) }
                 }
