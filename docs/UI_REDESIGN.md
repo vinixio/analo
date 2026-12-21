@@ -38,3 +38,10 @@ its own wordmark and original components; nothing from the reference (logo, red 
 - `PosterCard` shows the poster (160x240), title and an optional subtitle (progress, next episode). With no artwork, or if loading fails, it shows a title tile.
 - Images load through a small in-app loader (OkHttp, 4 MB cap, down-sampled, 24 MB memory cache). Artwork is requested only for items already allowed for the current profile, because the shelves are built from Authorization-filtered lists.
 - Not done: Live channel logos, M3U `tvg-logo`, a disk cache, and category counts.
+
+## Slice 3 status: "Who's watching?" profile picker (done)
+
+- Profiles are shown as large avatar tiles with name, role and a lock/active marker, as a centered row. "Manage profiles" switches the same screen to management: tiles show an edit mark, an "Add profile" tile appears, and a panel creates a profile or edits one (avatar, remove with confirmation).
+- Eight original built-in avatars (drawn faces that differ by color, eyes and mouth, never by color alone). No third-party character art. `Profile.avatar` is stored locally (JSON, default 0, out-of-range values fall back to 0).
+- Rules are unchanged: managing profiles needs the administrator session; switching into a PIN-protected administrator still asks for the PIN; the last administrator cannot be removed; Child and Guest stay default-deny.
+- Not done: rename a profile, per-profile PIN lock, custom/uploaded avatars, a profile-picker shown at app start (today it is reached from the top bar or quick menu).

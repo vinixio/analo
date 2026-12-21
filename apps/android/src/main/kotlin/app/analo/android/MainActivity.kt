@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
                                 onSwitch = viewModel::switchProfile,
                                 onManage = viewModel::requestManageProfiles,
                                 onCreate = viewModel::createProfile,
+                                onSetAvatar = { id, a -> viewModel.setProfileAvatar(id, a) },
                                 onDelete = { viewModel.deleteProfile(it) },
                                 onBack = viewModel::back,
                             )
