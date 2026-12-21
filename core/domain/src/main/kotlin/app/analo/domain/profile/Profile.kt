@@ -8,7 +8,7 @@ value class ProfileId(val value: String)
 
 enum class ProfileRole { Administrator, Standard, Guest, Child }
 
-data class Profile(val id: ProfileId, val name: String, val role: ProfileRole) {
+data class Profile(val id: ProfileId, val name: String, val role: ProfileRole, val avatar: Int = 0) {
     /** Roles that are default-deny: only explicitly allowed content is visible (PRD F06). */
     val isRestricted: Boolean get() = role == ProfileRole.Child || role == ProfileRole.Guest
 }

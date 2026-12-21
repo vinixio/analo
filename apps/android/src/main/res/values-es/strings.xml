@@ -49,6 +49,13 @@
     <string name="menu_profiles">Perfiles</string>
     <string name="menu_profile_label">Perfil: %1$s</string>
     <string name="profiles_title">Perfiles</string>
+    <string name="profiles_whos_watching">¿Quién está viendo?</string>
+    <string name="profiles_manage_title">Administrar perfiles</string>
+    <string name="profiles_manage_button">Administrar perfiles</string>
+    <string name="profiles_done">Listo</string>
+    <string name="profiles_add_tile">Agregar perfil</string>
+    <string name="profiles_choose_avatar">Elige un avatar</string>
+    <string name="profiles_avatar_n">Avatar %1$d</string>
     <string name="profiles_manage">Gestionar perfiles (PIN)</string>
     <string name="profiles_add_heading">Añadir un perfil</string>
     <string name="profiles_name_field">Nombre</string>

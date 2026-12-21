@@ -365,10 +365,16 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         refreshSecurityFlags()
     }
 
-    fun createProfile(name: String, role: ProfileRole): Boolean {
+    fun setProfileAvatar(id: ProfileId, avatar: Int): Boolean {
         if (!_state.value.canManageProfiles) return false
         security.touch()
-        return profileRepo.create(name, role)
+        return profileRepo.setAvatar(id, avatar)
+    }
+
+    fun createProfile(name: String, role: ProfileRole, avatar: Int = 0): Boolean {
+        if (!_state.value.canManageProfiles) return false
+        security.touch()
+        return profileRepo.create(name, role, avatar)
     }
 
     fun deleteProfile(id: ProfileId): Boolean {

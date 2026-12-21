@@ -5,6 +5,11 @@ object ProfileRules {
     const val MAX_PROFILES = 8
     const val MAX_NAME_LENGTH = 24
 
+    /** Number of built-in original avatars. A stored value outside the range falls back to a valid one. */
+    const val AVATAR_COUNT = 8
+
+    fun normalizeAvatar(raw: Int): Int = if (raw in 0 until AVATAR_COUNT) raw else 0
+
     fun normalizeName(raw: String): String = raw.trim().replace(Regex("\\s+"), " ").take(MAX_NAME_LENGTH)
 
     fun canCreate(existing: List<Profile>, name: String): Boolean {

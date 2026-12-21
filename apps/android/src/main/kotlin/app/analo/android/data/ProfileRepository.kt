@@ -42,11 +42,18 @@ class ProfileRepository(context: Context) {
         return ProfilesState(entries, active ?: entries.first().profile.id)
     }
 
-    fun create(name: String, role: ProfileRole): Boolean {
+    fun create(name: String, role: ProfileRole, avatar: Int = 0): Boolean {
         val s = _state.value
         if (!ProfileRules.canCreate(s.profiles, name)) return false
-        val entry = ProfileEntry(Profile(ProfileId(UUID.randomUUID().toString()), ProfileRules.normalizeName(name), role), ParentalPolicy())
+        val entry = ProfileEntry(Profile(ProfileId(UUID.randomUUID().toString()), ProfileRules.normalizeName(name), role, ProfileRules.normalizeAvatar(avatar)), ParentalPolicy())
         update { it.copy(entries = it.entries + entry) }
+        return true
+    }
+
+    fun setAvatar(id: ProfileId, avatar: Int): Boolean {
+        if (_state.value.entries.none { it.profile.id == id }) return false
+        val a = ProfileRules.normalizeAvatar(avatar)
+        update { s -> s.copy(entries = s.entries.map { if (it.profile.id == id) it.copy(profile = it.profile.copy(avatar = a)) else it }) }
         return true
     }
 
@@ -82,14 +89,14 @@ class ProfileRepository(context: Context) {
     }
 
     private fun encode(e: ProfileEntry) = JSONObject()
-        .put("id", e.profile.id.value).put("name", e.profile.name).put("role", e.profile.role.name)
+        .put("id", e.profile.id.value).put("name", e.profile.name).put("role", e.profile.role.name).put("avatar", e.profile.avatar)
         .put("allowed", JSONArray(e.policy.allowed.map { it.value }))
         .put("denied", JSONArray(e.policy.denied.map { it.value }))
 
     private fun decode(o: JSONObject): ProfileEntry {
         fun ids(key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).map { ContentId(a.getString(it)) }.toSet() }.orEmpty()
         return ProfileEntry(
-            Profile(ProfileId(o.getString("id")), o.getString("name"), ProfileRole.valueOf(o.getString("role"))),
+            Profile(ProfileId(o.getString("id")), o.getString("name"), ProfileRole.valueOf(o.getString("role")), ProfileRules.normalizeAvatar(o.optInt("avatar", 0))),
             ParentalPolicy(ids("allowed"), ids("denied")),
         )
     }
