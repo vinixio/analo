@@ -1,7 +1,7 @@
 # Accounts and cross-device sync (design proposal)
 
-Status: **proposal, nothing implemented.** Owner decisions so far: managed backend, and the account syncs profiles, favorites,
-audio/subtitle preferences, playback position **and the IPTV source**. Backend choice below (Supabase) is a recommendation to confirm.
+Status: **design approved in part, nothing implemented.** Owner decisions: managed backend = **Supabase**; the account syncs profiles, favorites,
+audio/subtitle preferences, playback position, the IPTV source **and the admin PIN verifier** (end-to-end encrypted, section 6).
 
 ## 1. Deviation from the current architecture
 
@@ -35,7 +35,7 @@ What the owner must provide (never commit these):
 | Audio / subtitle preferences | yes | Per profile |
 | Playback position | yes | One row per profile and content id |
 | IPTV source (server URL, username, password / M3U URL) | **encrypted client-side** | Server stores ciphertext only |
-| Admin PIN | **no** | Set per device; see section 6 |
+| Admin PIN | **verifier only, encrypted client-side** | Never the PIN itself; see section 6 |
 | Catalog, EPG, artwork | no | Re-fetched from the provider on each device |
 
 ## 4. Encrypting the IPTV source
@@ -62,7 +62,7 @@ Provider credentials are the most sensitive data. The server must not be able to
 
 - RLS: every table has `user_id = auth.uid()` for select, insert, update and delete; no public access.
 - A Child or Guest profile on a new device starts with **no allowed content** until its policy has synced. Missing data means deny.
-- The admin PIN is not synced (its hash would give offline brute force to anyone who reads the table). On first sign-in on a device the user sets a local PIN before any parental change is possible. Open question for the owner: accept this, or sync an encrypted PIN verifier.
+- **Owner decision: the admin PIN travels with the account.** Only a PBKDF2 verifier (salt + hash + parameters) is synced, never the PIN, and it is encrypted on the device with the sync key before upload, like the IPTV source. A 4-digit PIN has too little entropy to survive offline guessing of a plain hash, so the server must only ever hold ciphertext. The sync passphrase is therefore required to restore the PIN on a new device. Lockout counters stay per device. Changing the PIN on one device replaces the verifier everywhere (last writer wins) and requires the current PIN.
 - Signing in on a device never makes that person an administrator by itself; the Administrator profile still needs the local PIN.
 - Rate limit sign-in attempts and show non-revealing errors.
 
@@ -71,7 +71,7 @@ Provider credentials are the most sensitive data. The server must not be able to
 - Privacy notice in the app (Spanish and English): what is stored, where, and for how long.
 - Account deletion in the app removes server rows; export of the user's data on request.
 - No analytics or third-party SDKs are added for this feature.
-- If children's data is involved, the owner must review applicable rules (e.g. COPPA, GDPR) before release.
+- **Account responsibility text (owner decision).** Before creating an account the app shows, in Spanish and English, that the account must be opened by an adult who is responsible for it, for the profiles under it (including Child profiles) and for the content sources added. Creating an account requires an explicit adult confirmation (no pre-ticked box). Child and Guest profiles are local sub-profiles of that adult account and never have their own login. This text is a product statement, not legal advice: the owner must have it reviewed against applicable rules (e.g. COPPA, GDPR) before release.
 
 ## 8. UI
 
@@ -92,7 +92,6 @@ local logic and a fake `SyncRepository` are testable.
 
 ## 10. Open questions for the owner
 
-1. Confirm Supabase (or choose Firebase).
-2. Provide the project URL and anon key, region, and auth methods.
-3. PIN: per device, or an encrypted verifier synced?
-4. Who is the data controller, and which privacy policy text applies?
+1. ~~Backend~~ Supabase (decided). PIN verifier syncs, encrypted (decided). Adult-responsibility text (decided, wording above).
+2. Provide the Supabase project URL, **anon** key (never `service_role`), region, and which auth methods to enable (email + password to start).
+3. Legal owner of the service and the final privacy policy text (the adult-responsibility statement is in, a full policy is not).
