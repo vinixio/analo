@@ -1,6 +1,6 @@
 # Accounts and cross-device sync (design proposal)
 
-Status: **design approved in part, nothing implemented.** Owner decisions: managed backend = **Supabase**; the account syncs profiles, favorites,
+Status: **design approved in part, nothing implemented.** Owner decisions: managed backend = **Firebase** (Spark free plan; changed from Supabase on 2026-12-21 because it allows separate free dev and prod projects and does not share users with another app); the account syncs profiles, favorites,
 audio/subtitle preferences, playback position, the IPTV source **and the admin PIN verifier** (end-to-end encrypted, section 6).
 
 ## 1. Deviation from the current architecture
@@ -15,14 +15,12 @@ Once the owner approves this document, ARCHITECTURE.md must be updated to descri
 
 ## 2. Backend
 
-Recommended: **Supabase** (Auth + Postgres + Row Level Security). Reasons: email/password and magic-link auth built in,
-per-user access enforced in the database, and a Kotlin client. Firebase is the alternative; the app talks to a `SyncRepository`
-port in `:core:domain`, so the provider stays replaceable.
+Decided: **Firebase** (Authentication with email + password, and Cloud Firestore). Reasons: the free Spark plan allows a separate `analo-dev` and `analo-prod` project, accounts are not shared with any other app, and no server code is needed. Per-user access is enforced by Firestore Security Rules (`request.auth.uid == userId`) over documents under `users/{uid}/...`. The app talks to a `SyncRepository` port in `:core:domain`, so the provider stays replaceable (Supabase was the alternative). Cloud Functions are not used because they need the paid plan. Check current quotas on the Firebase pricing page before release.
 
 What the owner must provide (never commit these):
 
-- A Supabase project (region close to the users; EU if users are in the EU), its URL and the **anon** key.
-- The anon key is public by design and is protected by RLS. The `service_role` key must never ship in the app or the repo.
+- Two Firebase projects (`analo-dev`, later `analo-prod`) created with the owner Google account, and the `google-services.json` of the dev project (not committed to the public repo without the owner approval).
+- Firebase client config is not secret; security comes from the Security Rules. Admin/service-account keys must never ship in the app or the repo.
 - Decide auth methods (email + password, magic link, Google), password rules and email templates in Spanish and English.
 
 ## 3. What is stored where
@@ -60,7 +58,7 @@ Provider credentials are the most sensitive data. The server must not be able to
 
 ## 6. Security of parental controls with accounts
 
-- RLS: every table has `user_id = auth.uid()` for select, insert, update and delete; no public access.
+- Security Rules: every document lives under `users/{uid}` and only `request.auth.uid == uid` may read or write; no public access; unknown paths are denied.
 - A Child or Guest profile on a new device starts with **no allowed content** until its policy has synced. Missing data means deny.
 - **Owner decision: the admin PIN travels with the account.** Only a PBKDF2 verifier (salt + hash + parameters) is synced, never the PIN, and it is encrypted on the device with the sync key before upload, like the IPTV source. A 4-digit PIN has too little entropy to survive offline guessing of a plain hash, so the server must only ever hold ciphertext. The sync passphrase is therefore required to restore the PIN on a new device. Lockout counters stay per device. Changing the PIN on one device replaces the verifier everywhere (last writer wins) and requires the current PIN.
 - Signing in on a device never makes that person an administrator by itself; the Administrator profile still needs the local PIN.
@@ -87,11 +85,11 @@ Provider credentials are the most sensitive data. The server must not be able to
 4. **D. Encrypted IPTV source sync.**
 
 Each milestone has unit tests for the sync rules (conflicts, tombstones, default-deny on missing policy, no secrets in logs),
-emulator verification, and a report. Cloud behavior cannot be proven without the owner's Supabase project; until then only the
+emulator verification, and a report. Cloud behavior cannot be proven without the owner Firebase project; until then only the
 local logic and a fake `SyncRepository` are testable.
 
 ## 10. Open questions for the owner
 
-1. ~~Backend~~ Supabase (decided). PIN verifier syncs, encrypted (decided). Adult-responsibility text (decided, wording above).
-2. Provide the Supabase project URL, **anon** key (never `service_role`), region, and which auth methods to enable (email + password to start).
+1. ~~Backend~~ Firebase (decided). PIN verifier syncs, encrypted (decided). Adult-responsibility text (decided, wording above).
+2. Create `analo-dev` in the Firebase console, enable Authentication (email + password) and Firestore, and provide `google-services.json` for the dev app id `app.analo.dev`.
 3. Legal owner of the service and the final privacy policy text (the adult-responsibility statement is in, a full policy is not).
