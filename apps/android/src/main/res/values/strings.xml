@@ -192,7 +192,7 @@
     <string name="account_working">Working…</string>
     <string name="account_reset_sent">If that email has an account, a reset link is on its way.</string>
     <string name="account_signed_in_as">Signed in as %1$s</string>
-    <string name="account_created_notice">Account created. We sent a verification email.</string>
+    <string name="account_created_notice">Account created. If a verification email arrives, open it to confirm your address.</string>
     <string name="account_local_note">Your profiles, PIN and parental rules stay on this device. Signing out does not delete them.</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_delete">Delete account</string>
