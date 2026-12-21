@@ -42,7 +42,7 @@ internal class XtreamVod(private val fetcher: HttpFetcher) {
             val title = o.str("name").orEmpty().ifBlank { id.value }
             val year = o.str("year")?.take(4)?.toIntOrNull() ?: (o["year"] as? JsonPrimitive)?.intOrNull
             val seconds = o.str("duration_secs")?.toLongOrNull()?.takeIf { it > 0 }
-            grouped.getOrPut(o.str("category_id").orEmpty()) { mutableListOf() }.add(Movie(id, title, seconds?.times(1000), year))
+            grouped.getOrPut(o.str("category_id").orEmpty()) { mutableListOf() }.add(Movie(id, title, seconds?.times(1000), year, artwork(o.str("stream_icon"))))
             val ext = o.str("container_extension")?.filter { it.isLetterOrDigit() }?.ifBlank { null } ?: "mp4"
             locators[id] = "$base/movie/${pathEnc(config.username)}/${pathEnc(config.password)}/${pathEnc(sid)}.$ext"
         }
@@ -51,6 +51,8 @@ internal class XtreamVod(private val fetcher: HttpFetcher) {
         }
         return Result(categories, locators)
     }
+
+    private fun artwork(raw: String?): String? = raw?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 
     private fun array(body: String): JsonArray = Json.parseToJsonElement(body) as? JsonArray ?: JsonArray(emptyList())
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

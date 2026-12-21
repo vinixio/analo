@@ -27,6 +27,8 @@ data class Movie(
     val title: String,
     val durationMs: Long?,
     val year: Int? = null,
+    /** Poster URL from the authorized source, or null. Carries no credentials; only http(s) is accepted by the parser. */
+    val artwork: String? = null,
 )
 
 data class MovieCategory(
@@ -40,6 +42,8 @@ data class Series(
     val id: ContentId,
     val title: String,
     val year: Int? = null,
+    /** Poster URL from the authorized source, or null. Carries no credentials; only http(s) is accepted by the parser. */
+    val artwork: String? = null,
 )
 
 data class SeriesCategory(

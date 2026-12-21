@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import app.analo.android.R
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.ui.AnaloButton
+import app.analo.android.ui.PosterCard
 import app.analo.android.ui.formatClock
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
@@ -52,7 +53,7 @@ fun MoviesScreen(
                     Shelf(stringResource(R.string.movies_continue)) {
                         itemsIndexed(state.continueItems, key = { _, c -> c.movie.id.value }) { index, c ->
                             val progress = if (c.movie.durationMs != null) "${formatClock(c.progress.positionMs)} / ${formatClock(c.movie.durationMs!!)}" else formatClock(c.progress.positionMs)
-                            AnaloButton("${c.movie.label()}\n$progress", { onOpen(c.movie.id) }, (if (index == 0) Modifier.focusRequester(first) else Modifier).width(300.dp))
+                            PosterCard(c.movie.label(), c.movie.artwork, { onOpen(c.movie.id) }, if (index == 0) Modifier.focusRequester(first) else Modifier, subtitle = progress)
                         }
                     }
                 }
@@ -61,7 +62,7 @@ fun MoviesScreen(
                 item(key = "favorites") {
                     Shelf(stringResource(R.string.favorites_title)) {
                         itemsIndexed(state.favoriteMovies, key = { _, m -> m.id.value }) { index, movie ->
-                            AnaloButton(movie.label(), { onOpen(movie.id) }, (if (state.continueItems.isEmpty() && index == 0) Modifier.focusRequester(first) else Modifier).width(300.dp))
+                            PosterCard(movie.label(), movie.artwork, { onOpen(movie.id) }, if (state.continueItems.isEmpty() && index == 0) Modifier.focusRequester(first) else Modifier)
                         }
                     }
                 }
@@ -70,7 +71,7 @@ fun MoviesScreen(
                 Shelf(category.name) {
                     itemsIndexed(category.movies, key = { _, m -> m.id.value }) { index, movie ->
                         val isFirst = state.continueItems.isEmpty() && state.favoriteMovies.isEmpty() && categoryIndex == 0 && index == 0
-                        AnaloButton(movie.label(), { onOpen(movie.id) }, (if (isFirst) Modifier.focusRequester(first) else Modifier).width(300.dp))
+                        PosterCard(movie.label(), movie.artwork, { onOpen(movie.id) }, if (isFirst) Modifier.focusRequester(first) else Modifier)
                     }
                 }
             }
