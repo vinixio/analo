@@ -46,3 +46,11 @@ its own wordmark and original components; nothing from the reference (logo, red 
 - Rules are unchanged: managing profiles needs the administrator session; switching into a PIN-protected administrator still asks for the PIN; the last administrator cannot be removed; Child and Guest stay default-deny.
 - Buttons across the app are pills (fully rounded); text fields keep rounded rectangles. The top bar shows the active profile as its avatar (the name stays as the accessible label).
 - Not done: rename a profile, per-profile PIN lock, custom/uploaded avatars, a profile-picker shown at app start (today it is reached from the top bar or quick menu).
+
+## Slice 4 status: logo and welcome screen (done)
+
+- Brand mark: a small TV set (rounded body, screen, knob, slot and stand) in Ivory, redrawn as a vector (`analo_logo_mark`) from the owner-provided image. Wordmark `analo.` (heavy sans, tight) and tagline in a serif.
+- Tagline: Spanish "Del ayer al hoy." (owner text); English "From yesterday to today." is a working translation to confirm.
+- Welcome screen shown once at app start for 1.8 s over a Midnight glow; any remote key skips it; playback starts only after it ends. Announced to screen readers as name plus tagline.
+- Launcher: adaptive icon (Midnight background, mark in the safe zone) and the TV banner now use the mark.
+- Open: an exact vector/SVG source of the logo from the owner, a bundled wordmark font, a monochrome (themed) icon layer.

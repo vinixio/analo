@@ -4,6 +4,7 @@
     <string name="menu_title">Quick menu</string>
     <string name="menu_movies">Movies</string>
     <string name="nav_live_tv">Live TV</string>
+    <string name="splash_tagline">From yesterday to today.</string>
     <string name="nav_guide">Guide</string>
     <string name="nav_settings">Settings</string>
     <string name="menu_series">Series</string>
