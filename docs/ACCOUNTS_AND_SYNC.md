@@ -90,6 +90,6 @@ local logic and a fake `SyncRepository` are testable.
 
 ## 10. Open questions for the owner
 
-1. ~~Backend~~ Firebase (decided). PIN verifier syncs, encrypted (decided). Adult-responsibility text (decided, wording above).
+1. ~~Backend~~ Firebase (decided), Firestore location **nam5** (United States; owner decision, users are mostly in the Americas), production mode with the rules in `backend/firebase/firestore.rules`. PIN verifier syncs, encrypted (decided). Adult-responsibility text (decided, wording above).
 2. Create `analo-dev` in the Firebase console, enable Authentication (email + password) and Firestore, and provide `google-services.json` for the dev app id `app.analo.dev`.
 3. Legal owner of the service and the final privacy policy text (the adult-responsibility statement is in, a full policy is not).
