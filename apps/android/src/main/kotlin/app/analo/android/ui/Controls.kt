@@ -38,6 +38,7 @@ import app.analo.domain.source.SourceIssue
 import app.analo.providers.ImportFailureReason
 
 private val FieldShape = RoundedCornerShape(12.dp)
+private val PillShape = RoundedCornerShape(50)
 
 /** Remote-friendly button. Focus = fill + 3dp ring; [selected] adds a marker so it is not color-only. */
 @Composable
@@ -60,10 +61,10 @@ fun AnaloButton(
     Box(
         modifier
             .heightIn(min = minHeight)
-            .background(if (focused) c.accent else c.surfaceElevated, FieldShape)
-            .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, FieldShape)
+            .background(if (focused) c.accent else c.surfaceElevated, PillShape)
+            .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, PillShape)
             .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 28.dp, vertical = 12.dp),
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
     ) {
         BasicText((if (selected) "● " else "") + label, style = AnaloTheme.typography.body.copy(color = text))
