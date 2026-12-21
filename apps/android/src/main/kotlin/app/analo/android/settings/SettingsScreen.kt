@@ -36,6 +36,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     pinSet: Boolean,
     onSetPin: () -> Unit,
+    onOpenAccount: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -53,6 +54,13 @@ fun SettingsScreen(
                 BasicText(stringResource(R.string.settings_pin_heading), style = AnaloTheme.typography.sectionTitle)
                 BasicText(stringResource(if (pinSet) R.string.settings_pin_set else R.string.settings_pin_unset), style = AnaloTheme.typography.bodySecondary)
                 AnaloButton(stringResource(if (pinSet) R.string.settings_pin_change else R.string.settings_pin_create), onSetPin, Modifier.focusRequester(first))
+            }
+        }
+        GlassPanel(Modifier.widthIn(max = 720.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BasicText(stringResource(R.string.account_title), style = AnaloTheme.typography.sectionTitle)
+                BasicText(stringResource(R.string.settings_account_note), style = AnaloTheme.typography.bodySecondary)
+                AnaloButton(stringResource(R.string.settings_account_open), onOpenAccount)
             }
         }
         GlassPanel(Modifier.widthIn(max = 720.dp)) {

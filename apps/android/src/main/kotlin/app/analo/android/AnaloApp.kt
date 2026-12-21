@@ -1,6 +1,7 @@
 package app.analo.android
 
 import android.app.Application
+import app.analo.android.data.AccountRepository
 import app.analo.android.data.AnalogPrefs
 import app.analo.android.data.CatalogRepository
 import app.analo.android.data.FavoritesPrefs
@@ -32,6 +33,7 @@ class AppContainer(app: Application) {
     val seriesPrefs = SeriesPrefs(app)
     val review = ReviewStore(app)
     val favorites = FavoritesPrefs(app)
+    val account = AccountRepository.create(app, BuildConfig.FIREBASE_API_KEY, BuildConfig.AUTH_BASE_OVERRIDE)
     val epg = EpgRepository({ catalog.savedSource }, CatalogImporter(OkHttpFetcher()), System::currentTimeMillis)
 
     /** Wall-clock based so a lockout survives process death; the admin session itself is memory-only. */
