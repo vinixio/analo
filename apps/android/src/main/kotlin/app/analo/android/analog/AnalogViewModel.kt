@@ -155,10 +155,15 @@ data class AnalogUiState(
     val guideLoading: Boolean = false,
     /** Digits being typed or dialed to jump to a channel number, or null. */
     val numberEntry: NumberEntry? = null,
+    /**
+     * True from app start when the remembered profile was the Administrator: nothing but the profile picker is
+     * reachable until a profile is chosen (the Administrator one with its PIN, when a PIN exists).
+     */
+    val startupGate: Boolean = false,
     /** Set right after a category change so the screen can name the new category; cleared with the info overlay. */
     val categoryBannerVisible: Boolean = false,
 ) {
-    val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
+    val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator && !startupGate
 }
 
 class AnalogViewModel(private val container: AppContainer) : ViewModel() {
@@ -170,7 +175,14 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     private val security = container.security
     private val profileRepo = container.profiles
     private val _state = MutableStateFlow(
-        AnalogUiState(AnalogState.initial(emptyList()), profileRepo.state.value.active.profile),
+        profileRepo.state.value.active.profile.let { p ->
+            val gate = p.role == ProfileRole.Administrator
+            AnalogUiState(
+                AnalogState.initial(emptyList()), p,
+                destination = if (gate) Destination.Profiles else Destination.Live,
+                startupGate = gate,
+            )
+        },
     )
     val state: StateFlow<AnalogUiState> = _state
     private var restoredKey: Pair<Int, ProfileId>? = null
@@ -255,7 +267,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 hasSource = snap.hasSource,
                 catalogRevision = snap.revision,
                 pinSet = security.isPinSet,
-                canManageProfiles = entry.profile.role == ProfileRole.Administrator,
+                canManageProfiles = entry.profile.role == ProfileRole.Administrator && !s.startupGate,
             )
         }
     }
@@ -349,6 +361,8 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         val s = _state.value
         if (s.numberEntry != null) { cancelNumber(); return }
         if (s.pinPrompt != null) { cancelPin(); return }
+        // Until a profile is chosen there is nowhere to go back to.
+        if (s.startupGate) return
         when (s.destination) {
             Destination.Vod -> { exitVod(); return }
             Destination.Detail -> { refreshContinue() }
@@ -428,7 +442,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
 
     fun switchProfile(id: ProfileId) {
         val target = profileRepo.state.value.profiles.firstOrNull { it.id == id } ?: return
-        if (target.id == _state.value.profile.id) { go(Destination.Live); return }
+        if (target.id == _state.value.profile.id && !_state.value.startupGate) { go(Destination.Live); return }
         // Administrator profiles are protected once a PIN exists; others never expose admin rights.
         if (target.role == ProfileRole.Administrator && security.requiresPin()) {
             prompt(PinPurpose.SwitchProfile(id), PinStep.Verify)
@@ -440,7 +454,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         container.progress.end()
         if (_state.value.isAdministrator) security.lock()
         profileRepo.setActive(id)
-        _state.update { it.copy(destination = Destination.Live, pinPrompt = null) }
+        _state.update { it.copy(destination = Destination.Live, pinPrompt = null, startupGate = false) }
         refreshSecurityFlags()
     }
 
