@@ -36,6 +36,9 @@ data class SettingsUiState(
     /** Redacted description of the saved source, e.g. "https://host:8080". Never a secret. */
     val currentEndpoint: String? = null,
     val currentType: SourceType? = null,
+    /** Optional XMLTV guide URL typed by the user. May carry credentials, so it is kept out of toString. */
+    val epgUrl: String = "",
+    val epgInvalid: Boolean = false,
 ) {
     override fun toString() = "SettingsUiState(type=$type, status=$status)"
 }
@@ -46,7 +49,25 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<SettingsUiState> = _state
     private var job: Job? = null
 
-    init { reloadCurrent() }
+    val epgStatus: StateFlow<app.analo.android.data.EpgStatus> = container.epgSync.status
+
+    init {
+        reloadCurrent()
+        _state.update { it.copy(epgUrl = container.epgSync.customUrl.orEmpty()) }
+        container.epgSync.refreshStatus()
+    }
+
+    fun setEpgUrl(v: String) = _state.update { it.copy(epgUrl = v, epgInvalid = false) }
+
+    /** Saves the optional guide URL (blank returns to the one derived from the source) and downloads it now. */
+    fun saveEpg() {
+        val url = _state.value.epgUrl.trim()
+        if (url.isNotEmpty() && !app.analo.providers.XmltvLoader.isValidUrl(url)) { _state.update { it.copy(epgInvalid = true) }; return }
+        container.epgSync.setCustomUrl(url)
+        refreshEpg()
+    }
+
+    fun refreshEpg() { container.scope.launch { container.epgSync.refresh(force = true) } }
 
     private fun reloadCurrent() {
         val saved = repo.savedSource

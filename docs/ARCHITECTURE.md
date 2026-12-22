@@ -231,3 +231,11 @@ Risks: unknown target Xiaomi generation, provider metadata/ID quality, heterogen
 - [Roku streaming specifications](https://developer.roku.com/dev/docs/media)
 
 See [PRD](PRD.md).
+
+## XMLTV program guide
+
+- Source: an optional URL typed in Settings, or for Xtream sources the standard `xmltv.php` derived from the server, user and password. The custom URL is stored encrypted (like the source) in its own preference file and is **device-local: it is not synced with the account**.
+- Download and parsing are streaming (`StreamFetcher`, `XmltvParser`): the file (tens of MB) is never held in memory. Plain and gzip bodies are accepted, size is capped, and nothing logs the URL.
+- Only programmes of catalog channels that carry a guide id (`epg_channel_id` / `tvg-id`, `Channel.epgId`) inside a window of 2 h before to 48 h after now are kept, at most 150 per channel.
+- The result replaces the previous copy atomically in a local SQLite database (`epg.db`, schedules only). A failed or empty download keeps the previous guide.
+- Refresh: when a catalog arrives, at most every 6 hours, or on demand from Settings. Reading filters by the active profile (default-deny) like any other catalog data. Channels without XMLTV data still use the per-channel short guide (`get_short_epg`).

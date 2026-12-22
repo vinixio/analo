@@ -76,6 +76,31 @@ fun SettingsScreen(
             }
         }
         GlassPanel(Modifier.widthIn(max = 720.dp)) {
+            val epg by viewModel.epgStatus.collectAsStateWithLifecycle()
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BasicText(stringResource(R.string.settings_epg_heading), style = AnaloTheme.typography.sectionTitle)
+                BasicText(stringResource(R.string.settings_epg_note), style = AnaloTheme.typography.bodySecondary)
+                AnaloTextField(stringResource(R.string.field_epg_url), state.epgUrl, viewModel::setEpgUrl)
+                val statusText = when {
+                    state.epgInvalid -> stringResource(R.string.settings_epg_invalid) to AnaloTheme.colors.error
+                    epg.updating -> stringResource(R.string.settings_epg_updating) to AnaloTheme.colors.textSecondary
+                    epg.failed -> stringResource(R.string.settings_epg_failed) to AnaloTheme.colors.error
+                    epg.updatedAtMs != null -> stringResource(
+                        R.string.settings_epg_updated,
+                        android.text.format.DateUtils.getRelativeTimeSpanString(epg.updatedAtMs!!, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() },
+                        epg.programs,
+                    ) to AnaloTheme.colors.success
+                    epg.configured -> stringResource(R.string.settings_epg_pending) to AnaloTheme.colors.textSecondary
+                    else -> stringResource(R.string.settings_epg_none) to AnaloTheme.colors.textSecondary
+                }
+                BasicText(statusText.first, style = AnaloTheme.typography.body.copy(color = statusText.second))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AnaloButton(stringResource(R.string.settings_epg_save), viewModel::saveEpg)
+                    if (epg.configured) AnaloButton(stringResource(R.string.settings_epg_refresh), viewModel::refreshEpg)
+                }
+            }
+        }
+        GlassPanel(Modifier.widthIn(max = 720.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 BasicText(stringResource(R.string.settings_source_heading), style = AnaloTheme.typography.sectionTitle)
                 val current = state.currentEndpoint

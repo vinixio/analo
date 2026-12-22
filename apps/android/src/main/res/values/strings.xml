@@ -243,4 +243,15 @@
     <string name="start_live">Live TV</string>
     <string name="start_movies">Movies</string>
     <string name="start_series">Series</string>
+    <string name="settings_epg_heading">Program guide</string>
+    <string name="settings_epg_note">Optional XMLTV guide URL. Leave it empty to use the one that comes with an Xtream source. It is stored encrypted and downloaded in the background.</string>
+    <string name="field_epg_url">Guide URL (XMLTV)</string>
+    <string name="settings_epg_invalid">That is not a valid http or https address.</string>
+    <string name="settings_epg_updating">Updating the guide…</string>
+    <string name="settings_epg_failed">The guide could not be updated. The previous one is kept.</string>
+    <string name="settings_epg_updated">Updated %1$s · %2$d programs</string>
+    <string name="settings_epg_pending">Guide not downloaded yet.</string>
+    <string name="settings_epg_none">No guide: add a URL or an Xtream source.</string>
+    <string name="settings_epg_refresh">Update now</string>
+    <string name="settings_epg_save">Save guide</string>
 </resources>

@@ -12,6 +12,8 @@ data class Channel(
     val id: ContentId,
     val number: Int?,
     val name: String,
+    /** Identifier of the channel in the source's XMLTV guide (`epg_channel_id` / `tvg-id`), when it has one. */
+    val epgId: String? = null,
 )
 
 /** A curated category and its channels, already ordered and already filtered for the active profile. */

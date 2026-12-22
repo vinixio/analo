@@ -29,7 +29,7 @@ object M3uParser {
                     pending = null
                     val id = ContentId(uniqueId(info, usedIds))
                     val name = info.name.ifBlank { id.value }
-                    groups.getOrPut(info.group) { mutableListOf() }.add(Channel(id, info.number, name))
+                    groups.getOrPut(info.group) { mutableListOf() }.add(Channel(id, info.number, name, info.tvgId))
                     locators[id] = line
                     count++
                 }
