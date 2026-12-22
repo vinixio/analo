@@ -24,6 +24,7 @@ data class AccountUi(
 class AccountViewModel(private val container: AppContainer) : ViewModel() {
     private val repo = container.account
     val account = repo.state
+    val sync = container.sync.status
     private val _ui = MutableStateFlow(AccountUi())
     val ui: StateFlow<AccountUi> = _ui
 
@@ -35,6 +36,7 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val signUp = _ui.value.signUp
             val result = if (signUp) repo.signUp(email, password, adultConfirmed) else repo.signIn(email, password)
+            if (result is AccountResult.Ok) syncSoon()
             _ui.update {
                 when (result) {
                     is AccountResult.Ok -> it.copy(busy = false, notice = if (signUp) AccountNotice.AccountCreated else null)
@@ -58,8 +60,15 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Runs on the app scope so leaving the screen does not cancel it. */
+    fun syncSoon() { container.scope.launch { container.sync.syncNow() } }
+
+    /** The user chose to merge this device's data (which belongs to another account) into the signed-in account. */
+    fun adoptLocalData() { container.scope.launch { container.sync.adoptLocalData() } }
+
     fun signOut() {
         repo.signOut()
+        container.sync.forget()
         _ui.value = AccountUi()
     }
 
@@ -69,7 +78,11 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
         if (!_ui.value.confirmDelete) { _ui.update { it.copy(confirmDelete = true) }; return }
         _ui.update { it.copy(busy = true, error = null, confirmDelete = false) }
         viewModelScope.launch {
-            val result = repo.deleteAccount()
+            // Hold the sync lock so no run can recreate records between the purge and the account deletion.
+            val result = container.sync.exclusive {
+                repo.deleteAccount { c -> container.sync.purgeRemote(c.uid, c.idToken) }
+            }
+            if (result is AccountResult.Ok) container.sync.forget(accountDeleted = true)
             _ui.update {
                 when (result) {
                     is AccountResult.Ok -> AccountUi()

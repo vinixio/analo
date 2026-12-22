@@ -13,6 +13,7 @@ enum class AccountError {
     AdultConfirmationRequired,
     Network,
     NotConfigured,
+    RemoteDataNotDeleted,
     Unknown,
 }
 

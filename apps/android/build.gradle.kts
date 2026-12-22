@@ -11,6 +11,8 @@ plugins {
 val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }
 val firebaseApiKey: String = localProps.getProperty("analo.firebase.apiKey") ?: System.getenv("ANALO_FIREBASE_API_KEY") ?: ""
 val authBaseOverride: String = localProps.getProperty("analo.firebase.authBase") ?: ""
+val firebaseProjectId: String = localProps.getProperty("analo.firebase.projectId") ?: System.getenv("ANALO_FIREBASE_PROJECT_ID") ?: ""
+val firestoreBaseOverride: String = localProps.getProperty("analo.firebase.firestoreBase") ?: ""
 
 android {
     namespace = "app.analo.android"
@@ -23,6 +25,7 @@ android {
         versionCode = 1
         versionName = "0.1.0-dev"
         buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$firebaseProjectId\"")
     }
 
     buildTypes {
@@ -32,9 +35,11 @@ android {
             versionNameSuffix = "-debug"
             // Debug-only: point the auth client at a local fake server (emulator host 10.0.2.2) for offline tests.
             buildConfigField("String", "AUTH_BASE_OVERRIDE", "\"$authBaseOverride\"")
+            buildConfigField("String", "FIRESTORE_BASE_OVERRIDE", "\"$firestoreBaseOverride\"")
         }
         release {
             buildConfigField("String", "AUTH_BASE_OVERRIDE", "\"\"")
+            buildConfigField("String", "FIRESTORE_BASE_OVERRIDE", "\"\"")
             isMinifyEnabled = false
         }
     }

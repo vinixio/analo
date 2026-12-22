@@ -16,6 +16,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,6 +58,15 @@ class MainActivity : ComponentActivity() {
     private val viewModel: AnalogViewModel by viewModels { viewModelFactory { initializer { AnalogViewModel(container) } } }
     private val settingsViewModel: SettingsViewModel by viewModels { viewModelFactory { initializer { SettingsViewModel(container) } } }
     private val accountViewModel: AccountViewModel by viewModels { viewModelFactory { initializer { AccountViewModel(container) } } }
+
+    override fun onStop() {
+        super.onStop()
+        // Flush this device's latest state (progress, favorites) to the account when the app leaves the foreground.
+        val app = container
+        if (app.account.state.value is app.analo.android.data.AccountState.SignedIn) {
+            if (!isChangingConfigurations) app.scope.launch { app.sync.syncNow(force = false) }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

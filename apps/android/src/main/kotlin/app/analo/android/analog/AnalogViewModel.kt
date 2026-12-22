@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -172,8 +173,12 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch {
             // Re-evaluated whenever the catalog or the active profile changes.
-            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state, container.review.reviewed) { c, p, r -> Triple(c, p, r) }
+            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state, container.review.reviewed, container.sync.revision) { c, p, r, _ -> Triple(c, p, r) }
                 .collect { (snap, profiles, reviewed) -> apply(snap, profiles, reviewed) }
+        }
+        viewModelScope.launch {
+            // A sync that changed local data (progress, favorites) also refreshes the Continue Watching shelves.
+            container.sync.revision.drop(1).collect { refreshContinue(); refreshSeriesContinue() }
         }
         viewModelScope.launch {
             // Now/next for the tuned channel, debounced so fast zapping does not fire a request per step.

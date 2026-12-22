@@ -194,7 +194,7 @@
     <string name="account_reset_sent">Si ese correo tiene cuenta, recibirá un enlace para restablecerla.</string>
     <string name="account_signed_in_as">Sesión iniciada como %1$s</string>
     <string name="account_created_notice">Cuenta creada. Si recibes un correo de verificación, ábrelo para confirmar tu dirección.</string>
-    <string name="account_local_note">Tus perfiles, PIN y reglas parentales permanecen en este dispositivo. Cerrar sesión no los borra.</string>
+    <string name="account_local_note">Este dispositivo conserva su propia copia de tus datos y funciona sin conexión. Cerrar sesión no la borra.</string>
     <string name="account_sign_out">Cerrar sesión</string>
     <string name="account_delete">Eliminar cuenta</string>
     <string name="account_delete_confirm">Sí, eliminar cuenta</string>
@@ -208,4 +208,17 @@
     <string name="account_err_network">Sin conexión. Revisa tu red e inténtalo de nuevo.</string>
     <string name="account_err_not_configured">Las cuentas no están disponibles en esta versión.</string>
     <string name="account_err_unknown">Algo salió mal. Inténtalo de nuevo.</string>
+    <string name="sync_now">Sincronizar ahora</string>
+    <string name="sync_idle">Aún no se ha sincronizado.</string>
+    <string name="sync_running">Sincronizando…</string>
+    <string name="sync_done">Última sincronización %1$s. Enviados %2$d, recibidos %3$d.</string>
+    <string name="sync_failed_offline">No se pudo sincronizar: sin conexión.</string>
+    <string name="sync_failed_signed_out">No se pudo sincronizar: vuelve a iniciar sesión.</string>
+    <string name="sync_failed_rejected">No se pudo sincronizar: la cuenta no tiene acceso.</string>
+    <string name="sync_failed_server">No se pudo sincronizar: el servicio tuvo un problema. Inténtalo más tarde.</string>
+    <string name="sync_failed_not_configured">La sincronización no está disponible en esta versión.</string>
+    <string name="sync_failed_other_account">Este dispositivo tiene perfiles e historial de otra cuenta, así que no se subió nada. Puedes combinarlos con esta cuenta.</string>
+    <string name="sync_adopt">Combinar este dispositivo con la cuenta</string>
+    <string name="sync_note">Perfiles, favoritos, preferencias de audio y subtítulos y punto de reproducción se guardan en tu cuenta y el operador del servicio puede leerlos. La fuente IPTV y el PIN aún no se sincronizan.</string>
+    <string name="account_err_purge">No se pudieron borrar tus datos en la nube, así que no se eliminó nada. Inténtalo de nuevo.</string>
 </resources>
