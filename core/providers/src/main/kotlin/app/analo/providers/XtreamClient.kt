@@ -36,7 +36,7 @@ class XtreamClient(private val fetcher: HttpFetcher) {
             val name = obj.str("name").orEmpty().ifBlank { id.value }
             val category = obj.str("category_id").orEmpty()
             val number = (obj["num"] as? JsonPrimitive)?.intOrNull
-            grouped.getOrPut(category) { mutableListOf() }.add(Channel(id, number, name, obj.str("epg_channel_id")?.trim()?.ifBlank { null }))
+            grouped.getOrPut(category) { mutableListOf() }.add(Channel(id, number, name, obj.str("epg_channel_id")?.trim()?.ifBlank { null }, obj.str("stream_icon")?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }))
             locators[id] = "$base/live/${pathEnc(config.username)}/${pathEnc(config.password)}/${pathEnc(streamId)}.m3u8"
         }
         val categories = grouped.map { (cid, channels) ->

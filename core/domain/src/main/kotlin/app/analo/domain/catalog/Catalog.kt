@@ -14,6 +14,8 @@ data class Channel(
     val name: String,
     /** Identifier of the channel in the source's XMLTV guide (`epg_channel_id` / `tvg-id`), when it has one. */
     val epgId: String? = null,
+    /** Station logo (http/https URL) when the source provides one; the guide falls back to the name without it. */
+    val logo: String? = null,
 )
 
 /** A curated category and its channels, already ordered and already filtered for the active profile. */

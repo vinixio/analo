@@ -251,7 +251,6 @@
     <string name="settings_epg_save">Guardar guía</string>
     <string name="guide_before">Antes</string>
     <string name="guide_after">Después</string>
-    <string name="guide_range">%1$s – %2$s</string>
     <string name="menu_go_to_channel">Ir al canal número</string>
     <string name="settings_parental_note">Elige qué puede ver cada perfil. Se protege con el PIN de administrador si hay uno.</string>
     <string name="settings_parental_open">Abrir control parental</string>

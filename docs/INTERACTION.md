@@ -199,10 +199,10 @@ Household acceptance: a traditional viewer can launch the app, watch TV, switch 
 
 ## Program guide grid
 
-The guide is a time grid. A row of category tabs sits above it (the guide opens on the category being watched; moving focus across the tabs switches the category and loads its guide). Each row is one channel (number and name on the left) with programs as blocks whose width is proportional to their duration over a three-hour window. A red line marks the current time and the program on air shows a progress bar.
+The guide is a framed time grid. Category links sit above it as plain text with a line under the focused one (the guide opens on the category being watched; moving focus across the links switches the category and loads its guide). A tinted ruler shows the times, with an arrow at each edge that moves the window by three hours (no text on them). Each row is one channel: its logo when the source provides one, otherwise its name, with the number small underneath; programs are flat cells whose width is proportional to their duration over a three-hour window, with a line and dot at the current time and a progress bar on the program on air.
 
 - ◄ ► move between programs and the window scrolls to keep the focused program visible; ▲ ▼ move between channels and the tabs.
-- "Earlier" / "Later" jump the window by three hours and show the visible time range.
+- The ruler arrows (focusable, announced as "Earlier" / "Later") jump the window by three hours.
 - OK on **any** program, including a future one, tunes that channel.
 - Focus starts on the program on air of the channel being watched. Only authorized channels are listed; the guide data comes from the local XMLTV store (see ARCHITECTURE: program guide).
 

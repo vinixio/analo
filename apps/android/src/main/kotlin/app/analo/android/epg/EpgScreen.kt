@@ -1,5 +1,6 @@
 package app.analo.android.epg
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,11 +32,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -44,7 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.analo.android.R
 import app.analo.android.analog.AnalogUiState
-import app.analo.android.ui.AnaloButton
+import app.analo.android.ui.ArtworkLoader
 import app.analo.android.ui.formatLocalTime
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.CategoryId
@@ -80,14 +90,18 @@ fun nowNextLines(nowNext: NowNext): List<String> {
 private const val MIN_MS = 60_000L
 private const val VISIBLE_MIN = 180L
 private const val SHIFT_MS = VISIBLE_MIN * MIN_MS
-private val NameWidth = 150.dp
-private val RowHeight = 56.dp
+private val NameWidth = 132.dp
+private val RowHeight = 64.dp
+private val RulerHeight = 36.dp
+private val ArrowWidth = 44.dp
 
 /**
- * Program guide as a time grid: category tabs on top, one row per channel, programs as blocks sized by duration, a red
- * line at the current time and a progress bar on the program on air. Selecting any program, even a future one, tunes
- * that channel. LEFT/RIGHT move between programs (the window scrolls to keep focus visible), UP/DOWN between channels
- * and tabs; "Before"/"After" jump three hours. Only authorized channels reach this screen (the catalog is pre-filtered).
+ * Program guide as a framed time grid: category links on top (the focused one underlined), a tinted time ruler with an
+ * arrow at each edge to move the window, one row per channel (logo, or name, plus a small number) and flat program
+ * cells sized by duration, with a line at the current time and a progress bar on the program on air. Selecting any
+ * program, even a future one, tunes that channel. LEFT/RIGHT move between programs (the window scrolls to keep focus
+ * visible), UP/DOWN between channels, the ruler arrows and the links; the arrows jump three hours. Only authorized
+ * channels reach this screen (the catalog is pre-filtered).
  */
 @Composable
 fun EpgScreen(
@@ -103,7 +117,6 @@ fun EpgScreen(
     val minStart = nowMs - app.analo.providers.XmltvParser.PAST_MS
     val maxStart = nowMs + app.analo.providers.XmltvParser.FUTURE_MS - SHIFT_MS
     var windowStart by remember { mutableLongStateOf(nowMs / (30 * MIN_MS) * 30 * MIN_MS - 30 * MIN_MS) }
-    val windowEnd = windowStart + SHIFT_MS
 
     // Load the guide of the selected tab shortly after the user stops moving across tabs.
     LaunchedEffect(category?.id) {
@@ -112,27 +125,17 @@ fun EpgScreen(
         onSelectCategory(id)
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (category == null) {
             BasicText(stringResource(R.string.guide_no_channels), style = AnaloTheme.typography.bodySecondary)
             return@Column
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(categories, key = { it.id.value }) { c ->
-                AnaloButton(
-                    c.name, { categoryId = c.id },
-                    Modifier.onFocusChanged { if (it.isFocused) categoryId = c.id },
-                    selected = c.id == category.id, minHeight = 44.dp,
-                )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                items(categories, key = { it.id.value }) { c ->
+                    GuideTab(c.name, c.id == category.id, { categoryId = c.id }, { categoryId = c.id })
+                }
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            AnaloButton(stringResource(R.string.guide_before), { windowStart = (windowStart - SHIFT_MS).coerceAtLeast(minStart) }, minHeight = 40.dp)
-            BasicText(
-                stringResource(R.string.guide_range, formatLocalTime(windowStart), formatLocalTime(windowEnd)),
-                style = AnaloTheme.typography.body,
-            )
-            AnaloButton(stringResource(R.string.guide_after), { windowStart = (windowStart + SHIFT_MS).coerceAtMost(maxStart) }, minHeight = 40.dp)
             if (state.guideLoading) BasicText(stringResource(R.string.guide_loading), style = AnaloTheme.typography.metadata)
         }
         GuideGrid(
@@ -145,6 +148,26 @@ fun EpgScreen(
             onTune = onTune,
             key = category.id.value,
         )
+    }
+}
+
+/** A category link: plain text, with a line under the one that is focused or selected. */
+@Composable
+private fun GuideTab(name: String, selected: Boolean, onClick: () -> Unit, onFocused: () -> Unit) {
+    val c = AnaloTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    LaunchedEffect(focused) { if (focused) onFocused() }
+    Column(
+        Modifier.width(IntrinsicSize.Max).clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BasicText(
+            name,
+            style = AnaloTheme.typography.body.copy(color = if (selected || focused) c.textPrimary else c.textSecondary),
+            maxLines = 1,
+        )
+        Box(Modifier.padding(top = 4.dp).height(3.dp).fillMaxWidth().background(if (selected || focused) c.accent else Color.Transparent))
     }
 }
 
@@ -171,24 +194,37 @@ private fun GuideGrid(
             delay(100)
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val minStart = nowMs - app.analo.providers.XmltvParser.PAST_MS
+    val maxStart = nowMs + app.analo.providers.XmltvParser.FUTURE_MS - SHIFT_MS
+    val frame = RoundedCornerShape(12.dp)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().clip(frame).background(c.surface.copy(alpha = 0.92f)).border(1.dp, c.outline, frame),
+    ) {
         val timelineWidth: Dp = maxWidth - NameWidth
         val dpPerMs: Dp = timelineWidth / SHIFT_MS.toFloat()
         fun xOf(ms: Long): Dp = dpPerMs * (ms - windowStart).toFloat()
         Column(Modifier.fillMaxSize()) {
-            // Time ruler
-            Row(Modifier.fillMaxWidth().height(24.dp)) {
-                Box(Modifier.width(NameWidth))
-                Box(Modifier.width(timelineWidth).fillMaxHeight().clipToBounds()) {
+            // Time ruler in its own tone, with an arrow at each edge and no text on them.
+            Row(Modifier.fillMaxWidth().height(RulerHeight).background(c.surfaceElevated)) {
+                RulerArrow(stringResource(R.string.guide_before), "‹", Modifier.width(NameWidth)) { onWindow((windowStart - SHIFT_MS).coerceAtLeast(minStart)) }
+                Box(Modifier.width(timelineWidth - ArrowWidth).fillMaxHeight().clipToBounds()) {
                     var t = (windowStart / (30 * MIN_MS) + 1) * 30 * MIN_MS
                     while (t < windowStart + SHIFT_MS) {
-                        BasicText(formatLocalTime(t), Modifier.offset(x = xOf(t) - 18.dp), style = AnaloTheme.typography.metadata)
+                        Row(Modifier.offset(x = xOf(t)).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(1.dp).height(14.dp).background(c.outline))
+                            BasicText(formatLocalTime(t), Modifier.padding(start = 6.dp), style = AnaloTheme.typography.metadata, maxLines = 1)
+                        }
                         t += 30 * MIN_MS
                     }
+                    val nowX = xOf(nowMs)
+                    if (nowX >= 0.dp && nowX <= timelineWidth) {
+                        Box(Modifier.offset(x = nowX - 5.dp).padding(top = 2.dp).size(10.dp).background(c.warning, RoundedCornerShape(50)))
+                    }
                 }
+                RulerArrow(stringResource(R.string.guide_after), "›", Modifier.width(ArrowWidth)) { onWindow((windowStart + SHIFT_MS).coerceAtMost(maxStart)) }
             }
             Box(Modifier.fillMaxSize()) {
-                LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxSize()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     itemsIndexed(channels, key = { _, ch -> ch.id.value }) { index, channel ->
                         Row(Modifier.fillMaxWidth().height(RowHeight)) {
                             ChannelCell(channel, Modifier.width(NameWidth))
@@ -219,11 +255,29 @@ private fun GuideGrid(
                     }
                 }
                 val nowX = xOf(nowMs)
-                if (nowX >= 0.dp && nowX <= timelineWidth) {
-                    Box(Modifier.offset(x = NameWidth + nowX).width(2.dp).fillMaxHeight().background(c.error))
+                if (nowX >= 0.dp && nowX <= timelineWidth - ArrowWidth) {
+                    Box(Modifier.offset(x = NameWidth + nowX - 1.dp).width(2.dp).fillMaxHeight().background(c.warning))
                 }
             }
         }
+    }
+}
+
+/** A focusable chevron on the ruler; the spoken label is the "earlier"/"later" string, nothing is drawn but the arrow. */
+@Composable
+private fun RulerArrow(label: String, glyph: String, modifier: Modifier, onClick: () -> Unit) {
+    val c = AnaloTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Box(
+        modifier
+            .fillMaxHeight()
+            .background(if (focused) c.accent else Color.Transparent)
+            .semantics { contentDescription = label }
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(glyph, style = AnaloTheme.typography.sectionTitle.copy(color = if (focused) c.onAccent else c.textPrimary))
     }
 }
 
@@ -232,16 +286,28 @@ private fun ensureVisible(p: Program, windowStart: Long, onWindow: (Long) -> Uni
     if (next != windowStart) onWindow(next)
 }
 
+/** Channel column: the station logo when there is one, otherwise the name, with the number small underneath. */
 @Composable
 private fun ChannelCell(channel: Channel, modifier: Modifier) {
+    val c = AnaloTheme.colors
+    val logo by produceState<ImageBitmap?>(null, channel.logo) { value = channel.logo?.let { ArtworkLoader.load(it, 160) } }
     val number = channel.number?.let { stringResource(R.string.channel_number_format, it) }.orEmpty()
-    Column(modifier.fillMaxHeight().padding(end = 8.dp), verticalArrangement = Arrangement.Center) {
-        if (number.isNotEmpty()) BasicText(number, style = AnaloTheme.typography.metadata)
-        BasicText(channel.name, style = AnaloTheme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(
+        modifier.fillMaxHeight().background(c.surfaceElevated.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val image = logo
+        if (image != null) {
+            Image(image, channel.name, Modifier.fillMaxWidth().weight(1f), contentScale = ContentScale.Fit)
+        } else {
+            BasicText(channel.name, style = AnaloTheme.typography.body, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        }
+        if (number.isNotEmpty()) BasicText(number, style = AnaloTheme.typography.metadata, maxLines = 1)
     }
 }
 
-/** One program block. Focus is a ring plus a lighter fill, never color alone. */
+/** One flat program cell. Focus is a ring plus a lighter fill, never color alone. */
 @Composable
 private fun ProgramBlock(
     title: String,
@@ -258,21 +324,28 @@ private fun ProgramBlock(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) onFocused() }
-    val shape = RoundedCornerShape(8.dp)
+    val past = program != null && program.end <= nowMs
+    val fill = when {
+        focused -> c.surfaceElevated
+        onAir -> c.surfaceElevated.copy(alpha = 0.55f)
+        else -> c.surfaceElevated.copy(alpha = 0.3f)
+    }
     Box(
         modifier
             .offset(x = xDp.dp)
-            .width((width - 3.dp).coerceAtLeast(2.dp))
+            .width((width - 2.dp).coerceAtLeast(2.dp))
             .fillMaxHeight()
-            .background(if (focused) c.surfaceElevated else c.surface, shape)
-            .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, shape)
+            .padding(bottom = 2.dp)
+            .background(fill)
+            .let { if (focused) it.border(3.dp, c.focusRing) else it }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
+        val textColor = if (past && !focused) c.textMuted else c.textPrimary
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-            BasicText(title, style = AnaloTheme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(title, style = AnaloTheme.typography.body.copy(color = textColor), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (program != null) {
-                BasicText("${formatLocalTime(program.start)} – ${formatLocalTime(program.end)}", style = AnaloTheme.typography.metadata, maxLines = 1, overflow = TextOverflow.Clip)
+                BasicText(formatLocalTime(program.start), style = AnaloTheme.typography.metadata, maxLines = 1, overflow = TextOverflow.Clip)
             }
         }
         if (onAir && program != null) {

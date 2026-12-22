@@ -250,7 +250,6 @@
     <string name="settings_epg_save">Save guide</string>
     <string name="guide_before">Earlier</string>
     <string name="guide_after">Later</string>
-    <string name="guide_range">%1$s – %2$s</string>
     <string name="menu_go_to_channel">Go to channel number</string>
     <string name="settings_parental_note">Choose what each profile can see. Protected by the administrator PIN when one is set.</string>
     <string name="settings_parental_open">Open parental controls</string>
