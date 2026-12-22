@@ -9,6 +9,8 @@ enum class SyncKind(val wire: String) {
     Media("media"),
     Series("series"),
     Progress("progress"),
+    /** Household catalog layout (hide / order / number); one record with the fixed id [SyncCodec.LAYOUT_ID]. */
+    Layout("layout"),
     ;
 
     companion object {

@@ -110,3 +110,7 @@ Where this differs from the proposal above, this section is what the code does.
 ### Profile start screen
 
 The profile record carries a `start` field (`Live`, `Movies` or `Series`). A missing or unknown value is read as `Live`, so older clients and older records stay compatible. It follows the same safety rules as the rest of the profile (an active restricted profile is never changed by the cloud).
+
+## 12. Catalog layout record
+
+The organization overlay (hidden categories/items, category and item order, channel numbers) syncs as a single record: kind `layout`, id `household`. It is encoded deterministically by `SyncCodec.encodeLayout` and validated strictly on decode (numbers must be integers in 1..9999; at most 60,000 ids). Payloads above the 400,000-byte limit are skipped by the sync service and stay on the device. Conflicts follow the same three-way rules as other records: on first contact the cloud copy wins, and a tombstone resets the overlay to defaults. The record travels in the same plaintext-at-rest form as the other sync records (see section 7).

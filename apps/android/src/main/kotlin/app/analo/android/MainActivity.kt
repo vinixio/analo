@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: AnalogViewModel by viewModels { viewModelFactory { initializer { AnalogViewModel(container) } } }
     private val settingsViewModel: SettingsViewModel by viewModels { viewModelFactory { initializer { SettingsViewModel(container) } } }
     private val accountViewModel: AccountViewModel by viewModels { viewModelFactory { initializer { AccountViewModel(container) } } }
+    private val organizeViewModel: app.analo.android.organize.OrganizeViewModel by viewModels { viewModelFactory { initializer { app.analo.android.organize.OrganizeViewModel(container) } } }
 
     override fun onStop() {
         super.onStop()
@@ -99,7 +100,7 @@ class MainActivity : ComponentActivity() {
                     }
                     when (state.destination) {
                         Destination.Settings -> Shell(NavTab.Settings, state, viewModel) {
-                            SettingsScreen(settingsViewModel, state.pinSet, viewModel::startSetPin, viewModel::openAccount, viewModel::openParental, viewModel::back)
+                            SettingsScreen(settingsViewModel, state.pinSet, viewModel::startSetPin, viewModel::openAccount, viewModel::openParental, viewModel::openOrganize, viewModel::back)
                         }
                         Destination.Account -> Shell(NavTab.Settings, state, viewModel) {
                             AccountScreen(accountViewModel, viewModel::back)
@@ -122,6 +123,9 @@ class MainActivity : ComponentActivity() {
                         }
                         Destination.Parental -> Shell(null, state, viewModel) {
                             ParentalScreen(state, onSetVisible = viewModel::setVisible, onBack = viewModel::back)
+                        }
+                        Destination.Organize -> Shell(NavTab.Settings, state, viewModel) {
+                            app.analo.android.organize.OrganizeScreen(organizeViewModel, onExit = viewModel::back)
                         }
                         Destination.Guide -> Shell(NavTab.Guide, state, viewModel) {
                             EpgScreen(state, onTune = viewModel::tuneFromGuide, onSelectCategory = viewModel::loadGuideCategory)

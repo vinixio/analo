@@ -19,6 +19,7 @@ class LocalSyncData(
     private val media: MediaPrefsStore,
     private val series: SeriesPrefs,
     private val progress: ProgressService,
+    private val layout: LayoutStore,
 ) {
     suspend fun snapshot(): Map<SyncKey, String> {
         val out = LinkedHashMap<SyncKey, String>()
@@ -30,6 +31,7 @@ class LocalSyncData(
             series.recent(id).takeIf { it.isNotEmpty() }?.let { out[SyncCodec.seriesKey(id)] = SyncCodec.encodeSeries(it) }
             progress.listForProfile(id).forEach { out[SyncCodec.progressKey(it.key)] = SyncCodec.encodeProgress(it) }
         }
+        layout.state.value.takeUnless { it.isEmpty }?.let { out[SyncCodec.layoutKey()] = SyncCodec.encodeLayout(it) }
         return out
     }
 
@@ -75,6 +77,11 @@ class LocalSyncData(
                     val s = if (raw == null) emptyList() else SyncCodec.decodeSeries(raw) ?: return@forProfile false
                     series.replace(id, s); true
                 }?.let { if (it) done += c.key }
+                SyncKind.Layout -> {
+                    // A single household record; a tombstone resets the layout. Malformed payloads are skipped.
+                    val l = if (raw == null) app.analo.domain.layout.CatalogLayout() else SyncCodec.decodeLayout(raw)
+                    if (l != null) { layout.save(l); done += c.key }
+                }
                 SyncKind.Progress -> {
                     // Progress rows are never deleted one by one, so a remote tombstone keeps the local row: it is reported
                     // as handled (the base records the tombstone), which makes the next run see the local row as a change

@@ -205,3 +205,9 @@ The guide is a time grid. A row of category tabs sits above it (the guide opens 
 - "Earlier" / "Later" jump the window by three hours and show the visible time range.
 - OK on **any** program, including a future one, tunes that channel.
 - Focus starts on the program on air of the channel being watched. Only authorized channels are listed; the guide data comes from the local XMLTV store (see ARCHITECTURE: program guide).
+
+## Organize screen
+
+Settings → Organize (administrator; asks for the PIN when one is set). Tabs for Live TV, Movies and Series. The category list shows a checkbox (all, some or none shown) and a count; OK on the row toggles the whole category, **Open** enters it. Inside a category each row has a checkbox (OK toggles), **Number** (Live only) and **Move**. Header buttons: All categories, Show all, Hide all, Sort by number, Reset this category (press twice to confirm). A filter field narrows long lists.
+
+Move: OK on **Move** picks the row up, UP/DOWN move it, OK drops it. Number: type digits, UP/DOWN ±1, LEFT/RIGHT ±10, OK saves, empty+OK clears, BACK cancels; if the number is taken, a dialog offers to swap with its owner or cancel. While a dialog is open the rest of the screen is not composed, so focus cannot escape behind it. BACK closes a category, then the screen.
