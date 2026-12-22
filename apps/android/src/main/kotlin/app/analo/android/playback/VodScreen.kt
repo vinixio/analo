@@ -4,8 +4,9 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -58,7 +63,6 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import app.analo.android.R
 import app.analo.android.data.ProgressService
-import app.analo.android.ui.AnaloButton
 import app.analo.android.ui.formatClock
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
@@ -231,16 +235,24 @@ fun VodScreen(
         }
 
         if (overlayVisible) {
+            var focusedIcon by remember { mutableStateOf<PlayerIcon?>(null) }
+            fun focusChanged(icon: PlayerIcon, focused: Boolean) {
+                if (focused) { focusedIcon = icon; reveal() } else if (focusedIcon == icon) focusedIcon = null
+            }
+            val audioLabel = stringResource(R.string.vod_audio, languageLabel(preferences.audioLanguage, true))
+            val subtitlesLabel = stringResource(R.string.vod_subtitles, languageLabel(preferences.subtitleLanguage, false))
+            val playLabel = stringResource(if (playing) R.string.vod_pause else R.string.vod_play)
+            val back10 = stringResource(R.string.vod_back_10)
+            val forward10 = stringResource(R.string.vod_forward_10)
             Column(
                 Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     // Strong scrim so text stays readable over bright video (DESIGN.md contrast).
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000), Color(0xF2000000))))
-                    .padding(horizontal = 48.dp, vertical = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 48.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                BasicText(title, style = AnaloTheme.typography.display)
                 SeekBar(
                     positionMs, durationMs, seekable,
                     Modifier.focusRequester(seekFocus).focusProperties { down = firstButton },
@@ -248,26 +260,49 @@ fun VodScreen(
                     onToggle = ::togglePlay,
                 )
                 if (seekNotice || !seekable) BasicText(stringResource(R.string.vod_not_seekable), style = AnaloTheme.typography.metadata)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AnaloButton(
-                        stringResource(if (playing) R.string.vod_pause else R.string.vod_play),
-                        ::togglePlay,
-                        Modifier.focusRequester(firstButton),
+                Box(Modifier.fillMaxWidth()) {
+                    Row(Modifier.align(Alignment.CenterStart).focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PlayerIconButton(if (playing) PlayerIcon.Pause else PlayerIcon.Play, playLabel, ::togglePlay, { focusChanged(PlayerIcon.Play, it) }, Modifier.focusRequester(firstButton))
+                        PlayerIconButton(PlayerIcon.Back10, back10, { seekBy(-SEEK_STEP_MS) }, { focusChanged(PlayerIcon.Back10, it) })
+                        PlayerIconButton(PlayerIcon.Forward10, forward10, { seekBy(SEEK_STEP_MS) }, { focusChanged(PlayerIcon.Forward10, it) })
+                    }
+                    BasicText(
+                        title,
+                        Modifier.align(Alignment.Center).padding(horizontal = 280.dp),
+                        style = AnaloTheme.typography.sectionTitle.copy(textAlign = TextAlign.Center),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    AnaloButton(stringResource(R.string.vod_audio, languageLabel(preferences.audioLanguage, true)), {
-                        // An explicit choice: saved for this profile only.
-                        preferences = preferences.copy(audioLanguage = LanguageOptions.next(preferences.audioLanguage))
-                        applyPreferences(preferences); onPreferencesChanged(preferences); reveal()
-                    })
-                    AnaloButton(stringResource(R.string.vod_subtitles, languageLabel(preferences.subtitleLanguage, false)), {
-                        preferences = preferences.copy(subtitleLanguage = LanguageOptions.next(preferences.subtitleLanguage))
-                        applyPreferences(preferences); onPreferencesChanged(preferences); reveal()
-                    })
+                    Row(Modifier.align(Alignment.CenterEnd).focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PlayerIconButton(PlayerIcon.Subtitles, subtitlesLabel, {
+                            preferences = preferences.copy(subtitleLanguage = LanguageOptions.next(preferences.subtitleLanguage))
+                            applyPreferences(preferences); onPreferencesChanged(preferences); reveal()
+                        }, { focusChanged(PlayerIcon.Subtitles, it) })
+                        PlayerIconButton(PlayerIcon.Audio, audioLabel, {
+                            // An explicit choice: saved for this profile only.
+                            preferences = preferences.copy(audioLanguage = LanguageOptions.next(preferences.audioLanguage))
+                            applyPreferences(preferences); onPreferencesChanged(preferences); reveal()
+                        }, { focusChanged(PlayerIcon.Audio, it) })
+                    }
                 }
+                // The label (name and current value) is only shown for the focused icon; the line is always reserved.
+                BasicText(
+                    when (focusedIcon) {
+                        PlayerIcon.Play, PlayerIcon.Pause -> playLabel
+                        PlayerIcon.Back10 -> back10
+                        PlayerIcon.Forward10 -> forward10
+                        PlayerIcon.Subtitles -> subtitlesLabel
+                        PlayerIcon.Audio -> audioLabel
+                        null -> ""
+                    },
+                    Modifier.fillMaxWidth().height(28.dp),
+                    style = AnaloTheme.typography.body.copy(textAlign = TextAlign.Center),
+                    maxLines = 1,
+                )
             }
         }
     }
 }
+
 
 @Composable
 private fun languageLabel(code: String?, audio: Boolean): String = when {
@@ -279,7 +314,10 @@ private fun languageLabel(code: String?, audio: Boolean): String = when {
     else -> stringResource(R.string.vod_off)
 }
 
-/** Timeline. Left/Right seek only while it is focused; OK toggles play/pause. */
+/**
+ * Thin timeline with elapsed and total time at its ends. It grows while focused, which is also its focus cue.
+ * Left/Right seek only while it is focused; OK toggles play/pause.
+ */
 @Composable
 private fun SeekBar(
     positionMs: Long,
@@ -292,13 +330,15 @@ private fun SeekBar(
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(8.dp)
     val fraction = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val barHeight = if (focused) 10.dp else 4.dp
+    val description = stringResource(R.string.vod_seek_bar)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        BasicText(formatClock(positionMs), style = AnaloTheme.typography.metadata)
         Box(
             modifier
-                .fillMaxWidth()
-                .height(28.dp)
+                .weight(1f)
+                .height(24.dp)
                 .onKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (e.key) {
@@ -309,16 +349,13 @@ private fun SeekBar(
                     }
                 }
                 .focusable(interactionSource = source)
-                .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, shape)
-                .padding(4.dp),
+                .semantics { contentDescription = description },
             contentAlignment = Alignment.CenterStart,
         ) {
-            Box(Modifier.fillMaxWidth().fillMaxHeight().background(c.surfaceElevated, RoundedCornerShape(4.dp)))
-            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(if (seekable) c.accent else c.textMuted, RoundedCornerShape(4.dp)))
+            val shape = RoundedCornerShape(barHeight / 2)
+            Box(Modifier.fillMaxWidth().height(barHeight).background(c.surfaceElevated, shape))
+            Box(Modifier.fillMaxWidth(fraction).height(barHeight).background(if (!seekable) c.textMuted else if (focused) c.focusRing else c.accent, shape))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText(formatClock(positionMs), style = AnaloTheme.typography.metadata)
-            BasicText(if (durationMs > 0) formatClock(durationMs) else "", style = AnaloTheme.typography.metadata)
-        }
+        BasicText(if (durationMs > 0) formatClock(durationMs) else "", style = AnaloTheme.typography.metadata)
     }
 }
