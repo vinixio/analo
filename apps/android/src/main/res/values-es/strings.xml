@@ -193,7 +193,7 @@
     <string name="account_working">Procesando…</string>
     <string name="account_reset_sent">Si ese correo tiene cuenta, recibirá un enlace para restablecerla.</string>
     <string name="account_signed_in_as">Sesión iniciada como %1$s</string>
-    <string name="account_created_notice">Cuenta creada. Enviamos un correo de verificación.</string>
+    <string name="account_created_notice">Cuenta creada. Si recibes un correo de verificación, ábrelo para confirmar tu dirección.</string>
     <string name="account_local_note">Este dispositivo conserva su propia copia de tus datos y funciona sin conexión. Cerrar sesión no la borra.</string>
     <string name="account_sign_out">Cerrar sesión</string>
     <string name="account_delete">Eliminar cuenta</string>
