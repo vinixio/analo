@@ -80,8 +80,8 @@ Provider credentials are the most sensitive data. The server must not be able to
 ## 9. Milestones
 
 1. **A. Interface redesign** (separate proposal; waiting for reference screenshots of the target look).
-2. **B. Auth (done)**: sign-up, sign-in, sign-out, token storage in Keystore, account screen. No data sync yet.
-3. **C. Sync (done, see section 10 for the deviations)** of profiles, favorites, preferences and progress** with the outbox and conflict rule, plus resume-from-other-device.
+2. **B. Auth (done)**: sign-up, sign-in, sign-out, token storage in Keystore, account screen.
+3. **C. Sync of profiles, favorites, preferences and progress (done; see section 10 for how it differs from this proposal)**. Not implemented yet: the local outbox with backoff and the resume-from-another-device prompt.
 4. **D. Encrypted IPTV source sync.**
 
 Each milestone has unit tests for the sync rules (conflicts, tombstones, default-deny on missing policy, no secrets in logs),
