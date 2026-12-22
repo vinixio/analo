@@ -60,7 +60,7 @@ fun QuickMenu(
         contentAlignment = Alignment.CenterStart,
     ) {
         GlassPanel(Modifier.width(520.dp), tintAlpha = 0.86f) {
-            Column(Modifier.focusRestorer(first).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.focusRestorer(first).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BasicText(stringResource(R.string.menu_title), style = AnaloTheme.typography.sectionTitle)
                 BasicText(stringResource(R.string.menu_profile_label, profileName), style = AnaloTheme.typography.metadata)
                 MenuItem(stringResource(R.string.menu_return_to_live), true, onReturnToLive, Modifier.focusRequester(first))
@@ -96,7 +96,7 @@ private fun MenuItem(label: String, enabled: Boolean, onClick: () -> Unit, modif
             .background(if (focused) colors.accent else Color.Transparent, shape)
             .border(if (focused) 3.dp else 1.dp, if (focused) colors.focusRing else Color.Transparent, shape)
             .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
