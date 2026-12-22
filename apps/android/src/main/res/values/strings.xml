@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">ANALO</string>
-    <string name="menu_title">Quick menu</string>
     <string name="menu_movies">Movies</string>
     <string name="nav_live_tv">Live TV</string>
     <string name="splash_tagline">From yesterday to today.</string>
     <string name="nav_guide">Guide</string>
     <string name="nav_settings">Settings</string>
     <string name="menu_series">Series</string>
-    <string name="menu_guide">Program Guide</string>
-    <string name="menu_settings">Settings</string>
-    <string name="menu_return_to_live">Return to live</string>
-    <string name="menu_unavailable">Not available yet</string>
     <string name="empty_title">No channels available</string>
     <string name="empty_hint">Press Back to open the menu.</string>
     <string name="state_loading">Loading channels…</string>
@@ -49,7 +44,6 @@
 
     <string name="action_cancel">Cancel</string>
     <string name="menu_profiles">Profiles</string>
-    <string name="menu_profile_label">Profile: %1$s</string>
     <string name="profiles_title">Profiles</string>
     <string name="profiles_whos_watching">Who\'s watching?</string>
     <string name="profiles_manage_title">Manage profiles</string>
@@ -257,4 +251,7 @@
     <string name="guide_before">Earlier</string>
     <string name="guide_after">Later</string>
     <string name="guide_range">%1$s – %2$s</string>
+    <string name="menu_go_to_channel">Go to channel number</string>
+    <string name="settings_parental_note">Choose what each profile can see. Protected by the administrator PIN when one is set.</string>
+    <string name="settings_parental_open">Open parental controls</string>
 </resources>

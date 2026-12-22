@@ -66,7 +66,7 @@ Initial overlay duration: 3 seconds (configurable per profile). While rapid navi
 
 ### Quick menu and channel actions
 
-BACK from analog playback opens the compact Immersive Glass quick menu. It exposes permitted destinations: Live TV, Movies, Series, Guide, Profiles, and Settings as appropriate. Include a regular reachable Channel Actions entry for favorites, channel organization and other permitted operations; long OK is only an optional shortcut.
+BACK from analog playback opens the quick menu, a floating translucent top bar over the live picture. Left: the `analo.` wordmark. Centre: Movies, Series, Guide, Live TV (focus starts here; it returns to live) and, for administrators only, Settings. Right: a star that toggles the current channel in favorites (highlighted when it is one), a keypad icon that opens the on-screen channel-number dial, and the profile avatar, which opens the profile picker. Icons show their label only while focused. BACK closes the bar and returns to the picture. Parental controls are inside Settings (still PIN-protected when a PIN is set). Long OK is only an optional shortcut.
 
 On entry, focus the return-to-live action or a previously remembered safe item. Use normal directional focus in the menu. OK activates the focused destination, BACK closes the menu and returns to live playback. Menu dismissal does not retune a channel unless the user made an explicit selection. On another screen, BACK restores the previous safe screen and its focus rather than always opening a new menu.
 

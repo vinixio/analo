@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
                     }
                     when (state.destination) {
                         Destination.Settings -> Shell(NavTab.Settings, state, viewModel) {
-                            SettingsScreen(settingsViewModel, state.pinSet, viewModel::startSetPin, viewModel::openAccount, viewModel::back)
+                            SettingsScreen(settingsViewModel, state.pinSet, viewModel::startSetPin, viewModel::openAccount, viewModel::openParental, viewModel::back)
                         }
                         Destination.Account -> Shell(NavTab.Settings, state, viewModel) {
                             AccountScreen(accountViewModel, viewModel::back)
@@ -208,6 +208,7 @@ class MainActivity : ComponentActivity() {
                             if (state.destination == Destination.Menu) {
                                 QuickMenu(
                                     profileName = state.profile.name,
+                                    profileAvatar = state.profile.avatar,
                                     onReturnToLive = viewModel::goLive,
                                     onOpenProfiles = viewModel::openProfiles,
                                     onOpenMovies = viewModel::openMovies,
@@ -215,7 +216,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenGuide = viewModel::openGuide,
                                     showSettings = state.isAdministrator,
                                     onOpenSettings = viewModel::openSettings,
-                                    onOpenParental = viewModel::openParental,
+                                    onOpenDial = viewModel::openDialFromMenu,
                                     channelIsFavorite = state.analog.currentChannel?.let { it.id in state.favorites },
                                     onToggleChannelFavorite = viewModel::toggleChannelFavorite,
                                 )

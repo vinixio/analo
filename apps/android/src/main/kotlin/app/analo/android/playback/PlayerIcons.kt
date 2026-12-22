@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import app.analo.designsystem.AnaloTheme
 
 /** Original, drawn-in-code player icons (no third-party artwork). */
-internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Check, Close }
+internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Check, Close, Dial }
 
 /**
  * Round icon-only button. [label] is the accessibility description; the visible label is shown by the caller
@@ -75,6 +75,7 @@ internal fun PlayerIconButton(
                     PlayerIcon.Star -> drawStar(tint, active)
                     PlayerIcon.Check -> drawCheck(tint, active)
                     PlayerIcon.Close -> drawClose(tint)
+                    PlayerIcon.Dial -> drawDial(tint)
                     else -> drawAudio(tint)
                 }
             }
@@ -176,4 +177,12 @@ private fun DrawScope.drawClose(color: Color) {
     val w = size.width * 0.09f
     drawLine(color, Offset(size.width * 0.22f, size.height * 0.22f), Offset(size.width * 0.78f, size.height * 0.78f), w, StrokeCap.Round)
     drawLine(color, Offset(size.width * 0.78f, size.height * 0.22f), Offset(size.width * 0.22f, size.height * 0.78f), w, StrokeCap.Round)
+}
+
+/** Keypad: a 3x3 grid of dots, the "go to channel number" symbol. */
+private fun DrawScope.drawDial(color: Color) {
+    val r = size.width * 0.075f
+    for (row in 0..2) for (col in 0..2) {
+        drawCircle(color, r, Offset(size.width * (0.2f + 0.3f * col), size.height * (0.2f + 0.3f * row)))
+    }
 }
