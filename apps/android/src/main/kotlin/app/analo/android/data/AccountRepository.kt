@@ -10,9 +10,12 @@ import app.analo.providers.AuthTokens
 import app.analo.providers.FirebaseAuthApi
 import app.analo.providers.FirebaseAuthConfig
 import app.analo.providers.JsonPoster
+import app.analo.providers.sync.JsonGetter
 import app.analo.providers.PostResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
@@ -31,7 +34,7 @@ import kotlin.coroutines.resumeWithException
 class OkHttpJsonPoster(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build(),
-) : JsonPoster {
+) : JsonPoster, JsonGetter {
     override suspend fun post(url: String, json: String, headers: Map<String, String>): PostResponse =
         suspendCancellableCoroutine { cont ->
             val type = (headers["Content-Type"] ?: "application/json").toMediaType()
@@ -52,7 +55,26 @@ class OkHttpJsonPoster(
             })
         }
 
-    private companion object { const val MAX_BODY = 1L * 1024 * 1024 }
+    override suspend fun get(url: String, headers: Map<String, String>): PostResponse =
+        suspendCancellableCoroutine { cont ->
+            val builder = Request.Builder().url(url).get()
+            headers.forEach { (k, v) -> builder.header(k, v) }
+            val call = client.newCall(builder.build())
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) { if (cont.isActive) cont.resumeWithException(e) }
+                override fun onResponse(call: Call, response: Response) {
+                    response.use {
+                        val source = it.body.source()
+                        source.request(MAX_BODY + 1)
+                        val body = if (source.buffer.size > MAX_BODY) "" else source.readUtf8()
+                        if (cont.isActive) cont.resume(PostResponse(it.code, body))
+                    }
+                }
+            })
+        }
+
+    private companion object { const val MAX_BODY = 8L * 1024 * 1024 }
 }
 
 sealed interface AccountState {
@@ -110,20 +132,47 @@ class AccountRepository(
         }
     }
 
+    /** Short-lived access to the cloud for the signed-in account. Never stored; ID tokens live only in memory. */
+    class Credentials(val uid: String, val idToken: String) { override fun toString() = "Credentials(uid=$uid)" }
+
+    private val tokenLock = Mutex()
+    private var cached: Pair<Credentials, Long>? = null
+
+    suspend fun credentials(now: Long = System.currentTimeMillis()): AccountResult<Credentials> = tokenLock.withLock {
+        cached?.takeIf { it.second - TOKEN_MARGIN_MS > now }?.let { return AccountResult.Ok(it.first) }
+        val uid = prefs.getString("uid", null)
+        val refresh = prefs.getString("refresh", null)?.let { runCatching { SecretCipher.decrypt(it) }.getOrNull() }
+        if (uid == null || refresh == null) return AccountResult.Failed(AccountError.WrongCredentials)
+        when (val r = api.refresh(refresh)) {
+            is AccountResult.Failed -> r
+            is AccountResult.Ok -> {
+                if (r.value.uid != uid) return AccountResult.Failed(AccountError.WrongCredentials)
+                val c = Credentials(uid, r.value.idToken)
+                cached = c to (now + r.value.expiresInSeconds * 1000)
+                // Firebase may rotate the refresh token; keep the newest one.
+                if (r.value.refreshToken != refresh) prefs.edit().putString("refresh", SecretCipher.encrypt(r.value.refreshToken)).commit()
+                AccountResult.Ok(c)
+            }
+        }
+    }
+
     fun signOut() {
+        cached = null
         prefs.edit().clear().commit()
         if (_state.value !is AccountState.NotConfigured) _state.value = AccountState.SignedOut
     }
 
-    /** Deletes the server account, then forgets the local session. Local profiles and data are untouched. */
-    suspend fun deleteAccount(): AccountResult<Unit> {
-        val token = prefs.getString("refresh", null)?.let { runCatching { SecretCipher.decrypt(it) }.getOrNull() }
-            ?: return AccountResult.Failed(AccountError.WrongCredentials)
-        val fresh = when (val r = api.refresh(token)) {
-            is AccountResult.Ok -> r.value
-            is AccountResult.Failed -> return r
+    /**
+     * Deletes the account: first [purge] removes the cloud data (so nothing is orphaned), then the sign-in account itself,
+     * then the local session is forgotten. Local profiles and data are untouched. If the purge fails nothing is deleted.
+     */
+    suspend fun deleteAccount(purge: suspend (Credentials) -> Boolean): AccountResult<Unit> {
+        val creds = when (val c = credentials()) {
+            is AccountResult.Ok -> c.value
+            is AccountResult.Failed -> return c
         }
-        return when (val r = api.deleteAccount(fresh.idToken)) {
+        if (!purge(creds)) return AccountResult.Failed(AccountError.RemoteDataNotDeleted)
+        return when (val r = api.deleteAccount(creds.idToken)) {
             is AccountResult.Ok -> { signOut(); r }
             is AccountResult.Failed -> r
         }
@@ -141,6 +190,8 @@ class AccountRepository(
     }
 
     companion object {
+        private const val TOKEN_MARGIN_MS = 60_000L
+
         fun create(context: Context, apiKey: String, authBaseOverride: String): AccountRepository {
             val base = authBaseOverride.trim().trimEnd('/')
             val config = FirebaseAuthConfig(

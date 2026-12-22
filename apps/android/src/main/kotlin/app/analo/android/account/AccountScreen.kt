@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.analo.android.R
 import app.analo.android.data.AccountState
+import app.analo.android.data.SyncFailure
+import app.analo.android.data.SyncStatus
 import app.analo.android.ui.AnaloButton
 import app.analo.android.ui.AnaloTextField
 import app.analo.designsystem.AnaloTheme
@@ -40,6 +42,7 @@ private fun errorText(error: AccountError): String = stringResource(
         AccountError.AdultConfirmationRequired -> R.string.account_err_adult
         AccountError.Network -> R.string.account_err_network
         AccountError.NotConfigured -> R.string.account_err_not_configured
+        AccountError.RemoteDataNotDeleted -> R.string.account_err_purge
         AccountError.Unknown -> R.string.account_err_unknown
     },
 )
@@ -115,9 +118,15 @@ private fun SignedIn(email: String, ui: AccountUi, vm: AccountViewModel, onBack:
         BasicText(stringResource(R.string.account_created_notice), style = AnaloTheme.typography.bodySecondary.copy(color = AnaloTheme.colors.success))
     }
     BasicText(stringResource(R.string.account_local_note), style = AnaloTheme.typography.bodySecondary)
+    BasicText(stringResource(R.string.sync_note), style = AnaloTheme.typography.metadata)
+    val sync by vm.sync.collectAsStateWithLifecycle()
+    BasicText(syncText(sync), style = AnaloTheme.typography.bodySecondary)
     ErrorLine(ui.error)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        AnaloButton(stringResource(R.string.account_sign_out), vm::signOut, Modifier.focusRequester(first))
+        AnaloButton(stringResource(R.string.sync_now), vm::syncSoon, Modifier.focusRequester(first), enabled = sync !is SyncStatus.Running)
+        AnaloButton(stringResource(R.string.account_sign_out), vm::signOut)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AnaloButton(
             stringResource(if (ui.confirmDelete) R.string.account_delete_confirm else R.string.account_delete),
             vm::deleteAccount, enabled = !ui.busy,
@@ -133,4 +142,25 @@ private fun SignedIn(email: String, ui: AccountUi, vm: AccountViewModel, onBack:
 private fun ErrorLine(error: AccountError?) {
     if (error == null) return
     BasicText(errorText(error), style = AnaloTheme.typography.bodySecondary.copy(color = AnaloTheme.colors.error))
+}
+
+@Composable
+private fun syncText(status: SyncStatus): String = when (status) {
+    SyncStatus.Idle -> stringResource(R.string.sync_idle)
+    SyncStatus.Running -> stringResource(R.string.sync_running)
+    is SyncStatus.Done -> stringResource(
+        R.string.sync_done,
+        java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(status.at)),
+        status.sent,
+        status.received,
+    )
+    is SyncStatus.Failed -> stringResource(
+        when (status.reason) {
+            SyncFailure.Offline -> R.string.sync_failed_offline
+            SyncFailure.SignedOut -> R.string.sync_failed_signed_out
+            SyncFailure.Rejected -> R.string.sync_failed_rejected
+            SyncFailure.Server -> R.string.sync_failed_server
+            SyncFailure.NotConfigured -> R.string.sync_failed_not_configured
+        },
+    )
 }

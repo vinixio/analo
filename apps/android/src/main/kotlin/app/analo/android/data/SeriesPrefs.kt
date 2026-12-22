@@ -23,5 +23,11 @@ class SeriesPrefs(context: Context) {
         prefs.edit().putString("played:${profile.value}", JSONArray(updated.map { it.value }).toString()).apply()
     }
 
+    /** Replaces the remembered list with one received from the account. */
+    @Synchronized
+    fun replace(profile: ProfileId, series: List<ContentId>) {
+        prefs.edit().putString("played:${profile.value}", JSONArray(series.take(MAX_REMEMBERED).map { it.value }).toString()).commit()
+    }
+
     companion object { const val MAX_REMEMBERED = 20 }
 }

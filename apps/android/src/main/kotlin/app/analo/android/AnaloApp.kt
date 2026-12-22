@@ -2,11 +2,18 @@ package app.analo.android
 
 import android.app.Application
 import app.analo.android.data.AccountRepository
+import app.analo.android.data.AccountState
 import app.analo.android.data.AnalogPrefs
 import app.analo.android.data.CatalogRepository
 import app.analo.android.data.FavoritesPrefs
 import app.analo.android.data.EpgRepository
+import app.analo.android.data.LocalSyncData
 import app.analo.android.data.MediaPrefsStore
+import app.analo.android.data.OkHttpJsonPoster
+import app.analo.android.data.SyncBaseStore
+import app.analo.android.data.SyncService
+import app.analo.providers.sync.FirestoreConfig
+import app.analo.providers.sync.FirestoreRecords
 import app.analo.android.data.OkHttpFetcher
 import app.analo.android.data.ProgressDb
 import app.analo.android.data.ProgressService
@@ -34,12 +41,27 @@ class AppContainer(app: Application) {
     val review = ReviewStore(app)
     val favorites = FavoritesPrefs(app)
     val account = AccountRepository.create(app, BuildConfig.FIREBASE_API_KEY, BuildConfig.AUTH_BASE_OVERRIDE)
+    val sync = SyncService(
+        account,
+        FirestoreRecords(
+            FirestoreConfig(BuildConfig.FIREBASE_PROJECT_ID, BuildConfig.FIRESTORE_BASE_OVERRIDE.trim().trimEnd('/').ifEmpty { "https://firestore.googleapis.com/v1" }),
+            OkHttpJsonPoster(),
+            OkHttpJsonPoster(),
+        ),
+        LocalSyncData(profiles, favorites, mediaPrefs, seriesPrefs, progress),
+        SyncBaseStore(app),
+        System::currentTimeMillis,
+    )
     val epg = EpgRepository({ catalog.savedSource }, CatalogImporter(OkHttpFetcher()), System::currentTimeMillis)
 
     /** Wall-clock based so a lockout survives process death; the admin session itself is memory-only. */
     val security = AdminSecurity(SecurityPrefs(app), System::currentTimeMillis)
 
-    init { scope.launch { catalog.refresh() } }
+    init {
+        scope.launch { catalog.refresh() }
+        // Bring this device up to date with the account (if signed in) once the app is running.
+        scope.launch { if (account.state.value is AccountState.SignedIn) sync.syncNow() }
+    }
 }
 
 class AnaloApp : Application() {

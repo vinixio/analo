@@ -42,5 +42,8 @@ class ProgressService(store: ProgressStore, clock: () -> Long) {
     suspend fun continueWatching(profile: Profile, policy: ParentalPolicy): List<PlaybackProgress> =
         withContext(dispatcher) { ContinueWatching.list(reader, profile, policy) }
 
+    /** Upserts records that arrived from the account; same single thread as every other progress access. */
+    suspend fun putAll(items: List<PlaybackProgress>) = withContext(dispatcher) { items.forEach(reader::put) }
+
     suspend fun act(block: ProgressActions.() -> Unit) = withContext(dispatcher) { actions.block() }
 }

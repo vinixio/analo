@@ -8,6 +8,7 @@ import app.analo.domain.profile.Profile
 import app.analo.domain.profile.ProfileId
 import app.analo.domain.profile.ProfileRole
 import app.analo.domain.profile.ProfileRules
+import app.analo.domain.profile.ProfileSyncRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -75,6 +76,23 @@ class ProfileRepository(context: Context) {
 
     fun setActive(id: ProfileId) {
         if (_state.value.profiles.any { it.id == id }) update { it.copy(activeId = id) }
+    }
+
+    /**
+     * Applies profiles received from the account and returns the ids that are now in sync (applied, or already
+     * gone for a delete). Safety rules, all enforced here rather than trusted from the cloud:
+     *  - the active profile is never deleted, and never promoted to a more privileged role (that would hand the
+     *    current session more rights without a PIN);
+     *  - the app always keeps at least one administrator;
+     *  - at most [ProfileRules.MAX_PROFILES] profiles exist.
+     * Anything refused is simply not reported, so it stays pending and is retried on the next sync.
+     */
+    @Synchronized
+    fun applySync(upserts: List<ProfileEntry>, deletes: Set<ProfileId>): Set<ProfileId> {
+        val before = _state.value
+        val out = ProfileSyncRules.apply(before.entries, before.activeId, upserts, deletes) { it.profile }
+        if (out.entries != before.entries) update { it.copy(entries = out.entries) }
+        return out.applied
     }
 
     private fun update(block: (ProfilesState) -> ProfilesState) {

@@ -193,7 +193,7 @@
     <string name="account_reset_sent">If that email has an account, a reset link is on its way.</string>
     <string name="account_signed_in_as">Signed in as %1$s</string>
     <string name="account_created_notice">Account created. We sent a verification email.</string>
-    <string name="account_local_note">Your profiles, PIN and parental rules stay on this device. Signing out does not delete them.</string>
+    <string name="account_local_note">This device keeps its own copy of your data and works without a connection. Signing out does not delete it.</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_delete">Delete account</string>
     <string name="account_delete_confirm">Yes, delete account</string>
@@ -207,4 +207,15 @@
     <string name="account_err_network">No connection. Check your network and try again.</string>
     <string name="account_err_not_configured">Accounts are not available in this build.</string>
     <string name="account_err_unknown">Something went wrong. Try again.</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_idle">Not synced yet.</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_done">Last sync %1$s. Sent %2$d, received %3$d.</string>
+    <string name="sync_failed_offline">Could not sync: no connection.</string>
+    <string name="sync_failed_signed_out">Could not sync: sign in again.</string>
+    <string name="sync_failed_rejected">Could not sync: the account was refused access.</string>
+    <string name="sync_failed_server">Could not sync: the service had a problem. Try again later.</string>
+    <string name="sync_failed_not_configured">Sync is not available in this build.</string>
+    <string name="sync_note">Profiles, favorites, audio and subtitle preferences and playback position are kept in your account, readable by the service operator. The IPTV source and the PIN are not synced yet.</string>
+    <string name="account_err_purge">Your cloud data could not be deleted, so nothing was deleted. Try again.</string>
 </resources>

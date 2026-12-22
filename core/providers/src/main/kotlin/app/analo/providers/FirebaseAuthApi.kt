@@ -31,7 +31,7 @@ data class FirebaseAuthConfig(
 }
 
 /** Tokens of one sign-in. Never logged, never shown, and not part of the domain model. */
-class AuthTokens(val uid: String, val email: String, val idToken: String, val refreshToken: String) {
+class AuthTokens(val uid: String, val email: String, val idToken: String, val refreshToken: String, val expiresInSeconds: Long = 3600) {
     override fun toString() = "AuthTokens(uid=$uid)"
 }
 
@@ -55,6 +55,7 @@ class FirebaseAuthApi(private val config: FirebaseAuthConfig, private val poster
             email = "",
             idToken = o.str("id_token") ?: return@call null,
             refreshToken = o.str("refresh_token") ?: refreshToken,
+            expiresInSeconds = o.str("expires_in")?.toLongOrNull() ?: 3600,
         )
     }
 
@@ -83,6 +84,7 @@ class FirebaseAuthApi(private val config: FirebaseAuthConfig, private val poster
             email = o.str("email") ?: email,
             idToken = o.str("idToken") ?: return@call null,
             refreshToken = o.str("refreshToken") ?: return@call null,
+            expiresInSeconds = o.str("expiresIn")?.toLongOrNull() ?: 3600,
         )
     }
 
