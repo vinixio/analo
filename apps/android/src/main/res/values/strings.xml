@@ -117,6 +117,8 @@
     <string name="vod_error">This movie could not be played.</string>
     <string name="vod_not_seekable">Seeking is not available for this video.</string>
     <string name="vod_seek_bar">Timeline</string>
+    <string name="vod_back_10">Back 10 seconds</string>
+    <string name="vod_forward_10">Forward 10 seconds</string>
     <string name="parental_title">Parental controls</string>
     <string name="parental_intro">Choose what each profile can see. Child and Guest profiles see only what you allow. New content stays hidden until you review it.</string>
     <string name="parental_no_profiles">There are no profiles to manage. Add a Child, Guest or Standard profile first.</string>

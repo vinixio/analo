@@ -182,3 +182,10 @@ Household acceptance: a traditional viewer can launch the app, watch TV, switch 
 - If the profile remembered from the last session is the Administrator, the app opens on "Who is watching?" instead of live TV, even when no PIN exists. Until a profile is chosen there is no navigation bar, BACK does nothing, and the session is not treated as administrator (no Settings, no profile management). Choosing the Administrator asks for the PIN when one is set.
 - Standard, Child and Guest profiles open directly on their start screen.
 - Each profile has a start screen (Live TV, Movies or Series), chosen by the Administrator in "Manage profiles" and synced with the account as part of the profile record. It is a presentation preference only; it never grants access.
+
+## Movie player controls (compact layout)
+
+- Thin timeline (4 dp, grows to 10 dp while focused) with elapsed time at the left and total time at the right. LEFT/RIGHT seek 10 s only while it is focused; OK toggles play/pause.
+- Below it, an icon-only row: play/pause, back 10 s and forward 10 s on the left; the title in the centre; subtitles and audio on the right. DOWN from the timeline reaches the row.
+- The label (name plus current value, for example "Subtitles: Off") appears only while an icon has focus. Every icon also has a localized content description.
+- Playback speed and a fullscreen toggle are intentionally not offered.
