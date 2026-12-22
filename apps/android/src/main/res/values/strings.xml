@@ -220,4 +220,17 @@
     <string name="sync_adopt">Merge this device into the account</string>
     <string name="sync_note">Profiles, favorites, audio and subtitle preferences and playback position are kept in your account, readable by the service operator. The IPTV source and the PIN are not synced yet.</string>
     <string name="account_err_purge">Your cloud data could not be deleted, so nothing was deleted. Try again.</string>
+    <string name="settings_remote_heading">Remote control</string>
+    <string name="settings_longpress_label">When I hold OK while watching live TV:</string>
+    <string name="longpress_favorite">Add or remove the channel from favorites</string>
+    <string name="longpress_goto">Go to a channel number</string>
+    <string name="longpress_previous">Go back to the previous channel</string>
+    <string name="longpress_guide">Open the program guide</string>
+    <string name="longpress_nothing">Do nothing</string>
+    <string name="settings_remote_note">With number keys, type the channel number at any time. Without them, choose "Go to a channel number" here to get an on-screen dial.</string>
+    <string name="number_no_channel">No channel %1$d</string>
+    <string name="number_dial_hint">▲▼ change digit · ► add digit · ◄ remove · OK go · BACK cancel</string>
+    <string name="number_entry_description">Channel number %1$s. %2$s</string>
+    <string name="category_banner_position">%1$d / %2$d</string>
+    <string name="category_banner_description">Category %1$s, %2$d of %3$d</string>
 </resources>

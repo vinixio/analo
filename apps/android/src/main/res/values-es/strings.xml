@@ -221,4 +221,17 @@
     <string name="sync_adopt">Combinar este dispositivo con la cuenta</string>
     <string name="sync_note">Perfiles, favoritos, preferencias de audio y subtítulos y punto de reproducción se guardan en tu cuenta y el operador del servicio puede leerlos. La fuente IPTV y el PIN aún no se sincronizan.</string>
     <string name="account_err_purge">No se pudieron borrar tus datos en la nube, así que no se eliminó nada. Inténtalo de nuevo.</string>
+    <string name="settings_remote_heading">Control remoto</string>
+    <string name="settings_longpress_label">Cuando mantengo OK viendo TV en vivo:</string>
+    <string name="longpress_favorite">Añadir o quitar el canal de favoritos</string>
+    <string name="longpress_goto">Ir a un número de canal</string>
+    <string name="longpress_previous">Volver al canal anterior</string>
+    <string name="longpress_guide">Abrir la guía de programación</string>
+    <string name="longpress_nothing">No hacer nada</string>
+    <string name="settings_remote_note">Con teclas numéricas, escribe el número del canal en cualquier momento. Sin ellas, elige aquí "Ir a un número de canal" para tener un marcador en pantalla.</string>
+    <string name="number_no_channel">No hay canal %1$d</string>
+    <string name="number_dial_hint">▲▼ cambia el dígito · ► añade · ◄ borra · OK ir · ATRÁS cancela</string>
+    <string name="number_entry_description">Número de canal %1$s. %2$s</string>
+    <string name="category_banner_position">%1$d / %2$d</string>
+    <string name="category_banner_description">Categoría %1$s, %2$d de %3$d</string>
 </resources>

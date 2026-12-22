@@ -7,6 +7,8 @@ import app.analo.android.data.AnalogPrefs
 import app.analo.android.data.CatalogRepository
 import app.analo.domain.analog.AnalogAction
 import app.analo.domain.analog.AnalogState
+import app.analo.domain.analog.NumberEntry
+import app.analo.domain.analog.RemoteLongPress
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.favorites.Favorites
 import app.analo.domain.catalog.Movie
@@ -151,6 +153,10 @@ data class AnalogUiState(
     /** Program guide, already limited to channels the active profile may see. */
     val epg: app.analo.domain.epg.EpgGuide = app.analo.domain.epg.EpgGuide.Empty,
     val guideLoading: Boolean = false,
+    /** Digits being typed or dialed to jump to a channel number, or null. */
+    val numberEntry: NumberEntry? = null,
+    /** Set right after a category change so the screen can name the new category; cleared with the info overlay. */
+    val categoryBannerVisible: Boolean = false,
 ) {
     val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator
 }
@@ -263,8 +269,12 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     fun onAction(action: AnalogAction) = _state.update { s ->
         if (s.destination != Destination.Live || s.pinPrompt != null) return@update s
         val next = s.analog.reduce(action)
+        val category = action == AnalogAction.NextCategory || action == AnalogAction.PreviousCategory
         if (next == s.analog) s
-        else s.copy(analog = next, infoVisible = true, infoRevision = s.infoRevision + 1, playback = PlaybackStatus.Loading)
+        else s.copy(
+            analog = next, infoVisible = true, infoRevision = s.infoRevision + 1, playback = PlaybackStatus.Loading,
+            numberEntry = null, categoryBannerVisible = category,
+        )
     }
 
     fun toggleInfo() = _state.update { s ->
@@ -273,11 +283,71 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun hideInfo(revision: Int) = _state.update { s ->
-        if (s.infoRevision == revision) s.copy(infoVisible = false) else s
+        if (s.infoRevision == revision) s.copy(infoVisible = false, categoryBannerVisible = false) else s
+    }
+
+    // ---- direct channel access -------------------------------------------------------------------
+
+    private fun liveReady(s: AnalogUiState) = s.destination == Destination.Live && s.pinPrompt == null && s.analog.channelNumbers().isNotEmpty()
+
+    private fun tuned(s: AnalogUiState, next: AnalogState) =
+        s.copy(analog = next, infoVisible = true, infoRevision = s.infoRevision + 1, playback = PlaybackStatus.Loading, numberEntry = null, categoryBannerVisible = false)
+
+    /** A digit from the remote's number keys. Commits immediately when the number cannot grow into another channel. */
+    fun typeDigit(digit: Int) = _state.update { s ->
+        if (!liveReady(s)) return@update s
+        val entry = (s.numberEntry ?: NumberEntry()).typed(digit)
+        if (entry.digits.isEmpty()) return@update s.copy(numberEntry = entry.takeIf { s.numberEntry != null })
+        if (!entry.dialing && entry.isUnambiguous(s.analog.channelNumbers())) commit(s, entry)
+        else s.copy(numberEntry = entry, infoVisible = false)
+    }
+
+    /** Opens the on-screen dial for remotes without number keys. */
+    fun startDial() = _state.update { s ->
+        if (!liveReady(s)) s else s.copy(numberEntry = NumberEntry.dial(), infoVisible = false)
+    }
+
+    fun dialSpin(step: Int) = _state.update { s -> s.numberEntry?.takeIf { it.dialing }?.let { s.copy(numberEntry = it.spin(step)) } ?: s }
+    fun dialMore() = _state.update { s -> s.numberEntry?.takeIf { it.dialing }?.let { s.copy(numberEntry = it.moreDigits()) } ?: s }
+    fun dialFewer() = _state.update { s -> s.numberEntry?.takeIf { it.dialing }?.let { s.copy(numberEntry = it.fewerDigits()) } ?: s }
+
+    /** OK, or the typing pause elapsed: tune to the entered number if an authorized channel has it. */
+    fun commitNumber() = _state.update { s ->
+        val entry = s.numberEntry ?: return@update s
+        if (entry.notFound) s.copy(numberEntry = null) else commit(s, entry)
+    }
+
+    private fun commit(s: AnalogUiState, entry: NumberEntry): AnalogUiState {
+        val number = entry.value ?: return s.copy(numberEntry = null)
+        val next = s.analog.withNumber(number)
+        return when {
+            next == null -> s.copy(numberEntry = entry.copy(dialing = false, notFound = true).takeIf { !entry.dialing } ?: entry)
+            next == s.analog -> s.copy(numberEntry = null, infoVisible = true, infoRevision = s.infoRevision + 1)
+            else -> tuned(s, next)
+        }
+    }
+
+    fun cancelNumber() = _state.update { it.copy(numberEntry = null) }
+
+    /** Back to the channel watched before this one. */
+    fun previousChannel() = _state.update { s ->
+        if (s.destination != Destination.Live || s.pinPrompt != null) return@update s
+        s.analog.withPreviousChannel()?.let { tuned(s, it) } ?: s
+    }
+
+    fun longPressOk(action: RemoteLongPress) {
+        when (action) {
+            RemoteLongPress.ToggleFavorite -> toggleChannelFavorite()
+            RemoteLongPress.GoToChannel -> startDial()
+            RemoteLongPress.PreviousChannel -> previousChannel()
+            RemoteLongPress.Guide -> if (_state.value.destination == Destination.Live) openGuide()
+            RemoteLongPress.Nothing -> Unit
+        }
     }
 
     fun back() {
         val s = _state.value
+        if (s.numberEntry != null) { cancelNumber(); return }
         if (s.pinPrompt != null) { cancelPin(); return }
         when (s.destination) {
             Destination.Vod -> { exitVod(); return }

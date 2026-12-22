@@ -20,6 +20,8 @@ data class AnalogState(
     val channelId: ContentId?,
     val lastChannelByCategory: Map<CategoryId, ContentId> = emptyMap(),
     val wraparound: Boolean = true,
+    /** The channel watched before the current one, for "previous channel". Never persisted. */
+    val previousChannelId: ContentId? = null,
 ) {
     private val eligible: List<Category> get() = categories.filter { it.channels.isNotEmpty() }
 
@@ -67,9 +69,45 @@ data class AnalogState(
         return select(category, channel)
     }
 
+    // ---- direct access ---------------------------------------------------------------------------
+
+    /** Authorized channels that have a number, home categories first so Favorites never hides the real category. */
+    private fun numbered(): List<Pair<Category, Channel>> {
+        val fav = app.analo.domain.favorites.Favorites.FAVORITES_CATEGORY
+        val ordered = eligible.filter { it.id != fav } + eligible.filter { it.id == fav }
+        return ordered.flatMap { c -> c.channels.filter { it.number != null }.map { c to it } }
+    }
+
+    /** Every channel number the active profile can tune to. */
+    fun channelNumbers(): Set<Int> = numbered().mapTo(HashSet()) { it.second.number!! }
+
+    /** The authorized channel with this number, or null. Prefers the current category when the number is repeated. */
+    fun channelByNumber(number: Int): Channel? {
+        val matches = numbered().filter { it.second.number == number }
+        return (matches.firstOrNull { it.first.id == categoryId } ?: matches.firstOrNull())?.second
+    }
+
+    /** Tunes to the channel numbered [number]; null when no authorized channel has it. */
+    fun withNumber(number: Int): AnalogState? {
+        val matches = numbered().filter { it.second.number == number }
+        val hit = matches.firstOrNull { it.first.id == categoryId } ?: matches.firstOrNull() ?: return null
+        return select(hit.first, hit.second.id)
+    }
+
+    /** Back to the channel watched before this one (the classic "recall" key). */
+    fun withPreviousChannel(): AnalogState? = previousChannelId?.let { id -> withChannel(id).takeIf { it != this } }
+
+    /** 1-based position of the current category among the navigable ones, and how many there are. */
+    fun categoryPosition(): Pair<Int, Int>? {
+        val list = eligible
+        val index = list.indexOfFirst { it.id == categoryId }
+        return if (index < 0) null else (index + 1) to list.size
+    }
+
     private fun select(category: Category, channel: ContentId) = copy(
         categoryId = category.id,
         channelId = channel,
+        previousChannelId = if (channel != channelId) channelId ?: previousChannelId else previousChannelId,
         lastChannelByCategory = lastChannelByCategory + (category.id to channel),
     )
 

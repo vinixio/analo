@@ -28,6 +28,7 @@ import app.analo.android.ui.importErrorText
 import app.analo.android.ui.sourceIssueText
 import app.analo.designsystem.AnaloTheme
 import app.analo.designsystem.GlassPanel
+import app.analo.domain.analog.RemoteLongPress
 import androidx.compose.ui.text.input.KeyboardType
 
 /** Source settings (PRD F01): define an Xtream Codes API or M3U playlist source. Administrator only. */
@@ -61,6 +62,17 @@ fun SettingsScreen(
                 BasicText(stringResource(R.string.account_title), style = AnaloTheme.typography.sectionTitle)
                 BasicText(stringResource(R.string.settings_account_note), style = AnaloTheme.typography.bodySecondary)
                 AnaloButton(stringResource(R.string.settings_account_open), onOpenAccount)
+            }
+        }
+        GlassPanel(Modifier.widthIn(max = 720.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BasicText(stringResource(R.string.settings_remote_heading), style = AnaloTheme.typography.sectionTitle)
+                BasicText(stringResource(R.string.settings_longpress_label), style = AnaloTheme.typography.bodySecondary)
+                val longPress by viewModel.longPress.collectAsStateWithLifecycle()
+                RemoteLongPress.entries.forEach { option ->
+                    AnaloButton(stringResource(longPressLabel(option)), { viewModel.setLongPress(option) }, selected = longPress == option)
+                }
+                BasicText(stringResource(R.string.settings_remote_note), style = AnaloTheme.typography.metadata)
             }
         }
         GlassPanel(Modifier.widthIn(max = 720.dp)) {
@@ -112,4 +124,12 @@ private fun StatusLine(status: SaveStatus) {
     }
     // Status is always text (never color alone).
     BasicText(text, Modifier.fillMaxWidth(), style = AnaloTheme.typography.body.copy(color = color))
+}
+
+private fun longPressLabel(o: RemoteLongPress) = when (o) {
+    RemoteLongPress.ToggleFavorite -> R.string.longpress_favorite
+    RemoteLongPress.GoToChannel -> R.string.longpress_goto
+    RemoteLongPress.PreviousChannel -> R.string.longpress_previous
+    RemoteLongPress.Guide -> R.string.longpress_guide
+    RemoteLongPress.Nothing -> R.string.longpress_nothing
 }
