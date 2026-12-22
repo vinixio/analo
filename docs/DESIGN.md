@@ -58,7 +58,7 @@ Midnight is the approved default wallpaper for general navigation. Use two restr
 
 ### Background policy
 
-- General home, catalogs, guide, profiles, parental administration, editing, settings, and tablet navigation: Midnight neutral wallpaper, with artwork confined to relevant cards, a contained preview or a Movies/Series editorial hero tied to its featured authorized title. Never use a hero as the wallpaper of unrelated screens.
+- General home, catalogs, guide, profiles, parental administration, editing, settings, and tablet navigation: the ANALO dark-blue wallpaper (`analo_background`, provided by the owner) over the Midnight base color, with artwork confined to relevant cards, a contained preview or a Movies/Series editorial hero tied to its featured authorized title. Never use a hero as the wallpaper of unrelated screens.
 - When a quick menu opens over actual authorized playback, retain that current frame/video beneath a readability scrim and glass menu. If no content is playing, use Midnight.
 - A selected title detail/Continue Movie view can use artwork belonging only to that authorized title, with a strong readability scrim and primary resume action. If art is missing or not authorized, use Midnight.
 - Full playback and the analog channel-change overlay show actual authorized current video, not a decorative film background. Never show the previous profile's frame/art when switching profiles or authenticating. Loading/denied states remain neutral.
