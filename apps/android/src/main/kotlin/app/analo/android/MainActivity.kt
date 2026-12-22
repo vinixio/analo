@@ -104,16 +104,20 @@ class MainActivity : ComponentActivity() {
                         Destination.Account -> Shell(NavTab.Settings, state, viewModel) {
                             AccountScreen(accountViewModel, viewModel::back)
                         }
-                        Destination.Profiles -> Shell(null, state, viewModel) {
-                            ProfilesScreen(
-                                state = state,
-                                onSwitch = viewModel::switchProfile,
-                                onManage = viewModel::requestManageProfiles,
-                                onCreate = viewModel::createProfile,
-                                onSetAvatar = { id, a -> viewModel.setProfileAvatar(id, a) },
-                                onDelete = { viewModel.deleteProfile(it) },
-                                onBack = viewModel::back,
-                            )
+                        Destination.Profiles -> {
+                            val picker = @Composable {
+                                ProfilesScreen(
+                                    state = state,
+                                    onSwitch = viewModel::switchProfile,
+                                    onManage = viewModel::requestManageProfiles,
+                                    onCreate = viewModel::createProfile,
+                                    onSetAvatar = { id, a -> viewModel.setProfileAvatar(id, a) },
+                                    onDelete = { viewModel.deleteProfile(it) },
+                                    onBack = viewModel::back,
+                                )
+                            }
+                            // At start-up, when the Administrator was the last profile, no navigation is offered until one is chosen.
+                            if (state.startupGate) MidnightBackground { picker() } else Shell(null, state, viewModel) { picker() }
                         }
                         Destination.Parental -> Shell(null, state, viewModel) {
                             ParentalScreen(state, onSetVisible = viewModel::setVisible, onBack = viewModel::back)

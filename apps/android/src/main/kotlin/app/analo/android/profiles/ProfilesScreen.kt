@@ -134,7 +134,7 @@ fun ProfilesScreen(
                 )
             } ?: run { panel = Panel.None }
         }
-        if (!managing) AnaloButton(stringResource(R.string.action_back), onBack)
+        if (!managing && !state.startupGate) AnaloButton(stringResource(R.string.action_back), onBack)
     }
 }
 
