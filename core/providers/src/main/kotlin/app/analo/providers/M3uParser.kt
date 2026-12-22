@@ -29,7 +29,7 @@ object M3uParser {
                     pending = null
                     val id = ContentId(uniqueId(info, usedIds))
                     val name = info.name.ifBlank { id.value }
-                    groups.getOrPut(info.group) { mutableListOf() }.add(Channel(id, info.number, name, info.tvgId))
+                    groups.getOrPut(info.group) { mutableListOf() }.add(Channel(id, info.number, name, info.tvgId, info.logo))
                     locators[id] = line
                     count++
                 }
@@ -42,7 +42,7 @@ object M3uParser {
         return ImportedCatalog(categories, locators)
     }
 
-    private class Extinf(val name: String, val group: String, val tvgId: String?, val number: Int?)
+    private class Extinf(val name: String, val group: String, val tvgId: String?, val number: Int?, val logo: String? = null)
 
     private fun parseExtinf(line: String): Extinf {
         val attrs = attr.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
@@ -52,6 +52,7 @@ object M3uParser {
             name = name,
             group = attrs["group-title"]?.trim().orEmpty().ifBlank { UNCATEGORIZED },
             tvgId = attrs["tvg-id"]?.trim()?.ifBlank { null },
+            logo = attrs["tvg-logo"]?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") },
             number = attrs["tvg-chno"]?.trim()?.toIntOrNull(),
         )
     }
