@@ -7,6 +7,7 @@ import app.analo.domain.profile.ParentalPolicy
 import app.analo.domain.profile.Profile
 import app.analo.domain.profile.ProfileId
 import app.analo.domain.profile.ProfileRole
+import app.analo.domain.profile.StartScreen
 import app.analo.domain.progress.PlaybackProgress
 import app.analo.domain.progress.ProgressKey
 import app.analo.domain.progress.ProgressStatus
@@ -27,6 +28,13 @@ class SyncCodecTest {
         val (p, pol) = assertNotNull(SyncCodec.decodeProfile(pid, SyncCodec.encodeProfile(profile, a)))
         assertEquals(profile, p)
         assertEquals(a, pol)
+    }
+
+    @Test fun `start screen round trips and defaults to live when absent or unknown`() {
+        val movies = Profile(pid, "Mum", ProfileRole.Standard, 1, StartScreen.Movies)
+        assertEquals(StartScreen.Movies, assertNotNull(SyncCodec.decodeProfile(pid, SyncCodec.encodeProfile(movies, ParentalPolicy()))).first.startScreen)
+        assertEquals(StartScreen.Live, assertNotNull(SyncCodec.decodeProfile(pid, """{"name":"A","role":"Standard"}""")).first.startScreen)
+        assertEquals(StartScreen.Live, assertNotNull(SyncCodec.decodeProfile(pid, """{"name":"A","role":"Standard","start":"Nowhere"}""")).first.startScreen)
     }
 
     @Test fun `profile decoding rejects bad input and clamps avatar and name`() {

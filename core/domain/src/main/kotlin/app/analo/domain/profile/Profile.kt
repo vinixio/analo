@@ -8,7 +8,16 @@ value class ProfileId(val value: String)
 
 enum class ProfileRole { Administrator, Standard, Guest, Child }
 
-data class Profile(val id: ProfileId, val name: String, val role: ProfileRole, val avatar: Int = 0) {
+/** Where the app opens for a profile. A presentation preference set by the administrator; it never grants access. */
+enum class StartScreen { Live, Movies, Series }
+
+data class Profile(
+    val id: ProfileId,
+    val name: String,
+    val role: ProfileRole,
+    val avatar: Int = 0,
+    val startScreen: StartScreen = StartScreen.Live,
+) {
     /** Roles that are default-deny: only explicitly allowed content is visible (PRD F06). */
     val isRestricted: Boolean get() = role == ProfileRole.Child || role == ProfileRole.Guest
 }

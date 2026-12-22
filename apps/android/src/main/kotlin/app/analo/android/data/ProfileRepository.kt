@@ -9,6 +9,7 @@ import app.analo.domain.profile.ProfileId
 import app.analo.domain.profile.ProfileRole
 import app.analo.domain.profile.ProfileRules
 import app.analo.domain.profile.ProfileSyncRules
+import app.analo.domain.profile.StartScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -55,6 +56,12 @@ class ProfileRepository(context: Context) {
         if (_state.value.entries.none { it.profile.id == id }) return false
         val a = ProfileRules.normalizeAvatar(avatar)
         update { s -> s.copy(entries = s.entries.map { if (it.profile.id == id) it.copy(profile = it.profile.copy(avatar = a)) else it }) }
+        return true
+    }
+
+    fun setStartScreen(id: ProfileId, screen: StartScreen): Boolean {
+        if (_state.value.entries.none { it.profile.id == id }) return false
+        update { s -> s.copy(entries = s.entries.map { if (it.profile.id == id) it.copy(profile = it.profile.copy(startScreen = screen)) else it }) }
         return true
     }
 
@@ -107,14 +114,15 @@ class ProfileRepository(context: Context) {
     }
 
     private fun encode(e: ProfileEntry) = JSONObject()
-        .put("id", e.profile.id.value).put("name", e.profile.name).put("role", e.profile.role.name).put("avatar", e.profile.avatar)
+        .put("id", e.profile.id.value).put("name", e.profile.name).put("role", e.profile.role.name).put("avatar", e.profile.avatar).put("start", e.profile.startScreen.name)
         .put("allowed", JSONArray(e.policy.allowed.map { it.value }))
         .put("denied", JSONArray(e.policy.denied.map { it.value }))
 
     private fun decode(o: JSONObject): ProfileEntry {
         fun ids(key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).map { ContentId(a.getString(it)) }.toSet() }.orEmpty()
         return ProfileEntry(
-            Profile(ProfileId(o.getString("id")), o.getString("name"), ProfileRole.valueOf(o.getString("role")), ProfileRules.normalizeAvatar(o.optInt("avatar", 0))),
+            Profile(ProfileId(o.getString("id")), o.getString("name"), ProfileRole.valueOf(o.getString("role")), ProfileRules.normalizeAvatar(o.optInt("avatar", 0)),
+                runCatching { StartScreen.valueOf(o.optString("start")) }.getOrDefault(StartScreen.Live)),
             ParentalPolicy(ids("allowed"), ids("denied")),
         )
     }

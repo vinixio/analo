@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
                                     onManage = viewModel::requestManageProfiles,
                                     onCreate = viewModel::createProfile,
                                     onSetAvatar = { id, a -> viewModel.setProfileAvatar(id, a) },
+                                    onSetStart = { id, s -> viewModel.setProfileStartScreen(id, s) },
                                     onDelete = { viewModel.deleteProfile(it) },
                                     onBack = viewModel::back,
                                 )

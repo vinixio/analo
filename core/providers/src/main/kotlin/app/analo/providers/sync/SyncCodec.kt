@@ -7,6 +7,7 @@ import app.analo.domain.profile.ParentalPolicy
 import app.analo.domain.profile.Profile
 import app.analo.domain.profile.ProfileId
 import app.analo.domain.profile.ProfileRole
+import app.analo.domain.profile.StartScreen
 import app.analo.domain.profile.ProfileRules
 import app.analo.domain.progress.PlaybackProgress
 import app.analo.domain.progress.ProgressKey
@@ -64,6 +65,7 @@ object SyncCodec {
         put("name", profile.name)
         put("role", profile.role.name)
         put("avatar", profile.avatar)
+        put("start", profile.startScreen.name)
         put("allowed", strings(policy.allowed.map { it.value }.sorted()))
         put("denied", strings(policy.denied.map { it.value }.sorted()))
     }.toString()
@@ -74,7 +76,7 @@ object SyncCodec {
         val role = ProfileRole.entries.firstOrNull { it.name == o.str("role") } ?: return@parse null
         val allowed = o.ids("allowed") ?: return@parse null
         val denied = o.ids("denied") ?: return@parse null
-        Profile(id, name, role, ProfileRules.normalizeAvatar((o["avatar"] as? JsonPrimitive)?.longOrNull?.toInt() ?: 0)) to
+        Profile(id, name, role, ProfileRules.normalizeAvatar((o["avatar"] as? JsonPrimitive)?.longOrNull?.toInt() ?: 0), StartScreen.entries.firstOrNull { it.name == o.str("start") } ?: StartScreen.Live) to
             ParentalPolicy(allowed.map(::ContentId).toSet(), denied.map(::ContentId).toSet())
     }
 
