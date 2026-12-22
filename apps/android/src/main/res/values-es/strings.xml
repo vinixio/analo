@@ -148,7 +148,6 @@
     <string name="series_episode_short">E%1$d</string>
     <string name="series_episode_code">T%1$d · E%2$d</string>
     <string name="series_card_subtitle">%1$s · %2$s</string>
-    <string name="series_card_next">%1$s · Siguiente: %2$s</string>
     <string name="series_play_first">Reproducir %1$s</string>
     <string name="series_play_next">Reproducir siguiente: %1$s</string>
     <string name="series_resume">Continuar %1$s desde %2$s</string>

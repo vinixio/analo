@@ -23,6 +23,7 @@ import app.analo.android.R
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.ui.AnaloButton
 import app.analo.android.ui.PosterCard
+import app.analo.android.ui.keepShelfVisible
 import app.analo.android.ui.formatClock
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
@@ -78,9 +79,12 @@ fun SeriesScreen(
                     Shelf(stringResource(R.string.series_continue), remember { LazyListState() }) {
                         itemsIndexed(state.seriesContinue, key = { _, c -> c.detail.series.id.value }) { index, c ->
                             val code = episodeCode(c.episode)
-                            val sub = if (c.progress != null) stringResource(R.string.series_card_subtitle, code, formatClock(c.progress!!.positionMs))
-                            else stringResource(R.string.series_card_next, code, c.episode.title)
-                            PosterCard(c.detail.series.title, c.detail.series.artwork, { onOpen(c.detail.series.id) }, if (index == 0) Modifier.focusRequester(first) else Modifier, subtitle = sub)
+                            val badge = if (c.progress != null) stringResource(R.string.series_card_subtitle, code, formatClock(c.progress!!.positionMs)) else code
+                            val total = c.episode.durationMs
+                            PosterCard(
+                                c.detail.series.title, c.detail.series.artwork, { onOpen(c.detail.series.id) }, if (index == 0) Modifier.focusRequester(first) else Modifier,
+                                badge = badge, progress = c.progress?.let { p -> total?.takeIf { it > 0 }?.let { p.positionMs.toFloat() / it } },
+                            )
                         }
                     }
                 }
@@ -114,7 +118,7 @@ fun SeriesScreen(
 
 @Composable
 private fun Shelf(title: String, rowState: LazyListState, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.keepShelfVisible(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(title, style = AnaloTheme.typography.sectionTitle)
         LazyRow(state = rowState, horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }

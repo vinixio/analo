@@ -21,6 +21,7 @@ import app.analo.android.R
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.ui.AnaloButton
 import app.analo.android.ui.PosterCard
+import app.analo.android.ui.keepShelfVisible
 import app.analo.android.ui.formatClock
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
@@ -52,8 +53,12 @@ fun MoviesScreen(
                 item(key = "continue") {
                     Shelf(stringResource(R.string.movies_continue)) {
                         itemsIndexed(state.continueItems, key = { _, c -> c.movie.id.value }) { index, c ->
-                            val progress = if (c.movie.durationMs != null) "${formatClock(c.progress.positionMs)} / ${formatClock(c.movie.durationMs!!)}" else formatClock(c.progress.positionMs)
-                            PosterCard(c.movie.label(), c.movie.artwork, { onOpen(c.movie.id) }, if (index == 0) Modifier.focusRequester(first) else Modifier, subtitle = progress)
+                            val total = c.movie.durationMs
+                            val badge = if (total != null) "${formatClock(c.progress.positionMs)} / ${formatClock(total)}" else formatClock(c.progress.positionMs)
+                            PosterCard(
+                                c.movie.label(), c.movie.artwork, { onOpen(c.movie.id) }, if (index == 0) Modifier.focusRequester(first) else Modifier,
+                                badge = badge, progress = total?.takeIf { it > 0 }?.let { c.progress.positionMs.toFloat() / it },
+                            )
                         }
                     }
                 }
@@ -82,7 +87,7 @@ fun MoviesScreen(
 
 @Composable
 private fun Shelf(title: String, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.keepShelfVisible(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(title, style = AnaloTheme.typography.sectionTitle)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
