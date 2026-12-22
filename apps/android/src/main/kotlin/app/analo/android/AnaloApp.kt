@@ -8,6 +8,7 @@ import app.analo.android.data.CatalogRepository
 import app.analo.android.data.FavoritesPrefs
 import app.analo.android.data.EpgRepository
 import app.analo.android.data.LocalSyncData
+import app.analo.android.data.RemotePrefs
 import app.analo.android.data.MediaPrefsStore
 import app.analo.android.data.OkHttpJsonPoster
 import app.analo.android.data.SyncBaseStore
@@ -34,6 +35,7 @@ class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val catalog = CatalogRepository(SourceStore(app), CatalogImporter(OkHttpFetcher()), ::fallbackCatalog)
     val analogPrefs = AnalogPrefs(app)
+    val remotePrefs = RemotePrefs(app)
     val profiles = ProfileRepository(app)
     val progress = ProgressService(ProgressDb(app), System::currentTimeMillis)
     val mediaPrefs = MediaPrefsStore(app)

@@ -36,12 +36,15 @@ import app.analo.android.ui.importErrorText
 import app.analo.designsystem.AnaloTheme
 import app.analo.designsystem.GlassPanel
 import app.analo.domain.analog.AnalogAction
+import app.analo.domain.analog.RemoteLongPress
 import app.analo.domain.catalog.Channel
 import app.analo.domain.favorites.Favorites
 import app.analo.domain.epg.NowNext
 import kotlinx.coroutines.delay
 
 private const val OVERLAY_MILLIS = 3_000L
+private const val TYPING_MILLIS = 1_500L
+private const val NOT_FOUND_MILLIS = 1_600L
 
 /** Maps raw remote keys to semantic actions; the only place Android key codes are referenced. */
 internal fun keyToAction(nativeKeyCode: Int): AnalogAction? = when (nativeKeyCode) {
@@ -55,15 +58,33 @@ internal fun keyToAction(nativeKeyCode: Int): AnalogAction? = when (nativeKeyCod
 private fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER ||
     code == AndroidKeyEvent.KEYCODE_ENTER || code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
 
+private fun digitOf(code: Int): Int? = when (code) {
+    in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9 -> code - AndroidKeyEvent.KEYCODE_0
+    in AndroidKeyEvent.KEYCODE_NUMPAD_0..AndroidKeyEvent.KEYCODE_NUMPAD_9 -> code - AndroidKeyEvent.KEYCODE_NUMPAD_0
+    else -> null
+}
+
+/** What the screen asks of the view model. Grouped so the composable keeps a short signature. */
+class AnalogInput(
+    val onAction: (AnalogAction) -> Unit,
+    val onToggleInfo: () -> Unit,
+    val onLongPress: (RemoteLongPress) -> Unit,
+    val onHideInfo: (Int) -> Unit,
+    val onDigit: (Int) -> Unit,
+    val onDialSpin: (Int) -> Unit,
+    val onDialMore: () -> Unit,
+    val onDialFewer: () -> Unit,
+    val onCommitNumber: () -> Unit,
+    val onCancelNumber: () -> Unit,
+)
+
 /** Input and overlays for analog live TV. The video itself is drawn by the PlayerSurface beneath. */
 @Composable
 fun AnalogScreen(
     state: AnalogUiState,
     inputEnabled: Boolean,
-    onAction: (AnalogAction) -> Unit,
-    onToggleInfo: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onHideInfo: (Int) -> Unit,
+    longPress: RemoteLongPress,
+    input: AnalogInput,
     modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusRequester() }
@@ -71,7 +92,15 @@ fun AnalogScreen(
     LaunchedEffect(state.infoRevision, state.infoVisible) {
         if (state.infoVisible) {
             delay(OVERLAY_MILLIS)
-            onHideInfo(state.infoRevision)
+            input.onHideInfo(state.infoRevision)
+        }
+    }
+    val entry = state.numberEntry
+    // Typed digits are committed after a short pause (sooner when they cannot grow into another number); a miss clears itself.
+    LaunchedEffect(entry) {
+        if (entry != null && !entry.dialing) {
+            delay(if (entry.notFound) NOT_FOUND_MILLIS else TYPING_MILLIS)
+            if (entry.notFound) input.onCancelNumber() else input.onCommitNumber()
         }
     }
 
@@ -84,13 +113,26 @@ fun AnalogScreen(
             .onKeyEvent { event ->
                 if (!inputEnabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val code = event.key.nativeKeyCode
+                val nk = event.nativeKeyEvent
+                digitOf(code)?.let { if (nk.repeatCount == 0) input.onDigit(it); return@onKeyEvent true }
+                if (entry != null && entry.dialing) {
+                    // The dial: UP/DOWN spin the last digit (holding repeats), RIGHT adds a digit, LEFT removes one, OK goes.
+                    return@onKeyEvent when {
+                        code == AndroidKeyEvent.KEYCODE_DPAD_UP -> { input.onDialSpin(1); true }
+                        code == AndroidKeyEvent.KEYCODE_DPAD_DOWN -> { input.onDialSpin(-1); true }
+                        code == AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> { if (nk.repeatCount == 0) input.onDialMore(); true }
+                        code == AndroidKeyEvent.KEYCODE_DPAD_LEFT -> { if (nk.repeatCount == 0) input.onDialFewer(); true }
+                        isOk(code) -> { if (nk.repeatCount == 0) input.onCommitNumber(); true }
+                        else -> false
+                    }
+                }
+                if (entry != null && isOk(code)) { if (nk.repeatCount == 0) input.onCommitNumber(); return@onKeyEvent true }
                 val action = keyToAction(code)
                 when {
-                    action != null -> { onAction(action); true }
-                    // Long OK is an optional favorites shortcut; the quick menu entry is the regular path. Key repeats never re-toggle.
+                    action != null -> { input.onAction(action); true }
+                    // Long OK runs the action chosen in Settings (favorite by default); key repeats never re-trigger.
                     isOk(code) -> {
-                        val nk = event.nativeKeyEvent
-                        if (nk.isLongPress) onToggleFavorite() else if (nk.repeatCount == 0) onToggleInfo()
+                        if (nk.isLongPress) input.onLongPress(longPress) else if (nk.repeatCount == 0) input.onToggleInfo()
                         true
                     }
                     else -> false
@@ -109,6 +151,14 @@ fun AnalogScreen(
                     state.epg.nowNext(channel.id, rememberNowMs()),
                     Modifier.align(Alignment.BottomStart),
                 )
+            }
+            if (state.categoryBannerVisible && state.infoVisible && entry == null) {
+                val category = state.analog.currentCategory
+                val name = if (category?.id == Favorites.FAVORITES_CATEGORY) stringResource(R.string.favorites_title) else category?.name.orEmpty()
+                CategoryBanner(name, state.analog.categoryPosition(), Modifier.align(Alignment.TopCenter))
+            }
+            if (entry != null) {
+                NumberEntryOverlay(entry, entry.value?.let { state.analog.channelByNumber(it) }, Modifier.align(Alignment.TopEnd))
             }
             if (state.playback == PlaybackStatus.Error) {
                 GlassPanel(Modifier.align(Alignment.Center), tintAlpha = 0.86f) {

@@ -28,10 +28,10 @@ The [PRD](PRD.md) defines the feature scope; [DESIGN.md](DESIGN.md) defines visu
 | DOWN | Next authorized channel in current category | Navigate next channel candidates rapidly |
 | LEFT | Previous nonempty authorized category | Navigate previous category candidates |
 | RIGHT | Next nonempty authorized category | Navigate next category candidates |
-| OK / CENTER | Show or hide channel information | Optional channel actions menu on supported remotes |
+| OK / CENTER | Show or hide channel information | Long OK runs the action chosen in Settings (default: toggle favorite). Never required for an essential action |
 | BACK | Open quick menu | No repeated opening/closing |
 | PLAY / PAUSE | Toggle live time-shift only if supported and intentional; otherwise no destructive action | No repeated toggles |
-| Number keys (optional) | Enter mapped custom channel number; confirm or tune after a short timeout | No special requirement |
+| Number keys (optional) | Type a channel number; tunes at once when unambiguous, after 1.5 s otherwise, or with OK | No special requirement |
 | HOME, power, volume, mute | Preserve platform/system behavior; do not intercept for app navigation | Preserve system behavior |
 
 The directional mapping holds while video or the passive channel information overlay is visible. A passive overlay does not take focus or alter navigation. A focusable quick menu, channel action sheet, dialog or PIN challenge temporarily takes over direction handling.
@@ -45,6 +45,18 @@ The directional mapping holds while video or the passive channel information ove
 - If a tune fails, show a concise recoverable error, keep controls responsive, and let the viewer retry or move to another channel. Do not silently loop through an entire catalog. Known unavailable channels may be skipped with a profile option; a transient network error does not permanently remove the channel.
 - At an edge, use the profile's wraparound preference. Proposed initial default: wrap enabled for analog channels and categories; disabled means stay at the edge with subtle feedback. A one-item list does not retune itself. No playable channel: show a safe empty/recovery state and allow BACK to the quick menu.
 - Save the settled category and authorized channel for restoration. Never write a transient failed or unauthorized candidate as the last successfully watched channel.
+
+### Long OK, direct channel number and category banner
+
+**Long OK** (holding OK while watching live TV) runs one action chosen per device in Settings > Remote control. It is an optional shortcut: every action stays reachable through the quick menu or short presses, and key repeats never re-trigger it. Options: toggle the current channel in favorites (default), go to a channel number, go back to the previous channel, open the program guide, or do nothing. The choice is a device preference (remotes differ), is not tied to a profile and is not synced.
+
+**Direct channel number** uses the numbers supplied by the source (for Xtream Codes, the `num` field; a channel without a number cannot be tuned this way, so M3U sources without numbering have no direct access yet). Lookup runs only over the categories already authorized for the active profile, so a restricted profile can never reach, or see the name of, a hidden channel by typing its number. If several channels share a number, the current category wins, then home categories, then Favorites.
+
+- **Number keys** (digits or numpad): typing opens a number panel at the top right showing the digits and the name of the matching channel. The number is tuned immediately when no other channel number starts with the typed digits (so `9 0 0` tunes at once if there is no `9000`), otherwise after a 1.5 second pause, or at once with OK. Leading zeros are ignored and at most five digits are accepted. A number with no channel shows "No channel N" for about 1.5 seconds and the next digit starts afresh. An arrow key cancels the entry and then acts normally; BACK cancels it.
+- **On-screen dial** for remotes without number keys (opened by choosing "Go to a channel number" as the long OK action; a quick-menu entry for it is planned): the panel starts at `0`. UP/DOWN change the last digit (holding repeats and wraps 9 to 0), RIGHT adds a digit, LEFT removes one (and closes the dial when none is left), OK tunes, BACK cancels. The matching channel name is previewed while dialing and there is no timeout. Example: reaching 900 is UP nine times (or DOWN once, since 0 wraps to 9), RIGHT, RIGHT, OK.
+- **Previous channel** returns to the channel watched before the current one and alternates between the last two. Chosen as the long OK action, it makes "go to 900, then jump back to 7" a single press.
+
+**Category banner.** Changing category with LEFT/RIGHT shows a translucent glass banner at the top centre with the category name in screen-title type and its position (for example `3 / 12`), together with the usual channel overlay, for the same 3 seconds. It sits away from the channel overlay at the bottom and the number panel at the top right, never takes focus, and has a content description for accessibility services.
 
 ### Cinema Editorial information overlay
 
@@ -151,6 +163,10 @@ Implement interaction state/reducer unit tests, Compose focus/input tests and re
 | I14 | Test Spanish/English, large text, bright video and Midnight wallpaper | Visible readable focus, clear labels, no clipping |
 | I15 | Test Android tablet landscape/portrait and touch targets (F11) | Equivalent actions without hidden gesture dependency |
 | I16 | Test HOME, power, volume, optional media/number keys on actual remote | Native controls retained; no unsupported key dependency |
+| I17 | Type a channel number with number keys: one that cannot grow (900), one that can (7 with 70 present), an unknown one | Tunes at once, after the pause or on OK; unknown shows "No channel N" and clears; a restricted profile cannot reach hidden numbers |
+| I18 | Choose "Go to a channel number" as long OK; dial 900 with UP, RIGHT, RIGHT, OK; cancel with BACK | Panel previews the channel; OK tunes; BACK leaves the current channel untouched |
+| I19 | Change each long OK option in Settings and hold OK on live TV | Each runs once per hold; "Do nothing" does nothing; short OK still toggles information |
+| I20 | Press LEFT/RIGHT across categories | Banner names the new category with its position, then disappears with the overlay |
 
 Household acceptance: a traditional viewer can launch the app, watch TV, switch curated categories and channels, open the quick menu and return to TV without encountering a dense catalog. Measure mistakes, unnecessary presses and confusion from sofa distance; refine with owner feedback before release.
 

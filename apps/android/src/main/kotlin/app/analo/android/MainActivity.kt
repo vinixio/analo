@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.analo.android.account.AccountScreen
 import app.analo.android.account.AccountViewModel
 import app.analo.android.analog.AnalogScreen
+import app.analo.android.analog.AnalogInput
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.analog.AnalogViewModel
 import app.analo.android.analog.Destination
@@ -181,13 +182,23 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         else -> {
+                            val longPress by container.remotePrefs.longPress.collectAsStateWithLifecycle()
                             AnalogScreen(
                                 state = state,
                                 inputEnabled = state.destination == Destination.Live && state.pinPrompt == null,
-                                onAction = viewModel::onAction,
-                                onToggleInfo = viewModel::toggleInfo,
-                                onToggleFavorite = viewModel::toggleChannelFavorite,
-                                onHideInfo = viewModel::hideInfo,
+                                longPress = longPress,
+                                input = AnalogInput(
+                                    onAction = viewModel::onAction,
+                                    onToggleInfo = viewModel::toggleInfo,
+                                    onLongPress = viewModel::longPressOk,
+                                    onHideInfo = viewModel::hideInfo,
+                                    onDigit = viewModel::typeDigit,
+                                    onDialSpin = viewModel::dialSpin,
+                                    onDialMore = viewModel::dialMore,
+                                    onDialFewer = viewModel::dialFewer,
+                                    onCommitNumber = viewModel::commitNumber,
+                                    onCancelNumber = viewModel::cancelNumber,
+                                ),
                             )
                             if (state.destination == Destination.Menu) {
                                 QuickMenu(

@@ -66,6 +66,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    val longPress = container.remotePrefs.longPress
+    fun setLongPress(v: app.analo.domain.analog.RemoteLongPress) = container.remotePrefs.setLongPress(v)
+
     fun setType(t: SourceType) = _state.update { it.copy(type = t, status = SaveStatus.Idle) }
     fun setM3uUrl(v: String) = _state.update { it.copy(m3uUrl = v, status = SaveStatus.Idle) }
     fun setServer(v: String) = _state.update { it.copy(server = v, status = SaveStatus.Idle) }
