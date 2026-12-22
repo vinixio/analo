@@ -171,7 +171,7 @@ data class AnalogUiState(
 class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     private companion object {
         const val EPG_DEBOUNCE_MS = 400L
-        const val GUIDE_MAX_CHANNELS = 60
+        const val GUIDE_MAX_CHANNELS = 400
     }
 
     private val security = container.security
@@ -419,6 +419,16 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     fun openGuide() {
         val channels = _state.value.analog.currentCategory?.channels.orEmpty().map { it.id }.take(GUIDE_MAX_CHANNELS)
         _state.update { it.copy(destination = Destination.Guide, guideLoading = true) }
+        viewModelScope.launch {
+            try { fetchEpg(channels) } finally { _state.update { it.copy(guideLoading = false) } }
+        }
+    }
+
+    /** Loads the guide of another category while browsing the guide tabs. Only authorized channels are requested. */
+    fun loadGuideCategory(id: app.analo.domain.catalog.CategoryId) {
+        val channels = _state.value.analog.categories.firstOrNull { it.id == id }?.channels.orEmpty().map { it.id }.take(GUIDE_MAX_CHANNELS)
+        if (channels.isEmpty()) return
+        _state.update { it.copy(guideLoading = true) }
         viewModelScope.launch {
             try { fetchEpg(channels) } finally { _state.update { it.copy(guideLoading = false) } }
         }

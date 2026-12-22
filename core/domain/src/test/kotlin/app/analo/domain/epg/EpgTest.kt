@@ -76,3 +76,20 @@ class EpgTest {
         assertEquals(2, guide.authorizedFor(admin, ParentalPolicy(denied = emptySet())).byChannel.size)
     }
 }
+
+class GuideWindowTest {
+    private val span = 180L
+    private fun p(s: Long, e: Long) = Program(app.analo.domain.catalog.ContentId("c"), "t", s, e)
+
+    @kotlin.test.Test fun `a visible program keeps the window`() =
+        kotlin.test.assertEquals(100L, GuideWindow.reveal(p(120, 200), 100, span))
+
+    @kotlin.test.Test fun `a program before the window moves it back`() =
+        kotlin.test.assertEquals(40L, GuideWindow.reveal(p(40, 90), 100, span))
+
+    @kotlin.test.Test fun `a program past the window moves it forward`() =
+        kotlin.test.assertEquals(120L, GuideWindow.reveal(p(200, 300), 100, span))
+
+    @kotlin.test.Test fun `a very long program shows its start`() =
+        kotlin.test.assertEquals(250L, GuideWindow.reveal(p(250, 900), 100, span))
+}

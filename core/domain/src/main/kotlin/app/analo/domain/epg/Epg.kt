@@ -77,3 +77,13 @@ data class EpgGuide(val byChannel: Map<ContentId, List<Program>> = emptyMap()) {
 
     companion object { val Empty = EpgGuide() }
 }
+
+/** Time-window rules of the guide grid (pure, so they are testable without UI). */
+object GuideWindow {
+    /** The window start that keeps [program] visible: unchanged when it already fits, otherwise the nearest edge. */
+    fun reveal(program: Program, windowStart: Long, span: Long): Long = when {
+        program.start < windowStart -> program.start
+        program.end > windowStart + span -> minOf(program.start, program.end - span)
+        else -> windowStart
+    }
+}
