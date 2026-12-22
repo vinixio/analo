@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Destination { Live, Menu, Settings, Account, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode, Guide }
+enum class Destination { Live, Menu, Settings, Account, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode, Guide, Organize }
 
 /** A Continue Watching card: the movie plus its saved progress. */
 data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
@@ -101,6 +101,7 @@ enum class PlaybackStatus { Idle, Loading, Playing, Error }
 sealed interface PinPurpose {
     data object ManageProfiles : PinPurpose
     data object OpenParental : PinPurpose
+    data object OpenOrganize : PinPurpose
     data object ChangePin : PinPurpose
     data class SwitchProfile(val id: ProfileId) : PinPurpose
 }
@@ -205,8 +206,8 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         refreshFor(_state.value.destination)
         viewModelScope.launch {
             // Re-evaluated whenever the catalog or the active profile changes.
-            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state, container.review.reviewed, container.sync.revision) { c, p, r, _ -> Triple(c, p, r) }
-                .collect { (snap, profiles, reviewed) -> apply(snap, profiles, reviewed) }
+            kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state, container.review.reviewed, container.sync.revision, container.layout.state) { c, p, r, _, l -> Inputs(c, p, r, l) }
+                .collect { apply(it.snap, it.profiles, it.reviewed, it.layout) }
         }
         viewModelScope.launch {
             // A sync that changed local data (progress, favorites) also refreshes the Continue Watching shelves.
@@ -225,18 +226,28 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         snap: app.analo.android.data.CatalogSnapshot,
         profiles: app.analo.android.data.ProfilesState,
         reviewed: Set<ContentId>,
+        layout: app.analo.domain.layout.CatalogLayout,
     ) {
         val entry = profiles.active
-        val catalogIds = snap.catalog.categories.flatMap { c -> c.channels.map { it.id } } +
+        // The household layout (hide, order, number) applies first, so a hidden item is gone for every profile and can never be allowed.
+        val liveCategories = layout.applyLive(snap.catalog.categories)
+        val movieCategories = layout.applyMovies(snap.catalog.movies)
+        val seriesCategories = layout.applySeries(snap.catalog.series)
+        val sourceIds = snap.catalog.categories.flatMap { c -> c.channels.map { it.id } } +
             snap.catalog.movies.flatMap { c -> c.movies.map { it.id } } +
             snap.catalog.series.flatMap { c -> c.series.map { it.id } }
-        if (!snap.loading) container.review.forgetUnknown(catalogIds)
+        // Forget reviews only for content the source dropped; hidden content keeps its review state.
+        if (!snap.loading) container.review.forgetUnknown(sourceIds)
+        // Hidden content is not queued for parental review.
+        val catalogIds = liveCategories.flatMap { c -> c.channels.map { it.id } } +
+            movieCategories.flatMap { c -> c.movies.map { it.id } } +
+            seriesCategories.flatMap { c -> c.series.map { it.id } }
         val favorites = container.favorites.load(entry.profile.id)
         // The virtual Favorites category comes first and only exists when non-empty; it is re-authorized, never trusted.
-        val visible = listOfNotNull(favorites.channelCategory(entry.profile, entry.policy, snap.catalog.categories)) +
-            Authorization.filter(entry.profile, entry.policy, snap.catalog.categories)
-        val visibleMovies = Authorization.filterMovies(entry.profile, entry.policy, snap.catalog.movies)
-        val visibleSeries = Authorization.filterSeries(entry.profile, entry.policy, snap.catalog.series)
+        val visible = listOfNotNull(favorites.channelCategory(entry.profile, entry.policy, liveCategories)) +
+            Authorization.filter(entry.profile, entry.policy, liveCategories)
+        val visibleMovies = Authorization.filterMovies(entry.profile, entry.policy, movieCategories)
+        val visibleSeries = Authorization.filterSeries(entry.profile, entry.policy, seriesCategories)
         _state.update { s ->
             val switched = s.profile.id != entry.profile.id
             // Live policy recheck: leave a movie page or player the active profile may no longer open.
@@ -394,8 +405,8 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             when (it.destination) {
                 Destination.Live -> it.copy(destination = Destination.Menu, infoVisible = false)
                 Destination.Menu -> it.copy(destination = Destination.Live)
-                Destination.Account -> it.copy(destination = Destination.Settings)
-                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Parental, Destination.Series, Destination.Guide ->
+                Destination.Account, Destination.Parental, Destination.Organize -> it.copy(destination = Destination.Settings)
+                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Series, Destination.Guide ->
                     it.copy(destination = Destination.Menu)
                 Destination.Detail -> it.copy(destination = Destination.Movies)
                 Destination.SeriesDetail -> it.copy(destination = Destination.Series, seriesPage = null)
@@ -573,6 +584,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         when (purpose) {
             PinPurpose.ManageProfiles -> _state.update { it.copy(pinPrompt = null) }
             PinPurpose.OpenParental -> _state.update { it.copy(pinPrompt = null, destination = Destination.Parental) }
+            PinPurpose.OpenOrganize -> _state.update { it.copy(pinPrompt = null, destination = Destination.Organize) }
             PinPurpose.ChangePin -> _state.update { it.copy(pinPrompt = PinPrompt(PinPurpose.ChangePin, PinStep.EnterNew)) }
             is PinPurpose.SwitchProfile -> completeSwitch(purpose.id)
         }
@@ -585,6 +597,12 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     fun openParental() {
         if (!_state.value.isAdministrator) return
         if (security.requiresPin()) prompt(PinPurpose.OpenParental, PinStep.Verify) else go(Destination.Parental)
+    }
+
+    /** Organizing the catalog hides content from every profile, so it needs the administrator and a live PIN session. */
+    fun openOrganize() {
+        if (!_state.value.isAdministrator) return
+        if (security.requiresPin()) prompt(PinPurpose.OpenOrganize, PinStep.Verify) else go(Destination.Organize)
     }
 
     /** Returns false, and asks for the PIN again, when the session expired or the caller is not an administrator. */
@@ -863,7 +881,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         if (id !in current && !Authorization.canAccess(entry.profile, entry.policy, id)) return false
         val next = current.toggle(id)
         container.favorites.save(entry.profile.id, next)
-        apply(container.catalog.snapshot.value, profileRepo.state.value, container.review.reviewed.value)
+        apply(container.catalog.snapshot.value, profileRepo.state.value, container.review.reviewed.value, container.layout.state.value)
         _state.update { it.copy(favoriteNotice = FavoriteNotice(id in next, (it.favoriteNotice?.revision ?: 0) + 1)) }
         return true
     }
@@ -896,3 +914,11 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 }
+
+/** Everything [AnalogViewModel] re-evaluates the visible catalog from. */
+private data class Inputs(
+    val snap: app.analo.android.data.CatalogSnapshot,
+    val profiles: app.analo.android.data.ProfilesState,
+    val reviewed: Set<ContentId>,
+    val layout: app.analo.domain.layout.CatalogLayout,
+)

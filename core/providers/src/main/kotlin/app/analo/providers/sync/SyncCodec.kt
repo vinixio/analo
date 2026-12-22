@@ -1,7 +1,10 @@
 package app.analo.providers.sync
 
 import app.analo.domain.catalog.ContentId
+import app.analo.domain.catalog.CategoryId
 import app.analo.domain.favorites.Favorites
+import app.analo.domain.layout.CatalogLayout
+import app.analo.domain.layout.Section
 import app.analo.domain.preferences.MediaPreferences
 import app.analo.domain.profile.ParentalPolicy
 import app.analo.domain.profile.Profile
@@ -16,6 +19,7 @@ import app.analo.domain.sync.SyncKey
 import app.analo.domain.sync.SyncKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -47,6 +51,8 @@ object SyncCodec {
     fun favoritesKey(id: ProfileId) = SyncKey(SyncKind.Favorites, id.value)
     fun mediaKey(id: ProfileId) = SyncKey(SyncKind.Media, id.value)
     fun seriesKey(id: ProfileId) = SyncKey(SyncKind.Series, id.value)
+    fun layoutKey() = SyncKey(SyncKind.Layout, LAYOUT_ID)
+    const val LAYOUT_ID = "household"
     fun progressKey(key: ProgressKey) = SyncKey(SyncKind.Progress, "${key.profile.value}$SEP${key.content.value}")
 
     private const val SEP = '|'
@@ -111,6 +117,66 @@ object SyncCodec {
 
     /** Preferences with nothing set are not synced at all (the absence of a record means "defaults"). */
     fun isDefault(m: MediaPreferences) = m.audioLanguage == null && m.subtitleLanguage == null
+
+    // ---- catalog layout ------------------------------------------------------------------------------------------
+
+    const val MAX_LAYOUT_IDS = 60_000
+    private const val MAX_NUMBER_ENTRIES = 20_000
+
+    fun encodeLayout(l: CatalogLayout): String = buildJsonObject {
+        put("live", encodeSection(l.live))
+        put("movies", encodeSection(l.movies))
+        put("series", encodeSection(l.series))
+        put("num", buildJsonObject { l.numbers.entries.sortedBy { it.key.value }.forEach { (k, v) -> put(k.value, v) } })
+    }.toString()
+
+    private fun encodeSection(s: Section): JsonObject = buildJsonObject {
+        put("hc", strings(s.hiddenCategories.map { it.value }.sorted()))
+        put("hi", strings(s.hiddenItems.map { it.value }.sorted()))
+        put("co", strings(s.categoryOrder.map { it.value }))
+        put("io", buildJsonObject { s.itemOrder.entries.sortedBy { it.key.value }.forEach { (k, v) -> put(k.value, strings(v.map { it.value })) } })
+    }
+
+    /** Decodes a layout; anything malformed, oversized or out of range yields null (the cloud is untrusted input). */
+    fun decodeLayout(raw: String): CatalogLayout? = parse(raw) { o ->
+        var budget = MAX_LAYOUT_IDS
+        fun take(n: Int): Boolean { budget -= n; return budget >= 0 }
+        fun list(a: JsonElement?): List<String>? {
+            if (a == null) return emptyList()
+            val arr = a as? JsonArray ?: return null
+            if (!take(arr.size)) return null
+            return arr.map { e -> (e as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() && it.length <= MAX_ID_CHARS } ?: return null }
+        }
+        fun section(e: JsonElement?): Section? {
+            if (e == null) return Section()
+            val s = e as? JsonObject ?: return null
+            val io = LinkedHashMap<CategoryId, List<ContentId>>()
+            val ioObj = s["io"]?.let { it as? JsonObject ?: return null }
+            ioObj?.forEach { (k, v) -> if (k.isEmpty() || k.length > MAX_ID_CHARS) return null; io[CategoryId(k)] = (list(v) ?: return null).map(::ContentId) }
+            return Section(
+                (list(s["hc"]) ?: return null).map(::CategoryId).toSet(),
+                (list(s["hi"]) ?: return null).map(::ContentId).toSet(),
+                (list(s["co"]) ?: return null).map(::CategoryId),
+                io,
+            )
+        }
+        val numbers = LinkedHashMap<ContentId, Int>()
+        val num = o["num"]?.let { it as? JsonObject ?: return@parse null }
+        if (num != null) {
+            if (num.size > MAX_NUMBER_ENTRIES) return@parse null
+            for ((k, v) in num) {
+                val n = (v as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.toInt() ?: return@parse null
+                if (k.isEmpty() || k.length > MAX_ID_CHARS || n !in CatalogLayout.MIN_NUMBER..CatalogLayout.MAX_NUMBER) return@parse null
+                numbers[ContentId(k)] = n
+            }
+        }
+        CatalogLayout(
+            section(o["live"]) ?: return@parse null,
+            section(o["movies"]) ?: return@parse null,
+            section(o["series"]) ?: return@parse null,
+            numbers,
+        )
+    }
 
     // ---- progress --------------------------------------------------------------------------------------------------
 

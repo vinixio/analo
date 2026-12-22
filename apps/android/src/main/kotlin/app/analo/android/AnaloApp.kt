@@ -7,6 +7,7 @@ import app.analo.android.data.AnalogPrefs
 import app.analo.android.data.CatalogRepository
 import app.analo.android.data.FavoritesPrefs
 import app.analo.android.data.EpgRepository
+import app.analo.android.data.LayoutStore
 import app.analo.android.data.LocalSyncData
 import app.analo.android.data.RemotePrefs
 import app.analo.android.data.MediaPrefsStore
@@ -49,6 +50,7 @@ class AppContainer(app: Application) {
     val seriesPrefs = SeriesPrefs(app)
     val review = ReviewStore(app)
     val favorites = FavoritesPrefs(app)
+    val layout = LayoutStore(app)
     val account = AccountRepository.create(app, BuildConfig.FIREBASE_API_KEY, BuildConfig.AUTH_BASE_OVERRIDE)
     val sync = SyncService(
         account,
@@ -57,7 +59,7 @@ class AppContainer(app: Application) {
             OkHttpJsonPoster(),
             OkHttpJsonPoster(),
         ),
-        LocalSyncData(profiles, favorites, mediaPrefs, seriesPrefs, progress),
+        LocalSyncData(profiles, favorites, mediaPrefs, seriesPrefs, progress, layout),
         SyncBaseStore(app),
         System::currentTimeMillis,
     )

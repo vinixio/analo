@@ -239,3 +239,11 @@ See [PRD](PRD.md).
 - Only programmes of catalog channels that carry a guide id (`epg_channel_id` / `tvg-id`, `Channel.epgId`) inside a window of 2 h before to 48 h after now are kept, at most 150 per channel.
 - The result replaces the previous copy atomically in a local SQLite database (`epg.db`, schedules only). A failed or empty download keeps the previous guide.
 - Refresh: when a catalog arrives, at most every 6 hours, or on demand from Settings. Reading filters by the active profile (default-deny) like any other catalog data. Channels without XMLTV data still use the per-channel short guide (`get_short_epg`).
+
+## Catalog organization
+
+The household can hide, reorder and renumber live categories and channels, movie categories and movies, and series categories and series (Settings → Organize, administrator only, PIN when set). This is an overlay (`CatalogLayout` in `:core:domain`) stored separately from the catalog, so it survives every source refresh; items that are new in the source appear visible and at the end.
+
+`AnalogViewModel.apply` applies the layout to the raw catalog first and only then runs `Authorization`. A globally hidden item therefore cannot be allowed to any profile, while per-profile parental lists keep working on what remains. The overlay is global for the household (never per profile). Channel numbers are unique: assigning a number already in use offers to swap with its owner.
+
+The overlay never prunes itself: a partial or failed import must not erase the user's work. Not implemented yet: "move to position…" (reordering is one step at a time with UP/DOWN).
