@@ -255,4 +255,7 @@
     <string name="settings_epg_none">Sin guía: añade una URL o una fuente Xtream.</string>
     <string name="settings_epg_refresh">Actualizar ahora</string>
     <string name="settings_epg_save">Guardar guía</string>
+    <string name="guide_before">Antes</string>
+    <string name="guide_after">Después</string>
+    <string name="guide_range">%1$s – %2$s</string>
 </resources>

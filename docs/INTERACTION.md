@@ -196,3 +196,12 @@ Household acceptance: a traditional viewer can launch the app, watch TV, switch 
 - Primary button (Play, Resume or Play next episode) plus round icon actions: favorite and, for movies, mark watched. The label of an icon appears only while it has focus. A round close button sits at the top right; BACK also closes the page.
 - Synopsis on the left; cast, genre and director on the right. Fields the source does not provide are not drawn and leave no gap.
 - Metadata comes from `get_vod_info` (movies) and from the `info` block of `get_series_info` (series). It is requested only when the page opens, only for items the profile may access, is cached in memory until the next catalog import, and a failure leaves the page usable without it.
+
+## Program guide grid
+
+The guide is a time grid. A row of category tabs sits above it (the guide opens on the category being watched; moving focus across the tabs switches the category and loads its guide). Each row is one channel (number and name on the left) with programs as blocks whose width is proportional to their duration over a three-hour window. A red line marks the current time and the program on air shows a progress bar.
+
+- ◄ ► move between programs and the window scrolls to keep the focused program visible; ▲ ▼ move between channels and the tabs.
+- "Earlier" / "Later" jump the window by three hours and show the visible time range.
+- OK on **any** program, including a future one, tunes that channel.
+- Focus starts on the program on air of the channel being watched. Only authorized channels are listed; the guide data comes from the local XMLTV store (see ARCHITECTURE: program guide).

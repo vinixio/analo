@@ -254,4 +254,7 @@
     <string name="settings_epg_none">No guide: add a URL or an Xtream source.</string>
     <string name="settings_epg_refresh">Update now</string>
     <string name="settings_epg_save">Save guide</string>
+    <string name="guide_before">Earlier</string>
+    <string name="guide_after">Later</string>
+    <string name="guide_range">%1$s – %2$s</string>
 </resources>

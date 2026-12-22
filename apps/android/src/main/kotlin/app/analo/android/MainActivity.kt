@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
                             ParentalScreen(state, onSetVisible = viewModel::setVisible, onBack = viewModel::back)
                         }
                         Destination.Guide -> Shell(NavTab.Guide, state, viewModel) {
-                            EpgScreen(state, onTune = viewModel::tuneFromGuide)
+                            EpgScreen(state, onTune = viewModel::tuneFromGuide, onSelectCategory = viewModel::loadGuideCategory)
                         }
                         Destination.Movies -> Shell(NavTab.Movies, state, viewModel) {
                             MoviesScreen(state, onOpen = viewModel::openDetail, onBack = viewModel::back)

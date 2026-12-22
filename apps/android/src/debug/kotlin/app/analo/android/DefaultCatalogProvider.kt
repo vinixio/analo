@@ -26,7 +26,7 @@ fun fallbackCatalog(): ImportedCatalog {
     fun cat(id: String, name: String, first: Int, vararg names: String) = Category(
         CategoryId(id), name,
         names.mapIndexed { i, ch ->
-            Channel(ContentId("$id-$i"), first + i, ch).also { locators[it.id] = streams[n++ % streams.size] }
+            Channel(ContentId("$id-$i"), first + i, ch, epgId = "$id-$i").also { locators[it.id] = streams[n++ % streams.size] }
         },
     )
     val categories = listOf(
