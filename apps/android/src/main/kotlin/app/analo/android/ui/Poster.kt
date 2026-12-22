@@ -57,8 +57,9 @@ internal object ArtworkLoader {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
-    suspend fun load(url: String): ImageBitmap? {
-        cache.get(url)?.let { return it }
+    suspend fun load(url: String, targetWidth: Int = TARGET_WIDTH): ImageBitmap? {
+        val key = if (targetWidth == TARGET_WIDTH) url else "$targetWidth|$url"
+        cache.get(key)?.let { return it }
         if (!(url.startsWith("https://") || url.startsWith("http://"))) return null
         return withContext(Dispatchers.IO) {
             runCatching {
@@ -74,9 +75,9 @@ internal object ArtworkLoader {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                 var sample = 1
-                while (bounds.outWidth / (sample * 2) >= TARGET_WIDTH) sample *= 2
+                while (bounds.outWidth / (sample * 2) >= targetWidth) sample *= 2
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-                bmp?.asImageBitmap()?.also { cache.put(url, it) }
+                bmp?.asImageBitmap()?.also { cache.put(key, it) }
             }.getOrNull()
         }
     }

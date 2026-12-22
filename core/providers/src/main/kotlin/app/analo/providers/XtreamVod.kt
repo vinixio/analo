@@ -2,6 +2,7 @@ package app.analo.providers
 
 import app.analo.domain.catalog.CategoryId
 import app.analo.domain.catalog.ContentId
+import app.analo.domain.catalog.MediaInfo
 import app.analo.domain.catalog.Movie
 import app.analo.domain.catalog.MovieCategory
 import app.analo.domain.source.SourceConfig
@@ -50,6 +51,16 @@ internal class XtreamVod(private val fetcher: HttpFetcher) {
             MovieCategory(CategoryId("xt:vod:$cid"), names[cid]?.ifBlank { null } ?: "Uncategorized", movies)
         }
         return Result(categories, locators)
+    }
+
+    /** Descriptive metadata of one movie, fetched when its detail page opens. Throws on network failure. */
+    suspend fun loadInfo(config: SourceConfig.XtreamCodes, movie: Movie): MediaInfo {
+        val base = config.server.trim().trimEnd('/')
+        val auth = "username=${enc(config.username)}&password=${enc(config.password)}"
+        val raw = movie.id.value.removePrefix("xt:vod:")
+        val body = fetcher.get("$base/player_api.php?$auth&action=get_vod_info&vod_id=${enc(raw)}")
+        val root = try { Json.parseToJsonElement(body) as? JsonObject } catch (e: kotlinx.serialization.SerializationException) { null }
+        return XtreamInfo.parse(root?.get("info") as? JsonObject)
     }
 
     private fun artwork(raw: String?): String? = raw?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }

@@ -36,6 +36,16 @@ class CatalogImporter(private val fetcher: HttpFetcher) {
         return XtreamEpg(fetcher).load(xtream, channels, nowMs)
     }
 
+    /** Descriptive metadata of one movie. Optional by design: any failure yields [MediaInfo.Empty]. */
+    suspend fun loadMovieInfo(config: SourceConfig, movie: app.analo.domain.catalog.Movie): app.analo.domain.catalog.MediaInfo = try {
+        val xtream = config as? SourceConfig.XtreamCodes
+        if (xtream == null) app.analo.domain.catalog.MediaInfo.Empty else XtreamClient(fetcher).loadMovieInfo(xtream, movie)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        app.analo.domain.catalog.MediaInfo.Empty
+    }
+
     /** Loads seasons and episodes of one series on demand. Only Xtream sources have series. */
     suspend fun loadSeries(config: SourceConfig, series: app.analo.domain.catalog.Series): Result<SeriesDetailResult> = try {
         val xtream = config as? SourceConfig.XtreamCodes ?: throw ImportFailure(ImportFailureReason.Empty)

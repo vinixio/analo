@@ -2,6 +2,8 @@ package app.analo.android.series
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -24,6 +27,13 @@ import app.analo.android.R
 import app.analo.android.analog.SeriesLoad
 import app.analo.android.analog.SeriesPage
 import app.analo.android.ui.AnaloButton
+import app.analo.android.playback.PlayerIcon
+import app.analo.android.ui.DetailBackdrop
+import app.analo.android.ui.DetailCloseButton
+import app.analo.android.ui.DetailHero
+import app.analo.android.ui.HeroAction
+import app.analo.android.ui.detailMeta
+import app.analo.domain.catalog.MediaInfo
 import app.analo.android.ui.formatClock
 import app.analo.android.ui.importErrorText
 import app.analo.designsystem.AnaloTheme
@@ -69,8 +79,11 @@ fun SeriesDetailScreen(
         runCatching { primary.requestFocus() }
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BasicText(page.series.title, style = AnaloTheme.typography.display)
+    val loadedInfo = detail?.info ?: MediaInfo.Empty
+    Box(modifier.fillMaxSize()) {
+    DetailBackdrop(loadedInfo.backdrops.firstOrNull(), page.series.artwork ?: loadedInfo.cover)
+    Column(Modifier.fillMaxSize().padding(start = 64.dp, end = 64.dp, top = 72.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (detail == null || detail.episodes.isEmpty()) BasicText(page.series.title, style = AnaloTheme.typography.display)
         when (val load = page.load) {
             SeriesLoad.Loading -> {
                 BasicText(stringResource(R.string.series_loading), style = AnaloTheme.typography.bodySecondary)
@@ -90,10 +103,12 @@ fun SeriesDetailScreen(
             }
         }
     }
+    DetailCloseButton(onBack, Modifier.align(Alignment.TopEnd).padding(32.dp))
+    }
 }
 
-/** Items before the first episode row: primary actions block, remove block, favorite button, seasons heading, seasons row, episodes heading. */
-private const val FIXED_ITEMS = 6
+/** Items before the first episode row: hero, seasons heading, seasons row, episodes heading. */
+private const val FIXED_ITEMS = 4
 
 @Composable
 private fun LoadedContent(
@@ -115,25 +130,35 @@ private fun LoadedContent(
     val card = page.card
     val episodes = detail.seasons.firstOrNull { it.number == seasonNumber }?.episodes.orEmpty()
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
-        item(key = "primary") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val target = card?.episode ?: detail.episodes.first()
-                val code = episodeCode(target)
-                val decision = ResumePolicy.decide(card?.progress, target.durationMs)
-                if (decision is ResumeDecision.Resume) {
-                    AnaloButton(stringResource(R.string.series_resume, code, formatClock(decision.positionMs)), { onPlayCard(false) }, Modifier.widthIn(max = 640.dp).focusRequester(primary))
-                    AnaloButton(stringResource(R.string.series_start_over, code), { onPlayCard(true) }, Modifier.widthIn(max = 640.dp))
-                } else {
-                    val label = if (card != null) stringResource(R.string.series_play_next, code) else stringResource(R.string.series_play_first, code)
-                    AnaloButton(label, { onPlayCard(false) }, Modifier.widthIn(max = 640.dp).focusRequester(primary))
-                }
-            }
-        }
-        item(key = "remove") {
-            if (card != null) AnaloButton(stringResource(R.string.series_remove_continue), onRemoveFromContinue, Modifier.widthIn(max = 640.dp))
-        }
-        item(key = "favorite") {
-            AnaloButton(stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add), onToggleFavorite, Modifier.widthIn(max = 640.dp))
+        item(key = "hero") {
+            val target = card?.episode ?: detail.episodes.first()
+            val code = episodeCode(target)
+            val decision = ResumePolicy.decide(card?.progress, target.durationMs)
+            val resume = decision as? ResumeDecision.Resume
+            val info = detail.info
+            DetailHero(
+                title = page.series.title,
+                meta = detailMeta(page.series.year ?: info.releaseDate?.take(4)?.toIntOrNull(), null, info.rating),
+                info = info,
+                progressFraction = if (resume != null && target.durationMs != null && target.durationMs!! > 0) resume.positionMs.toFloat() / target.durationMs!! else null,
+                progressText = resume?.let { stringResource(R.string.series_resume, code, formatClock(it.positionMs)) },
+                primaryLabel = when {
+                    resume != null -> stringResource(R.string.series_resume, code, formatClock(resume.positionMs))
+                    card != null -> stringResource(R.string.series_play_next, code)
+                    else -> stringResource(R.string.series_play_first, code)
+                },
+                onPrimary = { onPlayCard(false) },
+                primaryFocus = primary,
+                actions = listOf(
+                    HeroAction(PlayerIcon.Star, stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add), isFavorite, onToggleFavorite),
+                ),
+                extra = {
+                    if (resume != null || card != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (resume != null) AnaloButton(stringResource(R.string.series_start_over, code), { onPlayCard(true) })
+                        if (card != null) AnaloButton(stringResource(R.string.series_remove_continue), onRemoveFromContinue)
+                    }
+                },
+            )
         }
         item(key = "seasons-title") { BasicText(stringResource(R.string.series_seasons), style = AnaloTheme.typography.sectionTitle) }
         item(key = "seasons") {

@@ -51,6 +51,10 @@ class XtreamClient(private val fetcher: HttpFetcher) {
     suspend fun loadSeriesDetail(config: SourceConfig.XtreamCodes, series: app.analo.domain.catalog.Series): SeriesDetailResult =
         XtreamSeries(fetcher).loadDetail(config, series)
 
+    /** Descriptive metadata of one movie, fetched when its detail page opens. */
+    suspend fun loadMovieInfo(config: SourceConfig.XtreamCodes, movie: app.analo.domain.catalog.Movie): app.analo.domain.catalog.MediaInfo =
+        XtreamVod(fetcher).loadInfo(config, movie)
+
     private suspend fun fetchArray(url: String): JsonArray {
         val body = fetcher.get(url)
         val element: JsonElement = try {

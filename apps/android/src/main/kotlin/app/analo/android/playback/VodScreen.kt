@@ -292,7 +292,7 @@ fun VodScreen(
                         PlayerIcon.Forward10 -> forward10
                         PlayerIcon.Subtitles -> subtitlesLabel
                         PlayerIcon.Audio -> audioLabel
-                        null -> ""
+                        else -> ""
                     },
                     Modifier.fillMaxWidth().height(28.dp),
                     style = AnaloTheme.typography.body.copy(textAlign = TextAlign.Center),

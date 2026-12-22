@@ -1,6 +1,7 @@
 package app.analo.android.data
 
 import app.analo.domain.catalog.ContentId
+import app.analo.domain.catalog.MediaInfo
 import app.analo.domain.catalog.SeriesDetail
 import java.util.concurrent.ConcurrentHashMap
 import app.analo.domain.source.SourceConfig
@@ -86,6 +87,24 @@ class CatalogRepository(
             }
             result.detail
         }
+    }
+
+    private val movieInfoCache = ConcurrentHashMap<ContentId, MediaInfo>()
+    @Volatile private var infoRevision = -1
+
+    /**
+     * Descriptive metadata of one movie, fetched when its detail page opens and cached until the next catalog import.
+     * Failure yields [MediaInfo.Empty] (not cached, so a later visit retries); the page works without it.
+     */
+    suspend fun loadMovieInfo(id: ContentId): MediaInfo {
+        val snap = _snapshot.value
+        synchronized(this) { if (infoRevision != snap.revision) { movieInfoCache.clear(); infoRevision = snap.revision } }
+        movieInfoCache[id]?.let { return it }
+        val movie = snap.catalog.movies.flatMap { it.movies }.firstOrNull { it.id == id } ?: return MediaInfo.Empty
+        val config = store.load() ?: return MediaInfo.Empty
+        val info = importer.loadMovieInfo(config, movie)
+        if (!info.isEmpty && _snapshot.value.revision == snap.revision) movieInfoCache[id] = info
+        return info
     }
 
     /** Secret-bearing locator for one item. Callers must have passed the authorization check. */

@@ -189,3 +189,10 @@ Household acceptance: a traditional viewer can launch the app, watch TV, switch 
 - Below it, an icon-only row: play/pause, back 10 s and forward 10 s on the left; the title in the centre; subtitles and audio on the right. DOWN from the timeline reaches the row.
 - The label (name plus current value, for example "Subtitles: Off") appears only while an icon has focus. Every icon also has a localized content description.
 - Playback speed and a fullscreen toggle are intentionally not offered.
+
+## Movie and series detail pages
+
+- Wide backdrop with a gradient (falls back to the blurred poster, then to the plain background), big title, a line with year, duration and rating, and a thin progress bar with "N of M min" when the item was started.
+- Primary button (Play, Resume or Play next episode) plus round icon actions: favorite and, for movies, mark watched. The label of an icon appears only while it has focus. A round close button sits at the top right; BACK also closes the page.
+- Synopsis on the left; cast, genre and director on the right. Fields the source does not provide are not drawn and leave no gap.
+- Metadata comes from `get_vod_info` (movies) and from the `info` block of `get_series_info` (series). It is requested only when the page opens, only for items the profile may access, is cached in memory until the next catalog import, and a failure leaves the page usable without it.
