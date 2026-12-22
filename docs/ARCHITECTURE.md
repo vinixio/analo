@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | 001 | Native Android with Kotlin | Reliable TV focus and playback; reuse Android domain/data code across phone, tablet and TV. |
 | 002 | Native UI and playback per platform | Better remote, accessibility and codec integration; Apple/Roku require additional implementation. |
-| 003 | Modular local-first monolith | No mandatory server or account; manageable initial development and offline catalog/preferences. |
+| 003 | Modular local-first monolith | No mandatory server or account (an optional account exists); manageable initial development and offline catalog/preferences. |
 | 004 | Platform-neutral data contracts | Enables later sync and clients without requiring Kotlin to run on Roku. |
 | 005 | Separate provider catalog from user overlays | Preserve customization and progress when imported catalogs change. |
 | 006 | Central authorization + local persistence | Policy enforcement at queries and playback; explicit profile isolation and crash resilience. |
@@ -39,7 +39,7 @@ Rejected for MVP: a web-wrapper player, a mandatory backend, premature microserv
 | Versioning / CI | GitHub Actions, lint, formatting, unit tests, debug build; protected release signing secrets |
 | Apple (future) | Swift / SwiftUI, AVFoundation / AVPlayer / AVKit, native persistence |
 | Roku (future) | BrightScript, SceneGraph and Roku Video component; native persistence and transport |
-| Sync (future) | Versioned JSON REST API over HTTPS, PostgreSQL candidate; backend framework and hosting deferred |
+| Sync (optional, implemented for profiles, favorites, preferences, progress) | Firebase Authentication and Firestore over REST; see ACCOUNTS_AND_SYNC.md |
 
 Pin compatible stable toolchain/dependency versions during implementation. Do not freeze untested version numbers in this design. Proposed Android minimum API 26 for simpler initial support, subject to target-device inventory and current store target SDK requirements; lower only if testing justifies it.
 
@@ -62,7 +62,7 @@ flowchart TD
     Playback --> Prefs
     Playback --> Engine[Media3 / ExoPlayer]
     Engine --> Streams[Authorized media streams]
-    Prefs -. future .-> Sync[Optional sync API]
+    Prefs -.-> Sync[Optional Firebase sync]
 ```
 
 Layer boundaries: presentation depends on application use cases; domain defines models and repository/player interfaces; infrastructure implements interfaces. Domain stays free of UI, Room, network DTOs and platform media classes where feasible. UI observes immutable state; commands go through use cases and authorization.
@@ -180,13 +180,13 @@ Experiment with boot-completion signals and vendor-supported launch/launcher set
 
 Provide a capability flag with supported/unsupported/unknown states and fallback to manual open + immediate restoration. Test cold boot, stand-by/wake, Ethernet/Wi-Fi delay, app backgrounding, forced stop and missing source. Do not automatically play restricted content or retain a privileged session across restart.
 
-## 9. Optional sync (future)
+## 9. Optional sync
 
-Local state remains authoritative for offline viewing. Extract versioned schemas for profile/preferences, categories, item IDs and watch-state operations to be shared by clients. Pair devices with expiring one-time codes; authenticate account/device, enforce household/profile ownership server-side, authorize admin changes and allow revocation. Use HTTPS and least-privilege device tokens in secure storage.
+Implemented (see [ACCOUNTS_AND_SYNC.md](ACCOUNTS_AND_SYNC.md) section 10): an optional Firebase account (Authentication and Cloud Firestore over their REST APIs, no SDK, no Cloud Functions) syncs profiles, favorites, audio/subtitle preferences and playback position. Local state stays authoritative and the app is fully usable without an account or a connection. Each run is a three-way merge in `:core:domain` (`SyncPlanner`): current local value, a fingerprint of the last agreed value, and the cloud value; deletions are tombstones. Cloud data is untrusted: the codec validates and bounds it and `ProfileSyncRules` keeps the active profile, the last administrator and restricted profiles safe. Profiles, favorites and progress are stored as readable JSON (TLS in transit, owner-only Security Rules, readable by the service operator). Data of another account is never uploaded without an explicit merge.
 
-Sync changes via per-entity revision and idempotent mutation IDs; queue offline writes. Resolve ordinary preferences using explicit revisions or per-field updates, categories with stable order keys and tombstones. For playback use latest valid session activity/revision, not maximum position; explicit restart/mark-unwatched must win over stale checkpoints. Handle competing active sessions without overwriting more recent intentional actions. Parental rules are versioned and authoritative on admin changes; conflicts fail closed for children. Do not sync provider credentials by default; if opted in, require separately reviewed encryption and provisioning. No video proxying in MVP.
+Planned, not implemented: client-side encrypted IPTV source and admin PIN verifier (milestone D), an offline outbox with backoff, background/periodic sync, a "continue on another device" prompt, and device pairing by one-time code. Provider credentials are not synced yet; when they are, they require separately reviewed client-side encryption.
 
-Backup/import uses schema version, validation, preview and transaction; privileged changes need reauthorization. Never log or export credentials unencrypted.
+Original design notes kept for the planned parts: for playback use latest valid session activity, not maximum position; explicit restart/mark-unwatched must win over stale checkpoints; parental rules fail closed for children; no video proxying in MVP.
 
 ## 10. Cross-platform plan
 
