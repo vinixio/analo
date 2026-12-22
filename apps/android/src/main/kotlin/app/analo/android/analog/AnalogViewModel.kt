@@ -11,6 +11,7 @@ import app.analo.domain.analog.NumberEntry
 import app.analo.domain.analog.RemoteLongPress
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.favorites.Favorites
+import app.analo.domain.catalog.MediaInfo
 import app.analo.domain.catalog.Movie
 import app.analo.domain.catalog.MovieCategory
 import app.analo.domain.catalog.Episode
@@ -60,7 +61,7 @@ enum class Destination { Live, Menu, Settings, Account, Profiles, Movies, Detail
 /** A Continue Watching card: the movie plus its saved progress. */
 data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
 
-data class MovieDetail(val movie: Movie, val progress: PlaybackProgress?)
+data class MovieDetail(val movie: Movie, val progress: PlaybackProgress?, val info: MediaInfo = MediaInfo.Empty)
 
 /** Transient confirmation of a favorites toggle. */
 data class FavoriteNotice(val added: Boolean, val revision: Int)
@@ -613,8 +614,11 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val progress = container.progress.get(ProgressKey(entry.profile.id, id))
             _state.update {
-                if (it.profile.id != entry.profile.id) it else it.copy(detail = MovieDetail(movie, progress), destination = Destination.Detail)
+                if (it.profile.id != entry.profile.id) it else it.copy(detail = MovieDetail(movie, progress, it.detail?.takeIf { d -> d.movie.id == id }?.info ?: MediaInfo.Empty), destination = Destination.Detail)
             }
+            // Descriptive metadata arrives later and is optional; the page is usable without it.
+            val info = container.catalog.loadMovieInfo(id)
+            _state.update { s -> if (s.profile.id == entry.profile.id && s.detail?.movie?.id == id) s.copy(detail = s.detail.copy(info = info)) else s }
         }
     }
 

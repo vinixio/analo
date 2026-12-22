@@ -91,7 +91,7 @@ internal class XtreamSeries(private val fetcher: HttpFetcher) {
             .groupBy { it.seasonNumber }
             .toSortedMap()
             .map { (n, list) -> Season(n, list.sortedWith(compareBy({ it.number }, { it.title }))) }
-        return SeriesDetailResult(SeriesDetail(series, seasons), locators)
+        return SeriesDetailResult(SeriesDetail(series, seasons, XtreamInfo.parse(root["info"] as? JsonObject)), locators)
     }
 
     private fun base(c: SourceConfig.XtreamCodes) = c.server.trim().trimEnd('/')

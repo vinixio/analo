@@ -65,6 +65,6 @@ data class Episode(
 data class Season(val number: Int, val episodes: List<Episode>)
 
 /** Seasons and episodes of one series, already sorted by season then episode number. */
-data class SeriesDetail(val series: Series, val seasons: List<Season>) {
+data class SeriesDetail(val series: Series, val seasons: List<Season>, val info: MediaInfo = MediaInfo.Empty) {
     val episodes: List<Episode> get() = seasons.flatMap { it.episodes }
 }

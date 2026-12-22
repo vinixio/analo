@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import app.analo.designsystem.AnaloTheme
 
 /** Original, drawn-in-code player icons (no third-party artwork). */
-internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio }
+internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Check, Close }
 
 /**
  * Round icon-only button. [label] is the accessibility description; the visible label is shown by the caller
@@ -45,6 +45,8 @@ internal fun PlayerIconButton(
     onClick: () -> Unit,
     onFocused: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    /** Filled state for toggles such as favorite and watched. */
+    active: Boolean = false,
 ) {
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -59,7 +61,7 @@ internal fun PlayerIconButton(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (focused) c.textPrimary else c.textSecondary
+        val tint = if (active) c.accent else if (focused) c.textPrimary else c.textSecondary
         when (icon) {
             PlayerIcon.Back10, PlayerIcon.Forward10 -> {
                 Canvas(Modifier.size(32.dp)) { drawSeekArrow(tint, forward = icon == PlayerIcon.Forward10) }
@@ -70,6 +72,9 @@ internal fun PlayerIconButton(
                     PlayerIcon.Play -> drawPlay(tint)
                     PlayerIcon.Pause -> drawPause(tint)
                     PlayerIcon.Subtitles -> drawSubtitles(tint)
+                    PlayerIcon.Star -> drawStar(tint, active)
+                    PlayerIcon.Check -> drawCheck(tint, active)
+                    PlayerIcon.Close -> drawClose(tint)
                     else -> drawAudio(tint)
                 }
             }
@@ -136,4 +141,39 @@ private fun DrawScope.drawAudio(color: Color) {
     val stroke = Stroke(width = size.width * 0.07f, cap = StrokeCap.Round)
     drawArc(color, -45f, 90f, false, Offset(size.width * 0.38f, size.height * 0.3f), Size(size.width * 0.4f, size.height * 0.4f), style = stroke)
     drawArc(color, -45f, 90f, false, Offset(size.width * 0.3f, size.height * 0.16f), Size(size.width * 0.62f, size.height * 0.68f), style = stroke)
+}
+
+private fun DrawScope.drawStar(color: Color, filled: Boolean) {
+    val cx = size.width / 2
+    val cy = size.height * 0.54f
+    val outer = size.width * 0.46f
+    val inner = outer * 0.42f
+    val p = Path()
+    for (i in 0 until 10) {
+        val r = if (i % 2 == 0) outer else inner
+        val a = Math.toRadians(-90.0 + i * 36.0)
+        val x = cx + (r * Math.cos(a)).toFloat()
+        val y = cy + (r * Math.sin(a)).toFloat()
+        if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+    }
+    p.close()
+    if (filled) drawPath(p, color) else drawPath(p, color, style = Stroke(width = size.width * 0.07f, cap = StrokeCap.Round))
+}
+
+private fun DrawScope.drawCheck(color: Color, filled: Boolean) {
+    val stroke = Stroke(width = size.width * 0.09f, cap = StrokeCap.Round)
+    if (filled) drawCircle(color.copy(alpha = 0.25f))
+    drawCircle(color, size.width * 0.46f, style = Stroke(width = size.width * 0.06f))
+    val p = Path().apply {
+        moveTo(size.width * 0.28f, size.height * 0.52f)
+        lineTo(size.width * 0.44f, size.height * 0.67f)
+        lineTo(size.width * 0.73f, size.height * 0.36f)
+    }
+    drawPath(p, color, style = stroke)
+}
+
+private fun DrawScope.drawClose(color: Color) {
+    val w = size.width * 0.09f
+    drawLine(color, Offset(size.width * 0.22f, size.height * 0.22f), Offset(size.width * 0.78f, size.height * 0.78f), w, StrokeCap.Round)
+    drawLine(color, Offset(size.width * 0.78f, size.height * 0.22f), Offset(size.width * 0.22f, size.height * 0.78f), w, StrokeCap.Round)
 }

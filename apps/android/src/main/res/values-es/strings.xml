@@ -106,6 +106,11 @@
     <string name="detail_progress_of">%1$s de %2$s vistos</string>
     <string name="detail_progress_only">%1$s vistos</string>
     <string name="detail_watched">Vista</string>
+    <string name="detail_cast">Reparto</string>
+    <string name="detail_genre">Género</string>
+    <string name="detail_director">Director</string>
+    <string name="detail_close">Cerrar</string>
+    <string name="detail_progress_min">%1$d de %2$d min</string>
     <string name="vod_play">Reproducir</string>
     <string name="vod_pause">Pausa</string>
     <string name="vod_audio">Audio: %1$s</string>
