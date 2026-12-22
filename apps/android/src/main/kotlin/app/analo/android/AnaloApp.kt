@@ -25,6 +25,13 @@ import app.analo.android.data.SeriesPrefs
 import app.analo.android.data.SourceStore
 import app.analo.domain.security.AdminSecurity
 import app.analo.providers.CatalogImporter
+import app.analo.providers.XmltvLoader
+import app.analo.android.data.EpgStore
+import app.analo.android.data.EpgSync
+import app.analo.android.data.EpgUrlStore
+import app.analo.android.data.OkHttpStreamFetcher
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,13 +61,17 @@ class AppContainer(app: Application) {
         SyncBaseStore(app),
         System::currentTimeMillis,
     )
-    val epg = EpgRepository({ catalog.savedSource }, CatalogImporter(OkHttpFetcher()), System::currentTimeMillis)
+    private val epgStore = EpgStore(app)
+    val epg = EpgRepository({ catalog.savedSource }, CatalogImporter(OkHttpFetcher()), System::currentTimeMillis, epgStore)
+    val epgSync = EpgSync(EpgUrlStore(app), catalog, epgStore, XmltvLoader(OkHttpStreamFetcher()), System::currentTimeMillis, onUpdated = { epg.invalidate() })
 
     /** Wall-clock based so a lockout survives process death; the admin session itself is memory-only. */
     val security = AdminSecurity(SecurityPrefs(app), System::currentTimeMillis)
 
     init {
         scope.launch { catalog.refresh() }
+        // Refresh the XMLTV guide whenever a new catalog arrives (skipped when it is recent or no guide URL exists).
+        scope.launch { catalog.snapshot.map { it.revision }.distinctUntilChanged().collect { epgSync.refresh(force = false) } }
         // Bring this device up to date with the account (if signed in) once the app is running.
         scope.launch { if (account.state.value is AccountState.SignedIn) sync.syncNow() }
     }

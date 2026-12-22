@@ -15,6 +15,8 @@ class EpgRepository(
     private val source: () -> SourceConfig?,
     private val importer: CatalogImporter,
     private val clock: () -> Long,
+    /** Local XMLTV copy; consulted before the per-channel short guide. */
+    private val store: EpgStore? = null,
 ) {
     private class Entry(val fetchedAt: Long, val guide: EpgGuide)
 
@@ -26,7 +28,8 @@ class EpgRepository(
             if (revision != catalogRevision) { cache.clear(); revision = catalogRevision }
         }
         val now = clock()
-        val stale = channels.distinct().filter { id ->
+        val local = store?.read(channels, now - app.analo.providers.XmltvParser.PAST_MS, now + app.analo.providers.XmltvParser.FUTURE_MS)?.byChannel.orEmpty()
+        val stale = channels.distinct().filter { it !in local }.filter { id ->
             val e = cache[id]
             e == null || now - e.fetchedAt > (if (e.guide.byChannel.isEmpty()) EMPTY_TTL_MS else TTL_MS)
         }
@@ -37,8 +40,11 @@ class EpgRepository(
                 stale.forEach { id -> cache[id] = Entry(now, EpgGuide(fresh.byChannel.filterKeys { it == id })) }
             }
         }
-        return EpgGuide(channels.mapNotNull { id -> cache[id]?.guide?.byChannel?.get(id)?.let { id to it } }.toMap())
+        return EpgGuide(local + channels.filter { it !in local }.mapNotNull { id -> cache[id]?.guide?.byChannel?.get(id)?.let { id to it } }.toMap())
     }
+
+    /** Drops the short-guide cache so a fresh XMLTV import is picked up immediately. */
+    fun invalidate() { cache.clear() }
 
     private companion object {
         const val TTL_MS = 10 * 60_000L

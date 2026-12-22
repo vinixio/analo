@@ -244,4 +244,15 @@
     <string name="start_live">TV en vivo</string>
     <string name="start_movies">Películas</string>
     <string name="start_series">Series</string>
+    <string name="settings_epg_heading">Guía de programación</string>
+    <string name="settings_epg_note">URL opcional de la guía XMLTV. Déjala vacía para usar la que trae una fuente Xtream. Se guarda cifrada y se descarga en segundo plano.</string>
+    <string name="field_epg_url">URL de la guía (XMLTV)</string>
+    <string name="settings_epg_invalid">Esa no es una dirección http o https válida.</string>
+    <string name="settings_epg_updating">Actualizando la guía…</string>
+    <string name="settings_epg_failed">No se pudo actualizar la guía. Se conserva la anterior.</string>
+    <string name="settings_epg_updated">Actualizada %1$s · %2$d programas</string>
+    <string name="settings_epg_pending">La guía aún no se ha descargado.</string>
+    <string name="settings_epg_none">Sin guía: añade una URL o una fuente Xtream.</string>
+    <string name="settings_epg_refresh">Actualizar ahora</string>
+    <string name="settings_epg_save">Guardar guía</string>
 </resources>
