@@ -56,8 +56,8 @@ sealed interface SyncDecision {
 }
 
 object SyncLimits {
-    /** Largest payload uploaded. Firestore documents hold 1 MiB; this leaves room for the envelope. */
-    const val MAX_PAYLOAD_CHARS = 400_000
+    /** Largest payload uploaded, in UTF-8 bytes. Firestore documents hold 1 MiB; this leaves room for the envelope. */
+    const val MAX_PAYLOAD_BYTES = 400_000
 }
 
 /**

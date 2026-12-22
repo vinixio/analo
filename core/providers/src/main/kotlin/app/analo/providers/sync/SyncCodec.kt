@@ -153,7 +153,8 @@ object SyncCodec {
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     private fun JsonObject.ids(key: String): List<String>? {
-        val arr = this[key] as? JsonArray ?: return emptyList()
+        if (!containsKey(key)) return emptyList()
+        val arr = this[key] as? JsonArray ?: return null
         if (arr.size > MAX_POLICY_IDS) return null
         return arr.map { e -> (e as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() && it.length <= MAX_ID_CHARS } ?: return null }
     }

@@ -216,6 +216,8 @@
     <string name="sync_failed_rejected">Could not sync: the account was refused access.</string>
     <string name="sync_failed_server">Could not sync: the service had a problem. Try again later.</string>
     <string name="sync_failed_not_configured">Sync is not available in this build.</string>
+    <string name="sync_failed_other_account">This device holds profiles and history from another account, so nothing was uploaded. You can merge them into this account.</string>
+    <string name="sync_adopt">Merge this device into the account</string>
     <string name="sync_note">Profiles, favorites, audio and subtitle preferences and playback position are kept in your account, readable by the service operator. The IPTV source and the PIN are not synced yet.</string>
     <string name="account_err_purge">Your cloud data could not be deleted, so nothing was deleted. Try again.</string>
 </resources>

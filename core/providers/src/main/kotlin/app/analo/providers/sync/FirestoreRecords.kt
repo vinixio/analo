@@ -58,10 +58,24 @@ class FirestoreRecords(
         }
     }
 
+    /** Splits into commits of at most [BATCH] writes and about [MAX_BATCH_BYTES] of payload (Firestore caps requests at 10 MiB). */
+    private fun batches(records: List<SyncRecord>): List<List<SyncRecord>> {
+        val out = ArrayList<List<SyncRecord>>()
+        var cur = ArrayList<SyncRecord>()
+        var bytes = 0
+        for (r in records) {
+            val size = r.payload.toByteArray(Charsets.UTF_8).size + 512
+            if (cur.isNotEmpty() && (cur.size >= BATCH || bytes + size > MAX_BATCH_BYTES)) { out += cur; cur = ArrayList(); bytes = 0 }
+            cur += r; bytes += size
+        }
+        if (cur.isNotEmpty()) out += cur
+        return out
+    }
+
     suspend fun write(uid: String, idToken: String, records: List<SyncRecord>): SyncResult<Unit> {
         if (records.isEmpty()) return SyncResult.Ok(Unit)
         val prefix = docPrefix(uid) ?: return SyncResult.Failed(SyncError.Invalid)
-        for (chunk in records.chunked(BATCH)) {
+        for (chunk in batches(records)) {
             val body = buildJsonObject {
                 put("writes", buildJsonArray {
                     chunk.forEach { r ->
@@ -185,6 +199,7 @@ class FirestoreRecords(
 
     companion object {
         const val BATCH = 100
+        const val MAX_BATCH_BYTES = 4 * 1024 * 1024
         private const val PAGE = 300
         private const val MAX_PAGES = 200
         private val UID = Regex("[A-Za-z0-9_-]{1,128}")

@@ -15,7 +15,7 @@ class ProfileSyncRulesTest {
         ProfileSyncRules.apply(current, act, up, del) { it }
 
     @Test fun `new and changed profiles are applied`() {
-        val out = apply(listOf(admin, kid), up = listOf(p("new", ProfileRole.Standard), kid.copy(name = "Samu")))
+        val out = apply(listOf(admin, kid), up = listOf(p("new", ProfileRole.Standard), kid.copy(name = "Samu")), act = ProfileId("admin"))
         assertEquals(setOf(ProfileId("new"), ProfileId("kid")), out.applied)
         assertEquals("Samu", out.entries.first { it.id == ProfileId("kid") }.name)
         assertEquals(3, out.entries.size)
@@ -27,12 +27,22 @@ class ProfileSyncRulesTest {
         assertEquals(ProfileRole.Child, out.entries.first { it.id == active }.role)
     }
 
-    @Test fun `a non active profile may be promoted and the active one may be demoted`() {
+    @Test fun `a non active profile may be promoted but the active one never changes role`() {
         val std = p("std", ProfileRole.Standard)
         val promoted = apply(listOf(admin, kid, std), up = listOf(std.copy(role = ProfileRole.Administrator)))
         assertEquals(ProfileRole.Administrator, promoted.entries.first { it.id == ProfileId("std") }.role)
         val demoted = apply(listOf(admin, std), up = listOf(std.copy(role = ProfileRole.Child)), act = ProfileId("std"))
-        assertEquals(ProfileRole.Child, demoted.entries.first { it.id == ProfileId("std") }.role)
+        assertTrue(demoted.applied.isEmpty())
+        assertEquals(ProfileRole.Standard, demoted.entries.first { it.id == ProfileId("std") }.role)
+    }
+
+    @Test fun `an active restricted profile is not changed at all until it is no longer in use`() {
+        val out = apply(listOf(admin, kid), up = listOf(kid.copy(name = "Renamed")))
+        assertTrue(out.applied.isEmpty())
+        assertEquals("kid", out.entries.first { it.id == active }.name)
+        // An active unrestricted profile may still be renamed.
+        val renamed = apply(listOf(admin, kid), up = listOf(admin.copy(name = "Mum")), act = ProfileId("admin"))
+        assertEquals("Mum", renamed.entries.first { it.id == ProfileId("admin") }.name)
     }
 
     @Test fun `the last administrator cannot be demoted or deleted`() {

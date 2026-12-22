@@ -39,6 +39,12 @@ class SyncCodecTest {
         assertEquals(0, p.avatar)
     }
 
+    @Test fun `a malformed policy list rejects the record instead of dropping restrictions`() {
+        assertNull(SyncCodec.decodeProfile(pid, """{"name":"A","role":"Child","denied":"x"}"""))
+        assertNull(SyncCodec.decodeProfile(pid, """{"name":"A","role":"Child","denied":{}}"""))
+        assertNotNull(SyncCodec.decodeProfile(pid, """{"name":"A","role":"Child"}"""))
+    }
+
     @Test fun `policy lists are bounded`() {
         val ids = (1..SyncCodec.MAX_POLICY_IDS + 1).joinToString(",") { "\"xt:$it\"" }
         assertNull(SyncCodec.decodeProfile(pid, """{"name":"A","role":"Child","allowed":[$ids]}"""))

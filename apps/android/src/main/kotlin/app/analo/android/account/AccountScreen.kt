@@ -125,6 +125,9 @@ private fun SignedIn(email: String, ui: AccountUi, vm: AccountViewModel, onBack:
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AnaloButton(stringResource(R.string.sync_now), vm::syncSoon, Modifier.focusRequester(first), enabled = sync !is SyncStatus.Running)
         AnaloButton(stringResource(R.string.account_sign_out), vm::signOut)
+        if ((sync as? SyncStatus.Failed)?.reason == SyncFailure.OtherAccountData) {
+            AnaloButton(stringResource(R.string.sync_adopt), vm::adoptLocalData)
+        }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AnaloButton(
@@ -161,6 +164,7 @@ private fun syncText(status: SyncStatus): String = when (status) {
             SyncFailure.Rejected -> R.string.sync_failed_rejected
             SyncFailure.Server -> R.string.sync_failed_server
             SyncFailure.NotConfigured -> R.string.sync_failed_not_configured
+            SyncFailure.OtherAccountData -> R.string.sync_failed_other_account
         },
     )
 }

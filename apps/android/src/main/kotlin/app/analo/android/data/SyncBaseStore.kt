@@ -15,6 +15,13 @@ class SyncBaseStore(context: Context) {
     val deviceId: String
         get() = prefs.getString("device", null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("device", it).commit() }
 
+    /** The account this device's data was first synced with, or null when it never was. */
+    val owner: String? get() = prefs.getString("owner", null)
+
+    fun setOwner(uid: String) { prefs.edit().putString("owner", uid).commit() }
+
+    fun clearOwner() { prefs.edit().remove("owner").commit() }
+
     @Synchronized
     fun load(uid: String): Map<SyncKey, String?> {
         val raw = prefs.getString("base:$uid", null) ?: return emptyMap()

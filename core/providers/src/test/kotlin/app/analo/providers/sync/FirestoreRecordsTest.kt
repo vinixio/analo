@@ -73,6 +73,20 @@ class FirestoreRecordsTest {
         assertEquals("Bearer T", n.posts[0].third["Authorization"])
     }
 
+    @Test fun `large payloads are split into several commits by size`() = runTest {
+        val n = Net()
+        val big = "x".repeat(300_000)
+        val records = (1..30).map { SyncRecord(SyncKey(SyncKind.Favorites, "p$it"), 1, "dev", false, big) }
+        assertIs<SyncResult.Ok<Unit>>(repo(n).write("u1", "T", records))
+        assertTrue(n.posts.size >= 3)
+        assertTrue(n.posts.all { it.second.length < 5 * 1024 * 1024 })
+    }
+
+    @Test fun `a listing that is still paging after the page limit is refused instead of truncated`() = runTest {
+        val n = Net(ArrayDeque((1..500).map { PostResponse(200, """{"documents":[],"nextPageToken":"T$it"}""") }))
+        assertIs<SyncResult.Failed>(repo(n).list("u1", "TOKEN"))
+    }
+
     @Test fun `write failure stops and reports`() = runTest {
         val n = Net(postCode = 403)
         val r = repo(n).write("u1", "T", listOf(SyncRecord(SyncKey(SyncKind.Profile, "p"), 1, "d", false, "{}")))

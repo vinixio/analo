@@ -76,8 +76,10 @@ class LocalSyncData(
                     series.replace(id, s); true
                 }?.let { if (it) done += c.key }
                 SyncKind.Progress -> {
-                    // Progress rows are never deleted one by one, so a remote tombstone is ignored (and the next
-                    // sync uploads the local row again, which is the safe direction).
+                    // Progress rows are never deleted one by one, so a remote tombstone keeps the local row: it is reported
+                    // as handled (the base records the tombstone), which makes the next run see the local row as a change
+                    // and upload it again. That is the safe direction.
+                    if (raw == null) { done += c.key; continue }
                     val key = SyncCodec.parseProgressKey(c.key)
                     if (key != null && raw != null && key.profile in known) {
                         SyncCodec.decodeProgress(key, raw)?.let { progressItems += it; progressKeys += c.key }

@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         // Flush this device's latest state (progress, favorites) to the account when the app leaves the foreground.
         val app = container
         if (app.account.state.value is app.analo.android.data.AccountState.SignedIn) {
-            app.scope.launch { app.sync.syncNow() }
+            if (!isChangingConfigurations) app.scope.launch { app.sync.syncNow(force = false) }
         }
     }
 

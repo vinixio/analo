@@ -30,49 +30,49 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** OkHttp implementation of [JsonPoster]. Bodies carry passwords, so nothing here is ever logged. */
+/** OkHttp implementation of [JsonPoster] and [JsonGetter]. Bodies carry passwords, so nothing here is ever logged. */
 class OkHttpJsonPoster(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build(),
 ) : JsonPoster, JsonGetter {
-    override suspend fun post(url: String, json: String, headers: Map<String, String>): PostResponse =
-        suspendCancellableCoroutine { cont ->
-            val type = (headers["Content-Type"] ?: "application/json").toMediaType()
-            val builder = Request.Builder().url(url).post(json.toRequestBody(type))
-            headers.forEach { (k, v) -> if (k != "Content-Type") builder.header(k, v) }
-            val call = client.newCall(builder.build())
-            cont.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) { if (cont.isActive) cont.resumeWithException(e) }
-                override fun onResponse(call: Call, response: Response) {
-                    response.use {
-                        val source = it.body.source()
-                        source.request(MAX_BODY + 1)
-                        val body = if (source.buffer.size > MAX_BODY) "" else source.readUtf8()
-                        if (cont.isActive) cont.resume(PostResponse(it.code, body))
-                    }
-                }
-            })
-        }
+    override suspend fun post(url: String, json: String, headers: Map<String, String>): PostResponse {
+        val type = (headers["Content-Type"] ?: "application/json").toMediaType()
+        val builder = Request.Builder().url(url).post(json.toRequestBody(type))
+        headers.forEach { (k, v) -> if (k != "Content-Type") builder.header(k, v) }
+        return execute(builder.build())
+    }
 
-    override suspend fun get(url: String, headers: Map<String, String>): PostResponse =
-        suspendCancellableCoroutine { cont ->
-            val builder = Request.Builder().url(url).get()
-            headers.forEach { (k, v) -> builder.header(k, v) }
-            val call = client.newCall(builder.build())
-            cont.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) { if (cont.isActive) cont.resumeWithException(e) }
-                override fun onResponse(call: Call, response: Response) {
-                    response.use {
+    override suspend fun get(url: String, headers: Map<String, String>): PostResponse {
+        val builder = Request.Builder().url(url).get()
+        headers.forEach { (k, v) -> builder.header(k, v) }
+        return execute(builder.build())
+    }
+
+    /**
+     * Reading the body can fail too (connection dropped mid-way). Every failure must resume the continuation: an
+     * exception escaping onResponse is only logged by OkHttp and would leave the caller suspended forever.
+     */
+    private suspend fun execute(request: Request): PostResponse = suspendCancellableCoroutine { cont ->
+        val call = client.newCall(request)
+        cont.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) { if (cont.isActive) cont.resumeWithException(e) }
+            override fun onResponse(call: Call, response: Response) {
+                response.use {
+                    val result = try {
                         val source = it.body.source()
                         source.request(MAX_BODY + 1)
-                        val body = if (source.buffer.size > MAX_BODY) "" else source.readUtf8()
-                        if (cont.isActive) cont.resume(PostResponse(it.code, body))
+                        Result.success(PostResponse(it.code, if (source.buffer.size > MAX_BODY) "" else source.readUtf8()))
+                    } catch (e: IOException) {
+                        Result.failure(e)
+                    } catch (e: RuntimeException) {
+                        Result.failure(IOException("unreadable response", e))
                     }
+                    if (cont.isActive) result.fold({ v -> cont.resume(v) }, { e -> cont.resumeWithException(e) })
                 }
-            })
-        }
+            }
+        })
+    }
 
     private companion object { const val MAX_BODY = 8L * 1024 * 1024 }
 }
@@ -136,19 +136,23 @@ class AccountRepository(
     class Credentials(val uid: String, val idToken: String) { override fun toString() = "Credentials(uid=$uid)" }
 
     private val tokenLock = Mutex()
-    private var cached: Pair<Credentials, Long>? = null
+
+    /** Bumped on every sign-in and sign-out, so a refresh that was in flight cannot revive a session that has ended. */
+    @Volatile private var sessionGeneration = 0
+    @Volatile private var cached: Triple<Credentials, Long, Int>? = null
 
     suspend fun credentials(now: Long = System.currentTimeMillis()): AccountResult<Credentials> = tokenLock.withLock {
-        cached?.takeIf { it.second - TOKEN_MARGIN_MS > now }?.let { return AccountResult.Ok(it.first) }
+        val generation = sessionGeneration
+        cached?.takeIf { it.third == generation && it.second - TOKEN_MARGIN_MS > now }?.let { return AccountResult.Ok(it.first) }
         val uid = prefs.getString("uid", null)
         val refresh = prefs.getString("refresh", null)?.let { runCatching { SecretCipher.decrypt(it) }.getOrNull() }
         if (uid == null || refresh == null) return AccountResult.Failed(AccountError.WrongCredentials)
         when (val r = api.refresh(refresh)) {
             is AccountResult.Failed -> r
             is AccountResult.Ok -> {
-                if (r.value.uid != uid) return AccountResult.Failed(AccountError.WrongCredentials)
+                if (r.value.uid != uid || generation != sessionGeneration) return AccountResult.Failed(AccountError.WrongCredentials)
                 val c = Credentials(uid, r.value.idToken)
-                cached = c to (now + r.value.expiresInSeconds * 1000)
+                cached = Triple(c, now + r.value.expiresInSeconds * 1000, generation)
                 // Firebase may rotate the refresh token; keep the newest one.
                 if (r.value.refreshToken != refresh) prefs.edit().putString("refresh", SecretCipher.encrypt(r.value.refreshToken)).commit()
                 AccountResult.Ok(c)
@@ -157,6 +161,7 @@ class AccountRepository(
     }
 
     fun signOut() {
+        sessionGeneration++
         cached = null
         prefs.edit().clear().commit()
         if (_state.value !is AccountState.NotConfigured) _state.value = AccountState.SignedOut
@@ -183,6 +188,8 @@ class AccountRepository(
         is AccountResult.Ok -> {
             val t = result.value
             val session = AccountSession(t.uid, t.email)
+            sessionGeneration++
+            cached = null
             prefs.edit().putString("uid", t.uid).putString("email", t.email).putString("refresh", SecretCipher.encrypt(t.refreshToken)).commit()
             _state.value = AccountState.SignedIn(session)
             AccountResult.Ok(session)

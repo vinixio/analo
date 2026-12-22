@@ -217,6 +217,8 @@
     <string name="sync_failed_rejected">No se pudo sincronizar: la cuenta no tiene acceso.</string>
     <string name="sync_failed_server">No se pudo sincronizar: el servicio tuvo un problema. Inténtalo más tarde.</string>
     <string name="sync_failed_not_configured">La sincronización no está disponible en esta versión.</string>
+    <string name="sync_failed_other_account">Este dispositivo tiene perfiles e historial de otra cuenta, así que no se subió nada. Puedes combinarlos con esta cuenta.</string>
+    <string name="sync_adopt">Combinar este dispositivo con la cuenta</string>
     <string name="sync_note">Perfiles, favoritos, preferencias de audio y subtítulos y punto de reproducción se guardan en tu cuenta y el operador del servicio puede leerlos. La fuente IPTV y el PIN aún no se sincronizan.</string>
     <string name="account_err_purge">No se pudieron borrar tus datos en la nube, así que no se eliminó nada. Inténtalo de nuevo.</string>
 </resources>
