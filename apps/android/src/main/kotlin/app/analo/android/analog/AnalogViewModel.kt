@@ -39,6 +39,7 @@ import app.analo.domain.profile.Authorization
 import app.analo.domain.profile.Profile
 import app.analo.domain.profile.ProfileId
 import app.analo.domain.profile.ProfileRole
+import app.analo.domain.profile.StartScreen
 import app.analo.domain.security.PinPolicy
 import app.analo.domain.security.PinResult
 import app.analo.providers.ImportFailureReason
@@ -179,7 +180,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
             val gate = p.role == ProfileRole.Administrator
             AnalogUiState(
                 AnalogState.initial(emptyList()), p,
-                destination = if (gate) Destination.Profiles else Destination.Live,
+                destination = if (gate) Destination.Profiles else startDestination(p),
                 startupGate = gate,
             )
         },
@@ -188,7 +189,19 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     private var restoredKey: Pair<Int, ProfileId>? = null
     private var firstPinEntry: String? = null
 
+    /** Where a profile opens. Movies and series need no player, so nothing starts playing behind them. */
+    private fun startDestination(p: Profile) = when (p.startScreen) {
+        StartScreen.Live -> Destination.Live
+        StartScreen.Movies -> Destination.Movies
+        StartScreen.Series -> Destination.Series
+    }
+
+    private fun refreshFor(d: Destination) {
+        if (d == Destination.Movies) refreshContinue() else if (d == Destination.Series) refreshSeriesContinue()
+    }
+
     init {
+        refreshFor(_state.value.destination)
         viewModelScope.launch {
             // Re-evaluated whenever the catalog or the active profile changes.
             kotlinx.coroutines.flow.combine(container.catalog.snapshot, profileRepo.state, container.review.reviewed, container.sync.revision) { c, p, r, _ -> Triple(c, p, r) }
@@ -442,11 +455,17 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
 
     fun switchProfile(id: ProfileId) {
         val target = profileRepo.state.value.profiles.firstOrNull { it.id == id } ?: return
-        if (target.id == _state.value.profile.id && !_state.value.startupGate) { go(Destination.Live); return }
+        if (target.id == _state.value.profile.id && !_state.value.startupGate) { openStart(target); return }
         // Administrator profiles are protected once a PIN exists; others never expose admin rights.
         if (target.role == ProfileRole.Administrator && security.requiresPin()) {
             prompt(PinPurpose.SwitchProfile(id), PinStep.Verify)
         } else completeSwitch(id)
+    }
+
+    private fun openStart(p: Profile) {
+        val d = startDestination(p)
+        go(d)
+        refreshFor(d)
     }
 
     private fun completeSwitch(id: ProfileId) {
@@ -454,7 +473,9 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         container.progress.end()
         if (_state.value.isAdministrator) security.lock()
         profileRepo.setActive(id)
-        _state.update { it.copy(destination = Destination.Live, pinPrompt = null, startupGate = false) }
+        val target = profileRepo.state.value.profiles.first { it.id == id }
+        _state.update { it.copy(destination = startDestination(target), pinPrompt = null, startupGate = false) }
+        refreshFor(startDestination(target))
         refreshSecurityFlags()
     }
 
@@ -468,6 +489,12 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         if (!_state.value.canManageProfiles) return false
         security.touch()
         return profileRepo.create(name, role, avatar)
+    }
+
+    fun setProfileStartScreen(id: ProfileId, screen: StartScreen): Boolean {
+        if (!_state.value.canManageProfiles) return false
+        security.touch()
+        return profileRepo.setStartScreen(id, screen)
     }
 
     fun deleteProfile(id: ProfileId): Boolean {

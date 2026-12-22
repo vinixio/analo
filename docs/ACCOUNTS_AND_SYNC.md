@@ -106,3 +106,7 @@ Where this differs from the proposal above, this section is what the code does.
 1. ~~Backend~~ Firebase (decided), Firestore location **nam5** (United States; owner decision, users are mostly in the Americas), production mode with the rules in `backend/firebase/firestore.rules`. PIN verifier syncs, encrypted (decided). Adult-responsibility text (decided, wording above).
 2. ~~Create `analo-dev`~~ Done (Authentication email + password, Firestore `(default)` in nam5, rules deployed). Still open: restrict the API key in Google Cloud Console, and create `analo-prod` before a release.
 3. Legal owner of the service and the final privacy policy text (the adult-responsibility statement is in, a full policy is not).
+
+### Profile start screen
+
+The profile record carries a `start` field (`Live`, `Movies` or `Series`). A missing or unknown value is read as `Live`, so older clients and older records stay compatible. It follows the same safety rules as the rest of the profile (an active restricted profile is never changed by the cloud).

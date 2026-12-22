@@ -47,6 +47,7 @@ import app.analo.domain.profile.Profile
 import app.analo.domain.profile.ProfileId
 import app.analo.domain.profile.ProfileRole
 import app.analo.domain.profile.ProfileRules
+import app.analo.domain.profile.StartScreen
 
 @Composable
 fun roleLabel(role: ProfileRole): String = stringResource(
@@ -77,6 +78,7 @@ fun ProfilesScreen(
     onManage: () -> Unit,
     onCreate: (String, ProfileRole, Int) -> Boolean,
     onSetAvatar: (ProfileId, Int) -> Unit,
+    onSetStart: (ProfileId, StartScreen) -> Unit,
     onDelete: (ProfileId) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -129,6 +131,7 @@ fun ProfilesScreen(
                     target,
                     canRemove = state.canManageProfiles && target.id != state.profile.id && ProfileRules.canDelete(state.profiles, target),
                     onAvatar = { onSetAvatar(target.id, it) },
+                    onStart = { onSetStart(target.id, it) },
                     onDelete = { onDelete(target.id); panel = Panel.None },
                     onClose = { panel = Panel.None },
                 )
@@ -240,7 +243,7 @@ private fun CreatePanel(onCreate: (String, ProfileRole, Int) -> Boolean, onCance
 }
 
 @Composable
-private fun EditPanel(profile: Profile, canRemove: Boolean, onAvatar: (Int) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
+private fun EditPanel(profile: Profile, canRemove: Boolean, onAvatar: (Int) -> Unit, onStart: (StartScreen) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }
     val entry = remember(profile.id) { FocusRequester() }
     LaunchedEffect(profile.id) { runCatching { entry.requestFocus() } }
@@ -248,6 +251,12 @@ private fun EditPanel(profile: Profile, canRemove: Boolean, onAvatar: (Int) -> U
         BasicText("${profile.name} · ${roleLabel(profile.role)}", style = AnaloTheme.typography.sectionTitle)
         BasicText(stringResource(R.string.profiles_choose_avatar), style = AnaloTheme.typography.metadata)
         AvatarChooser(profile.avatar, onAvatar)
+        BasicText(stringResource(R.string.profiles_start_heading), style = AnaloTheme.typography.metadata)
+        Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StartScreen.entries.forEach { s ->
+                AnaloButton(stringResource(startLabel(s)), { onStart(s) }, selected = profile.startScreen == s)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (canRemove) {
                 // Destructive action: first press asks for confirmation, second removes (PRD F05).
@@ -259,4 +268,10 @@ private fun EditPanel(profile: Profile, canRemove: Boolean, onAvatar: (Int) -> U
             AnaloButton(stringResource(R.string.profiles_done), onClose)
         }
     }
+}
+
+private fun startLabel(s: StartScreen) = when (s) {
+    StartScreen.Live -> R.string.start_live
+    StartScreen.Movies -> R.string.start_movies
+    StartScreen.Series -> R.string.start_series
 }

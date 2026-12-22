@@ -176,3 +176,9 @@ Household acceptance: a traditional viewer can launch the app, watch TV, switch 
 - Device-specific button codes, long-press reliability, playback capability and boot/wake behavior are not guaranteed. Validate the actual Xiaomi model.
 - Keep Android input adapters separate from the semantic actions so that a later Apple/Roku client can implement equivalent behavior without copying Android keycodes.
 - Do not claim these features are implemented until the corresponding tests pass.
+
+## Start-up profile picker and start screen
+
+- If the profile remembered from the last session is the Administrator, the app opens on "Who is watching?" instead of live TV, even when no PIN exists. Until a profile is chosen there is no navigation bar, BACK does nothing, and the session is not treated as administrator (no Settings, no profile management). Choosing the Administrator asks for the PIN when one is set.
+- Standard, Child and Guest profiles open directly on their start screen.
+- Each profile has a start screen (Live TV, Movies or Series), chosen by the Administrator in "Manage profiles" and synced with the account as part of the profile record. It is a presentation preference only; it never grants access.
