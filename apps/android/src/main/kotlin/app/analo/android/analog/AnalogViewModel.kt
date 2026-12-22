@@ -333,6 +333,12 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         if (!liveReady(s)) s else s.copy(numberEntry = NumberEntry.dial(), infoVisible = false)
     }
 
+    /** Quick-menu shortcut: return to live and open the on-screen dial in one step. */
+    fun openDialFromMenu() = _state.update { s ->
+        val live = s.copy(destination = Destination.Live)
+        if (!liveReady(live)) live else live.copy(numberEntry = NumberEntry.dial(), infoVisible = false)
+    }
+
     fun dialSpin(step: Int) = _state.update { s -> s.numberEntry?.takeIf { it.dialing }?.let { s.copy(numberEntry = it.spin(step)) } ?: s }
     fun dialMore() = _state.update { s -> s.numberEntry?.takeIf { it.dialing }?.let { s.copy(numberEntry = it.moreDigits()) } ?: s }
     fun dialFewer() = _state.update { s -> s.numberEntry?.takeIf { it.dialing }?.let { s.copy(numberEntry = it.fewerDigits()) } ?: s }

@@ -1,16 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="menu_title">Menú rápido</string>
     <string name="menu_movies">Películas</string>
     <string name="nav_live_tv">TV en vivo</string>
     <string name="splash_tagline">Del ayer al hoy.</string>
     <string name="nav_guide">Guía</string>
     <string name="nav_settings">Ajustes</string>
     <string name="menu_series">Series</string>
-    <string name="menu_guide">Guía de programación</string>
-    <string name="menu_settings">Configuración</string>
-    <string name="menu_return_to_live">Volver a la TV</string>
-    <string name="menu_unavailable">Aún no disponible</string>
     <string name="empty_title">No hay canales disponibles</string>
     <string name="empty_hint">Pulsa Atrás para abrir el menú.</string>
     <string name="state_loading">Cargando canales…</string>
@@ -48,7 +43,6 @@
 
     <string name="action_cancel">Cancelar</string>
     <string name="menu_profiles">Perfiles</string>
-    <string name="menu_profile_label">Perfil: %1$s</string>
     <string name="profiles_title">Perfiles</string>
     <string name="profiles_whos_watching">¿Quién está viendo?</string>
     <string name="profiles_manage_title">Administrar perfiles</string>
@@ -258,4 +252,7 @@
     <string name="guide_before">Antes</string>
     <string name="guide_after">Después</string>
     <string name="guide_range">%1$s – %2$s</string>
+    <string name="menu_go_to_channel">Ir al canal número</string>
+    <string name="settings_parental_note">Elige qué puede ver cada perfil. Se protege con el PIN de administrador si hay uno.</string>
+    <string name="settings_parental_open">Abrir control parental</string>
 </resources>
