@@ -10,6 +10,8 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -30,6 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.analo.designsystem.AnaloTheme
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -88,7 +94,10 @@ fun PosterCard(
     artwork: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
+    /** Short text drawn inside the poster, bottom left (for example elapsed time), so the title below never moves. */
+    badge: String? = null,
+    /** 0..1 watched fraction, drawn as a thin bar along the bottom edge of the poster. */
+    progress: Float? = null,
 ) {
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -117,6 +126,16 @@ fun PosterCard(
                     modifier = Modifier.padding(12.dp),
                 )
             }
+            if (badge != null || progress != null) {
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0xB30B111B)).padding(horizontal = 8.dp, vertical = 6.dp)) {
+                    if (badge != null) BasicText(badge, style = AnaloTheme.typography.metadata.copy(color = c.textPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (progress != null) {
+                        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.outline)) {
+                            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(4.dp).background(c.textPrimary))
+                        }
+                    }
+                }
+            }
         }
         BasicText(
             title,
@@ -125,6 +144,19 @@ fun PosterCard(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 8.dp).background(if (focused) c.accent else c.surface.copy(alpha = 0f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
         )
-        if (subtitle != null) BasicText(subtitle, style = AnaloTheme.typography.metadata, maxLines = 1, modifier = Modifier.padding(top = 2.dp, start = 4.dp))
     }
+}
+
+/**
+ * Keeps a whole shelf (its heading included) on screen while any card in it has focus. Without this the list scrolls
+ * only far enough to show the focused card and the heading slides under the screen title.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun Modifier.keepShelfVisible(): Modifier {
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    return this
+        .bringIntoViewRequester(requester)
+        .onFocusChanged { if (it.hasFocus) scope.launch { requester.bringIntoView() } }
 }
