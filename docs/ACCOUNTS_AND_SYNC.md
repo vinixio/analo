@@ -1,6 +1,6 @@
 # Accounts and cross-device sync (design proposal)
 
-Status: **design approved in part, nothing implemented.** Owner decisions: managed backend = **Firebase** (Spark free plan; changed from Supabase on 2026-12-21 because it allows separate free dev and prod projects and does not share users with another app); the account syncs profiles, favorites,
+Status: **sign-in and sign-up (milestone B) and sync of profiles, favorites, preferences and progress (milestone C) are implemented; the encrypted IPTV source and PIN verifier (milestone D) are planned.** Section 10 records what the code actually does and where it deviates from this proposal. Owner decisions: managed backend = **Firebase** (Spark free plan; changed from Supabase on 2026-12-21 because it allows separate free dev and prod projects and does not share users with another app); the account syncs profiles, favorites,
 audio/subtitle preferences, playback position, the IPTV source **and the admin PIN verifier** (end-to-end encrypted, section 6).
 
 ## 1. Deviation from the current architecture
@@ -19,7 +19,7 @@ Decided: **Firebase** (Authentication with email + password, and Cloud Firestore
 
 What the owner must provide (never commit these):
 
-- Two Firebase projects (`analo-dev`, later `analo-prod`) created with the owner Google account, and the `google-services.json` of the dev project (not committed to the public repo without the owner approval).
+- Two Firebase projects (`analo-dev`, later `analo-prod`) created with the owner Google account. `google-services.json` is not needed (the app uses the REST APIs, section 10) and must not be committed.
 - Firebase client config is not secret; security comes from the Security Rules. Admin/service-account keys must never ship in the app or the repo.
 - Decide auth methods (email + password, magic link, Google), password rules and email templates in Spanish and English.
 
@@ -80,16 +80,29 @@ Provider credentials are the most sensitive data. The server must not be able to
 ## 9. Milestones
 
 1. **A. Interface redesign** (separate proposal; waiting for reference screenshots of the target look).
-2. **B. Auth**: sign-up, sign-in, sign-out, token storage in Keystore, account screen. No data sync yet.
-3. **C. Sync of profiles, favorites, preferences and progress** with the outbox and conflict rule, plus resume-from-other-device.
+2. **B. Auth (done)**: sign-up, sign-in, sign-out, token storage in Keystore, account screen. No data sync yet.
+3. **C. Sync (done, see section 10 for the deviations)** of profiles, favorites, preferences and progress** with the outbox and conflict rule, plus resume-from-other-device.
 4. **D. Encrypted IPTV source sync.**
 
 Each milestone has unit tests for the sync rules (conflicts, tombstones, default-deny on missing policy, no secrets in logs),
 emulator verification, and a report. Cloud behavior cannot be proven without the owner Firebase project; until then only the
 local logic and a fake `SyncRepository` are testable.
 
-## 10. Open questions for the owner
+## 10. Implemented behavior (milestones B and C)
+
+Where this differs from the proposal above, this section is what the code does.
+
+- **No Firebase SDK.** The app uses the public REST APIs of Firebase Authentication and Firestore over OkHttp, so no Google Play services are needed (Android TV boxes often lack them) and no `google-services.json` is required. The only build input is the public API key and project id (`analo.firebase.apiKey`, `analo.firebase.projectId` in the git-ignored `local.properties`, or environment variables). Restrict the key to the app package and signing certificate in Google Cloud.
+- **Storage layout.** One flat collection `users/{uid}/records`; each record is a document `{kind, id, updatedAt, deviceId, deleted, payload}` whose id is `kind_<hash of id>`, so rules stay a single owner-only match. Kinds: `profile`, `favorites`, `media`, `series`, `progress`.
+- **Not end-to-end encrypted yet.** Profile names, roles, parental allow/deny lists, favorite ids, language preferences and playback positions are stored as readable JSON, protected in transit by TLS and by the Security Rules, but readable by whoever operates the Firebase project. The app says so on the Account screen. Only the IPTV source and the PIN verifier are planned to be encrypted client-side (milestone D); neither is synced yet.
+- **Merge model (no outbox).** Instead of tracking modification times in every store, each run compares the current local value, a stored fingerprint of the last agreed value, and the cloud value (a three-way merge, `SyncPlanner`). Only the side that changed wins; if both changed, the newer version wins (progress compares its own "last played" time, everything else compares the device clock when the change was noticed), ties go to the larger device id. On first contact with a record the cloud wins, so a fresh install never overwrites the account with defaults. Deletions are tombstones. Clock skew between devices can therefore mis-order a true conflict; this is a known limitation.
+- **When it runs.** At app start when signed in, right after sign-in or sign-up, when the app leaves the foreground, and on "Sync now". There is no continuous background sync and no "continue from another device" prompt yet; progress from another device is picked up at the next run.
+- **Safety rules when applying cloud data** (`ProfileSyncRules`, tested): the active profile is never deleted or promoted to a more privileged role, at least one administrator always remains, at most eight profiles exist, malformed or oversized records are skipped, and a Child or Guest profile still only sees explicitly allowed content (every read goes through `Authorization`). Signing in never grants administrator rights.
+- **Account deletion** first deletes every cloud record, then the sign-in account; if the data cannot be deleted nothing is deleted. Local data is never touched by signing out or deleting the account.
+- **Not verified:** the Firestore Security Rules have only been compiled and deployed, not exercised by a sync run against the real project; the end-to-end flow was verified on the emulator against a local fake server.
+
+## 11. Open questions for the owner
 
 1. ~~Backend~~ Firebase (decided), Firestore location **nam5** (United States; owner decision, users are mostly in the Americas), production mode with the rules in `backend/firebase/firestore.rules`. PIN verifier syncs, encrypted (decided). Adult-responsibility text (decided, wording above).
-2. Create `analo-dev` in the Firebase console, enable Authentication (email + password) and Firestore, and provide `google-services.json` for the dev app id `app.analo.dev`.
+2. ~~Create `analo-dev`~~ Done (Authentication email + password, Firestore `(default)` in nam5, rules deployed). Still open: restrict the API key in Google Cloud Console, and create `analo-prod` before a release.
 3. Legal owner of the service and the final privacy policy text (the adult-responsibility statement is in, a full policy is not).
