@@ -5,7 +5,7 @@
 | Version | 0.1 |
 | Date | 2026-12-22 |
 | Status | Planning only. No Roku code exists. Every platform statement is labeled. |
-| Decisions | ADR 007, 008, 009 Accepted; ADR 010, 011, 012 Proposed ([ARCHITECTURE.md](ARCHITECTURE.md) section 1) |
+| Decisions | ADR 007, 008, 009, 012, 013 Accepted; ADR 010, 011 Proposed ([ARCHITECTURE.md](ARCHITECTURE.md) section 1) |
 
 **Labels.** **Verified** = read on the official Roku developer documentation on 2026-12-22 (the page is cited; wording can change, so re-check before relying on a number). **Assumption** = believed but not confirmed. **Proposal** = ANALO's suggestion for the owner. A claim without a label is a statement about the ANALO repository.
 
@@ -100,17 +100,17 @@ Hiding categories in Organize reduces what is drawn, not what is downloaded and 
 
 Roku facts (Verified, [Remote control events / onKeyEvent](https://developer.roku.com/dev/docs/onkeyevent), [Certification](https://developer.roku.com/dev/docs/certification)): HOME is handled by the system and cannot be intercepted; BACK reaches `onKeyEvent` and should return false to let it bubble; the options key is the `*` button; dialogs intercept all keys except HOME and close with BACK or HOME; when the Video node has focus and the app handles no `*` event, a system overlay opens; replay (jump back about 10 to 25 seconds) arrives as an ordinary key event. Long-press detection is **not confirmed** (the handler receives press and release, which would allow timing, but this is unverified).
 
-### BACK at the app root: conflict for the owner
+### BACK at the app root: decided, option A (ADR 013)
 
 Roku certification criterion 4.6 (Verified): pressing BACK on the app's home screen must exit the app and return to the Roku home screen; one confirmation dialog immediately before exit is allowed. ANALO's analog mode uses **BACK to open the quick menu**.
 
-Options (none decided; owner approval needed):
+Owner decision (2026-12-22): **option A**. The options considered were:
 
 - **A. Exit with confirmation.** In analog live, BACK shows a single dialog "Exit ANALO?" with the quick menu reachable from `*`. Compliant; changes the Android semantics only on Roku.
 - **B. Quick menu doubles as the exit opportunity.** BACK opens the quick menu with "Exit ANALO" as an item, and BACK pressed again on the menu exits. Keeps discoverability and Android parity; may be judged as not exiting directly. Risk.
 - **C. Quick menu on `*`, BACK exits.** Fully compliant; relies on a key most users do not know, so the on-screen hint and the dial become the discoverable path.
 
-**Recommendation:** ask Roku certification support whether B is acceptable for a live-TV home screen; if not, use A with a visible "Options" hint. The decision does not alter any Android behavior.
+**Decision:** A. On Roku, BACK in analog live shows one "Exit ANALO?" dialog; the quick menu opens with `*`, with a visible on-screen hint, and remains reachable through the dial. Android is unchanged. B and C are not planned.
 
 ### Keys
 
@@ -165,7 +165,7 @@ Roku specifics:
 | B. Companion pairing: the TV shows a short one-time code and a web page or the Android app; the user types the source on a phone and it is delivered to the TV | Good | Needs a relay that carries the source once; it must be end-to-end encrypted to the TV's key and deleted after delivery; adds backend work and a privacy review | Highest; needs hosting and a threat model |
 | C. Receive the source through account sync | Good once Android has it | Encrypted source is **planned (milestone D), not implemented**; must stay client-side encrypted | Depends on milestone D and on Roku crypto (Assumption) |
 
-**Proposal (ADR 012):** build A first so Roku works alone; adopt C after milestone D if Roku can decrypt safely; build B only if the owner approves a relay. Record this as Proposed until decided.
+**Decision (ADR 012, owner approved 2026-12-22):** build A first so Roku works alone; adopt C after milestone D if Roku can decrypt safely; build B only if the owner approves a relay (not approved yet).
 
 How Roku would store it: the Registry, under its own section, in the smallest form (URL or host plus credentials), never in a log, never in the sync document. Honest boundary: anyone who can read the device's app data can read the source; ANALO cannot offer Keystore-level protection on Roku.
 
@@ -218,8 +218,8 @@ Gaps and risks (none blocks the plan; each is to be tested in Phase 0):
 
 ## 12. Open questions for the owner
 
-1. BACK at the app root: A, B or C (section 5).
-2. IPTV source entry: approve option A first, and decide on C and on the relay of B (section 8).
+1. Decided: BACK at the app root is option A (section 5).
+2. Decided order: keyboard first, then sync after milestone D; the relay of option B still needs approval (section 8).
 3. Roku sync feasibility gaps: TLS, session storage, API-key restriction (section 11).
 4. The exact logo source (vector or SVG) and the wordmark font and its license.
 5. Brand clearance and the repository license (already open in the repo).
