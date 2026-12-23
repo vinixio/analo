@@ -12,3 +12,6 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// The conformance tests read the shared fixtures, so a fixture change must re-run them.
+tasks.test { inputs.dir(rootProject.file("shared/fixtures")) }
