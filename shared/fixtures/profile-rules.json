@@ -1,0 +1,32 @@
+{
+  "contract": "profile-rules",
+  "version": 1,
+  "description": "Profile management invariants. At most 8 profiles; names are trimmed, inner whitespace collapsed to single spaces and cut to 24 characters, must be non empty and unique ignoring case; avatars are 0..7 and any other value falls back to 0; the last Administrator can never be deleted, and a profile that is not in the list cannot be deleted.",
+  "constants": { "maxProfiles": 8, "maxNameLength": 24, "avatarCount": 8 },
+  "normalizeName": [
+    { "name": "trims and collapses whitespace", "raw": "  Ana   Maria  ", "expect": "Ana Maria" },
+    { "name": "cuts to 24 characters", "raw": "abcdefghijklmnopqrstuvwxyz", "expect": "abcdefghijklmnopqrstuvwx" },
+    { "name": "blank becomes empty", "raw": "   ", "expect": "" }
+  ],
+  "normalizeAvatar": [
+    { "raw": 0, "expect": 0 },
+    { "raw": 7, "expect": 7 },
+    { "raw": 8, "expect": 0 },
+    { "raw": -1, "expect": 0 }
+  ],
+  "canCreate": [
+    { "name": "a new unique name is allowed", "existing": [["Admin", "Administrator"]], "newName": "Kids", "expect": true },
+    { "name": "an empty name is refused", "existing": [], "newName": "   ", "expect": false },
+    { "name": "a duplicate is refused ignoring case", "existing": [["Admin", "Administrator"]], "newName": "aDMIN", "expect": false },
+    { "name": "a duplicate after normalization is refused", "existing": [["Ana Maria", "Standard"]], "newName": "  ana   maria ", "expect": false },
+    { "name": "the ninth profile is refused", "existing": [["p1", "Administrator"], ["p2", "Standard"], ["p3", "Standard"], ["p4", "Standard"], ["p5", "Standard"], ["p6", "Standard"], ["p7", "Standard"], ["p8", "Standard"]], "newName": "p9", "expect": false },
+    { "name": "the eighth profile is allowed", "existing": [["p1", "Administrator"], ["p2", "Standard"], ["p3", "Standard"], ["p4", "Standard"], ["p5", "Standard"], ["p6", "Standard"], ["p7", "Standard"]], "newName": "p8", "expect": true }
+  ],
+  "canDelete": [
+    { "name": "the only administrator cannot be deleted", "existing": [["Admin", "Administrator"], ["Kid", "Child"]], "target": "Admin", "expect": false },
+    { "name": "a non administrator can be deleted", "existing": [["Admin", "Administrator"], ["Kid", "Child"]], "target": "Kid", "expect": true },
+    { "name": "an administrator can be deleted when another remains", "existing": [["Admin", "Administrator"], ["Second", "Administrator"]], "target": "Admin", "expect": true },
+    { "name": "a profile that is not in the list cannot be deleted", "existing": [["Admin", "Administrator"]], "target": "Ghost", "expect": false }
+  ],
+  "note": "Profiles in existing are [name, role] pairs; the profile id is the name. In canCreate cases the candidate name is newName."
+}

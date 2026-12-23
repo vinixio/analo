@@ -1,0 +1,35 @@
+name: Shared assets drift check
+
+# Fails when shared/design-tokens or shared/localization differ from what the Android sources generate
+# (docs/MULTIPLATFORM.md section 2). Android owns the values; this job only re-generates and compares.
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'core/designsystem/**'
+      - 'apps/android/src/main/res/**'
+      - 'shared/**'
+      - 'tools/**'
+      - '.github/workflows/shared-drift.yml'
+  push:
+    branches: [develop]
+    paths:
+      - 'core/designsystem/**'
+      - 'apps/android/src/main/res/**'
+      - 'shared/**'
+      - 'tools/**'
+      - '.github/workflows/shared-drift.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check shared tokens and localization
+        run: node tools/export-shared.mjs --check

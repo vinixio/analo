@@ -1,0 +1,43 @@
+{
+  "contract": "favorites",
+  "version": 1,
+  "description": "One profile's favorites: a newest-first list of stable content ids. toggle adds an absent id at the front or removes a present one, never duplicates, and keeps at most maxFavorites (the oldest is dropped). A favorite never grants access: select returns only favorites that are also in the candidate list and authorized for the profile (default-deny for Child and Guest), newest favorite first, collapsing duplicate candidates. Favorites are stored per profile; isolation between profiles is a requirement of the store, not of these pure functions.",
+  "constants": { "maxFavorites": 500 },
+  "toggle": [
+    { "name": "adding puts the newest first", "start": [], "toggle": ["a", "b", "c"], "expect": ["c", "b", "a"] },
+    { "name": "toggling a present id removes it", "start": ["c", "b", "a"], "toggle": ["b"], "expect": ["c", "a"] },
+    { "name": "toggling twice restores absence and never duplicates", "start": ["a"], "toggle": ["b", "b", "a", "a"], "expect": ["a"] },
+    { "name": "re-adding after removal makes it the newest", "start": ["b", "a"], "toggle": ["a", "a"], "expect": ["a", "b"] }
+  ],
+  "cap": [
+    { "name": "adding beyond the cap drops the oldest", "startCount": 500, "startPrefix": "f", "toggle": ["new"], "expectCount": 500, "expectFirst": "new", "expectLast": "f2", "expectContainsOldest": false },
+    { "name": "removing at the cap frees a slot", "startCount": 500, "startPrefix": "f", "toggle": ["f250"], "expectCount": 499, "expectFirst": "f500", "expectLast": "f1", "expectContainsOldest": true }
+  ],
+  "capNote": "startCount N with prefix p means the list [pN, p(N-1), ..., p1]: p1 is the oldest, pN the newest.",
+  "select": [
+    {
+      "name": "administrator sees every favorite that is a candidate, newest favorite first, without duplicates",
+      "role": "Administrator", "allowed": [], "denied": [],
+      "favorites": ["c3", "c1", "c2"], "candidates": ["c1", "c2", "c3", "c3", "c4"],
+      "expect": ["c3", "c1", "c2"]
+    },
+    {
+      "name": "denied overrides for every role",
+      "role": "Standard", "allowed": [], "denied": ["c1"],
+      "favorites": ["c1", "c2"], "candidates": ["c1", "c2"],
+      "expect": ["c2"]
+    },
+    {
+      "name": "a restricted profile only sees favorites that are explicitly allowed",
+      "role": "Child", "allowed": ["c2"], "denied": [],
+      "favorites": ["c1", "c2", "c3"], "candidates": ["c1", "c2", "c3"],
+      "expect": ["c2"]
+    },
+    {
+      "name": "a favorite that is not in the candidates is not returned",
+      "role": "Guest", "allowed": ["c1", "gone"], "denied": [],
+      "favorites": ["gone", "c1"], "candidates": ["c1"],
+      "expect": ["c1"]
+    }
+  ]
+}

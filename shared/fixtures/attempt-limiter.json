@@ -1,0 +1,51 @@
+{
+  "contract": "attempt-limiter",
+  "version": 1,
+  "description": "PIN attempt limiting. 5 free wrong attempts; the 5th starts a 30 s lockout, each further failure doubles it (60 s, 120 s, 240 s, 480 s) up to a 15 minute cap. While locked, every attempt (even with the right PIN) is refused and does not count. A correct PIN resets everything. Time is passed as atMs; remainingMs is lockedUntilMs minus atMs at the refused or locking attempt.",
+  "constants": {
+    "freeAttempts": 5,
+    "baseLockMs": 30000,
+    "maxLockMs": 900000
+  },
+  "pin": "1234",
+  "wrongPin": "0000",
+  "cases": [
+    {
+      "name": "five free attempts, then a 30 s lockout that doubles up to the 15 minute cap, then success resets",
+      "steps": [
+        { "atMs": 1000000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 4, "failures": 1, "lockedUntilMs": 0 } },
+        { "atMs": 1001000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 3, "failures": 2, "lockedUntilMs": 0 } },
+        { "atMs": 1002000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 2, "failures": 3, "lockedUntilMs": 0 } },
+        { "atMs": 1003000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 1, "failures": 4, "lockedUntilMs": 0 } },
+        { "atMs": 1004000, "pin": "0000", "expect": { "result": "Locked", "remainingMs": 30000, "failures": 5, "lockedUntilMs": 1034000 } },
+        { "atMs": 1014000, "pin": "1234", "expect": { "result": "Locked", "remainingMs": 20000, "failures": 5, "lockedUntilMs": 1034000 } },
+        { "atMs": 1034000, "pin": "0000", "expect": { "result": "Locked", "remainingMs": 60000, "failures": 6, "lockedUntilMs": 1094000 } },
+        { "atMs": 1094000, "pin": "0000", "expect": { "result": "Locked", "remainingMs": 120000, "failures": 7, "lockedUntilMs": 1214000 } },
+        { "atMs": 1214000, "pin": "0000", "expect": { "result": "Locked", "remainingMs": 240000, "failures": 8, "lockedUntilMs": 1454000 } },
+        { "atMs": 1454000, "pin": "0000", "expect": { "result": "Locked", "remainingMs": 480000, "failures": 9, "lockedUntilMs": 1934000 } },
+        { "atMs": 1934000, "pin": "0000", "expect": { "result": "Locked", "remainingMs": 900000, "failures": 10, "lockedUntilMs": 2834000 } },
+        { "atMs": 2834000, "pin": "0000", "expect": { "result": "Locked", "remainingMs": 900000, "failures": 11, "lockedUntilMs": 3734000 } },
+        { "atMs": 3734000, "pin": "1234", "expect": { "result": "Success", "failures": 0, "lockedUntilMs": 0 } }
+      ]
+    },
+    {
+      "name": "a correct PIN resets the failure count",
+      "steps": [
+        { "atMs": 1000000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 4, "failures": 1, "lockedUntilMs": 0 } },
+        { "atMs": 1001000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 3, "failures": 2, "lockedUntilMs": 0 } },
+        { "atMs": 1002000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 2, "failures": 3, "lockedUntilMs": 0 } },
+        { "atMs": 1003000, "pin": "1234", "expect": { "result": "Success", "failures": 0, "lockedUntilMs": 0 } },
+        { "atMs": 1004000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 4, "failures": 1, "lockedUntilMs": 0 } },
+        { "atMs": 1005000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 3, "failures": 2, "lockedUntilMs": 0 } },
+        { "atMs": 1006000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 2, "failures": 3, "lockedUntilMs": 0 } },
+        { "atMs": 1007000, "pin": "0000", "expect": { "result": "Wrong", "attemptsBeforeLock": 1, "failures": 4, "lockedUntilMs": 0 } }
+      ]
+    },
+    {
+      "name": "a correct PIN before any failure succeeds",
+      "steps": [
+        { "atMs": 1000000, "pin": "1234", "expect": { "result": "Success", "failures": 0, "lockedUntilMs": 0 } }
+      ]
+    }
+  ]
+}
