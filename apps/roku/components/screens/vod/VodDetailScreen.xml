@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Movie / series detail (stream S9a), Android "Netflix-style" page: backdrop, title, meta line, progress, Play/Resume +
+  favorite (+ Start over), synopsis and credits; series add a season row and an episode list.
+  Two ways to feed it (both optional, the host picks one; ports win when present):
+   1. ports: function-valued, set once: loadDetail(item, kind) -> detail or invalid; loadProgress(profileId, ids) ->
+      { id: progress }; isFavorite(profileId, id) -> boolean; toggleFavorite(profileId, id) -> boolean or invalid.
+      brs-node drops functions stored in a node field, so this path is NOT covered by the host tests and is unverified
+      on a device (PlayerController uses the same pattern).
+   2. signals and fields (plain SceneGraph, covered by the smoke test): the screen emits detailRequested /
+      progressRequested / favoriteToggleRequested; the host answers by setting detail (or loadState = "error"),
+      progressMap and isFavorite.
+  Not exercised on a device yet.
+-->
+<component name="VodDetailScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodFormat.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodLogic.brs" />
+    <interface>
+        <field id="kind" type="string" value="movies" />
+        <field id="item" type="assocarray" onChange="onItemSet" />
+        <field id="profile" type="assocarray" />
+        <field id="ports" type="assocarray" />
+        <!-- { seasons: [...], info: {...} }; setting it moves loadState to "loaded". -->
+        <field id="detail" type="assocarray" onChange="onDetailSet" />
+        <!-- Host-settable: { <content id>: progress } for the movie or the episodes; re-renders. -->
+        <field id="progressMap" type="assocarray" onChange="onProgressSet" />
+        <field id="isFavorite" type="boolean" value="false" onChange="onFavoriteSet" />
+        <field id="detailRequested" type="assocarray" alwaysNotify="true" />
+        <field id="progressRequested" type="assocarray" alwaysNotify="true" />
+        <field id="favoriteToggleRequested" type="assocarray" alwaysNotify="true" />
+        <!-- "idle" | "loading" | "loaded" | "error". -->
+        <field id="loadState" type="string" value="idle" onChange="render" />
+        <!-- { item, resumeMs, startOver, seriesId } for a movie or an episode. -->
+        <field id="playRequested" type="assocarray" alwaysNotify="true" />
+        <field id="backRequested" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <Poster id="backdrop" loadDisplayMode="scaleToZoom" opacity="0.55" />
+        <Rectangle id="scrim" />
+        <Label id="title" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <Label id="meta" wrap="false">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+        <Rectangle id="barTrack" visible="false" />
+        <Rectangle id="barFill" visible="false" />
+        <Label id="progressText" wrap="false" visible="false">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+        <Group id="actions" />
+        <Label id="message" wrap="true" visible="false">
+            <Font role="font" uri="font:MediumSystemFont" size="40" />
+        </Label>
+        <Label id="plot" wrap="true" maxLines="4">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+        <Label id="credits" wrap="true" maxLines="8">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+        <Group id="seasonClip">
+            <Group id="seasons" />
+        </Group>
+        <Label id="episodesHeading" wrap="false" visible="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="40" />
+        </Label>
+        <MarkupList id="episodes" itemComponentName="VodEpisodeItem" numRows="4" itemSize="[1200,72]" itemSpacing="[0,4]" drawFocusFeedback="false" visible="false" />
+    </children>
+</component>
