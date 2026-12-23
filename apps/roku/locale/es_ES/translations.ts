@@ -51,6 +51,28 @@
         <source>empty_title</source>
         <translation>No hay canales disponibles</translation>
     </message>
+    <!-- stream: home (begin) -->
+    <message>
+        <source>home_continue_empty</source>
+        <translation>Aún no has empezado nada. Lo que veas aparecerá aquí.</translation>
+    </message>
+    <message>
+        <source>home_favorites_empty</source>
+        <translation>Aún no tienes favoritos. Añade canales o títulos a favoritos para verlos aquí.</translation>
+    </message>
+    <message>
+        <source>movies_continue</source>
+        <translation>Seguir viendo</translation>
+    </message>
+    <message>
+        <source>favorites_title</source>
+        <translation>Favoritos</translation>
+    </message>
+    <message>
+        <source>detail_remove_continue</source>
+        <translation>Quitar de Seguir viendo</translation>
+    </message>
+    <!-- stream: home (end) -->
     <!-- stream: source (S7b) -->
     <message>
         <source>no_source_title</source>

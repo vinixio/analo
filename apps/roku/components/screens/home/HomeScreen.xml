@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Home screen: TopBar (Live TV, Movies, Series entry points) plus shelves Continue watching and Favorites.
+     Interface: the parent owns data and persistence and hands the screen snapshots; the screen only signals what the
+     viewer asked for. (A SceneGraph field cannot hold a function, so ports are snapshots in and signals out.)
+       in : profile, policy, catalog, progress, favorites   out: navigate, playRequested, removeRequested
+     Keys: LEFT/RIGHT move in a shelf, UP/DOWN move between the top bar and shelves, OK opens, OPTIONS (*) removes a
+     Continue watching card. BACK bubbles to the app. -->
+<component name="HomeScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/authorization.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/favorites.brs" />
+    <script type="text/brightscript" uri="pkg:/source/home/HomeLogic.brs" />
+    <interface>
+        <!-- { id, role, startScreen }. -->
+        <field id="profile" type="assocarray" onChange="scheduleRefresh" />
+        <!-- { allowed: [ids], denied: [ids] }. -->
+        <field id="policy" type="assocarray" onChange="scheduleRefresh" />
+        <!-- Content the home may show: [ { id, title, kind, posterUrl, seriesId, durationMs } ]. -->
+        <field id="catalog" type="array" onChange="scheduleRefresh" />
+        <!-- The active profile's progress records (store format; hidden and completed ones are filtered here). -->
+        <field id="progress" type="array" onChange="scheduleRefresh" />
+        <!-- The active profile's favorite content ids, newest first. -->
+        <field id="favorites" type="array" onChange="scheduleRefresh" />
+        <!-- Set to true to give the screen focus (first shelf with cards, else the top bar). -->
+        <field id="active" type="boolean" alwaysNotify="true" onChange="onActive" />
+        <!-- Signals. navigate: "live" | "movies" | "series". playRequested: { item, resumeMs }.
+             removeRequested: the content id removed from Continue watching (the parent persists hidden = true). -->
+        <field id="navigate" type="string" alwaysNotify="true" />
+        <field id="playRequested" type="assocarray" alwaysNotify="true" />
+        <field id="removeRequested" type="string" alwaysNotify="true" />
+        <!-- Applies pending changes now (the screen otherwise batches them for a few ms). -->
+        <function name="refreshNow" />
+        <!-- Key handling entry point (also used by the host smoke test). Returns true when the key was consumed. -->
+        <function name="handleKey" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <Group id="viewport">
+            <Group id="content">
+            <Group id="shelf_continue">
+                <Label id="continue_title" wrap="false">
+                    <Font role="font" uri="font:MediumBoldSystemFont" size="48" />
+                </Label>
+                <Label id="continue_hint" wrap="false" horizAlign="right" visible="false">
+                    <Font role="font" uri="font:MediumSystemFont" size="32" />
+                </Label>
+                <Label id="continue_empty" wrap="true" visible="false">
+                    <Font role="font" uri="font:MediumSystemFont" size="40" />
+                </Label>
+                <Group id="continue_clip">
+                    <Group id="continue_strip" />
+                </Group>
+            </Group>
+            <Group id="shelf_favorites">
+                <Label id="favorites_title" wrap="false">
+                    <Font role="font" uri="font:MediumBoldSystemFont" size="48" />
+                </Label>
+                <Label id="favorites_hint" wrap="false" horizAlign="right" visible="false">
+                    <Font role="font" uri="font:MediumSystemFont" size="32" />
+                </Label>
+                <Label id="favorites_empty" wrap="true" visible="false">
+                    <Font role="font" uri="font:MediumSystemFont" size="40" />
+                </Label>
+                <Group id="favorites_clip">
+                    <Group id="favorites_strip" />
+                </Group>
+            </Group>
+            </Group>
+        </Group>
+        <TopBar id="topBar" />
+        <Timer id="refreshTimer" duration="0.05" repeat="false" />
+    </children>
+</component>

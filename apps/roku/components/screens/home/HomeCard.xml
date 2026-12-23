@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- One card of a home shelf: poster (loaded only when loadImage is true), title and, for Continue Watching, a thin
+     progress bar. Focus is a ring plus a gap (a shape, never color alone), painted from the focused field set by
+     HomeScreen. Keep it cheap: six nodes, no animation. -->
+<component name="HomeCard" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <interface>
+        <!-- { title, posterUrl, percent } ; percent is 0..100 or -1 for no bar. -->
+        <field id="card" type="assocarray" onChange="refresh" />
+        <!-- The image is requested only while true (the shelf keeps it true for the visible window). -->
+        <field id="loadImage" type="boolean" value="false" onChange="refresh" />
+        <field id="focused" type="boolean" value="false" onChange="refresh" />
+        <field id="cardWidth" type="float" value="192" onChange="refresh" />
+        <field id="posterHeight" type="float" value="288" onChange="refresh" />
+    </interface>
+    <children>
+        <Rectangle id="ring" visible="false" />
+        <Rectangle id="gap" visible="false" />
+        <Rectangle id="placeholder" />
+        <Poster id="poster" loadDisplayMode="scaleToFit" visible="false" />
+        <Rectangle id="barTrack" visible="false" />
+        <Rectangle id="barFill" visible="false" />
+        <Label id="title" wrap="false" vertAlign="top">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+    </children>
+</component>
