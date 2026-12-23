@@ -222,3 +222,9 @@ $env:ROKU_DEV_PASSWORD = "..."         # optional; asked interactively if missin
 The password is read from the environment or a prompt, and is never stored in the repository. The script uses the
 developer web installer (user `rokudev`, digest authentication) and ECP port 8060. It has not yet been run against a
 real Roku by the author; report any problem on the first run. The Roku and the computer must be on the same network.
+
+## Adding a test suite
+
+`npm test` runs `tests/run-all.mjs`, which runs every `tests/run-*.mjs` file as one suite. To add a suite, add
+`tests/run-<name>.mjs` (and its `.brs` files in `tests/<name>/`); do not edit the `test` script. A suite must exit
+non-zero on any failure.
