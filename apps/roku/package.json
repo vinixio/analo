@@ -5,9 +5,14 @@
   "description": "ANALO for Roku (BrightScript / SceneGraph). Planning in docs/ROKU.md.",
   "scripts": {
     "build": "bsc --project bsconfig.json",
-    "lint": "bsc --project bsconfig.json --noEmit"
+    "lint": "bsc --project bsconfig.json --noEmit",
+    "test": "node tests/run.mjs"
   },
   "devDependencies": {
-    "brighterscript": "^0.70.0"
+    "brighterscript": "^0.70.0",
+    "brs-node": "^2.7.3"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
