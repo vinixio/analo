@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Movies / Series browse (stream S9a). Category tabs on top (text links), a poster grid below.
+  Pure interface: the host passes already-authorized categories and handles the signals; nothing here reads storage or
+  the network. Not exercised on a device yet: grid focus speed and memory are unmeasured.
+-->
+<component name="VodBrowseScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodFormat.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodLogic.brs" />
+    <interface>
+        <!-- "movies" or "series": picks title and empty-state strings. -->
+        <field id="kind" type="string" value="movies" onChange="rebuild" />
+        <!-- [{ id, name, items: [{ id, title, year, artwork, durationMs }] }], already filtered by Authorization. -->
+        <field id="categories" type="array" onChange="rebuild" />
+        <!-- The selected profile ({ id, name, role }). Informational; echoed in itemSelected. -->
+        <field id="profile" type="assocarray" />
+        <!-- Item id to focus after returning from a detail page (its category tab is selected too). -->
+        <field id="focusItemId" type="string" onChange="restoreFocus" />
+        <!-- { item, categoryId, profileId } when OK is pressed on a poster. -->
+        <field id="itemSelected" type="assocarray" alwaysNotify="true" />
+        <!-- Fires on BACK (and on OK of the Back button in the empty state). -->
+        <field id="backRequested" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <Label id="title" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <VodCategoryTabs id="tabs" />
+        <MarkupGrid id="grid" itemComponentName="VodPosterItem" numColumns="7" numRows="2" itemSize="[216,360]" itemSpacing="[24,24]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Label id="empty" wrap="true" visible="false">
+            <Font role="font" uri="font:MediumSystemFont" size="40" />
+        </Label>
+        <AnaloButton id="backButton" variant="secondary" visible="false" />
+    </children>
+</component>

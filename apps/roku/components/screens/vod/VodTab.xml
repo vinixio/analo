@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Category tab as a text link (Android style). Focus = Ivory underline; the current category = bold text plus a thin
+     underline, never color alone. -->
+<component name="VodTab" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodFormat.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodLogic.brs" />
+    <interface>
+        <field id="text" type="string" onChange="relayout" />
+        <field id="active" type="boolean" value="false" onChange="relayout" />
+        <field id="measuredSize" type="array" alwaysNotify="true" />
+        <field id="activated" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Label id="labelRegular" wrap="false">
+            <Font role="font" uri="font:MediumSystemFont" size="40" />
+        </Label>
+        <Label id="labelBold" wrap="false" visible="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="40" />
+        </Label>
+        <Rectangle id="underline" visible="false" />
+    </children>
+</component>

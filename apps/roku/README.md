@@ -228,3 +228,32 @@ real Roku by the author; report any problem on the first run. The Roku and the c
 `npm test` runs `tests/run-all.mjs`, which runs every `tests/run-*.mjs` file as one suite. To add a suite, add
 `tests/run-<name>.mjs` (and its `.brs` files in `tests/<name>/`); do not edit the `test` script. A suite must exit
 non-zero on any failure.
+
+## Home screen (`components/screens/home`, `source/home`)
+
+`HomeScreen` is the hub after the profile is chosen: the `TopBar` (Live TV, Movies, Series are the entry points), a
+Continue watching shelf and a Favorites shelf. Android has no separate home (its Movies and Series screens carry the
+Continue watching shelf), so the layout is a Roku decision and the rules are Android's.
+
+- **Interface.** In (snapshots): `profile`, `policy`, `catalog` (`[{id, title, kind: live|movie|episode|series, posterUrl, seriesId, durationMs}]`),
+  `progress` (store records), `favorites` (ids, newest first). Out (signals): `navigate` (`"live"|"movies"|"series"`),
+  `playRequested` (`{item, resumeMs}`; the app decides player or detail from `item.kind`), `removeRequested` (content id; the
+  parent persists `hidden = true`, e.g. with `Analo_Home_hideRecord`). `active = true` gives the screen focus. Ports are
+  snapshots and signals rather than function-valued fields because a SceneGraph field cannot hold a function.
+- **Rules (`source/home/HomeLogic.brs`, pure).** Continue watching = visible by the 15 s rule at the furthest point, not
+  hidden, not completed, authorized, most recent `lastPlayedAt` first, dropped when the content is not in the catalog (Android
+  `mapNotNull`), one card per series. Favorites = ids that are authorized and in the catalog. Both capped at 20 cards.
+  Start screen: Live / Movies / Series, unknown falls back to Live; an Administrator at start-up routes to `"profiles"` (Android
+  start-up gate). **Roku addition:** when `available` is given and the chosen section has no content, the router falls through
+  Live, Movies, Series. Android opens the chosen section even when empty.
+- **Remove from Continue watching** is the remote's `*` (options) key on a card, with a visible hint. Short press, no long press.
+- **Low-end tuning.** Few nodes per card, at most 20 cards per shelf, poster `uri` set only for the focused window plus one
+  screenful each side and cleared outside it, clipping on shelves, no animation.
+- **Strings** reuse Android keys (`movies_continue`, `favorites_title`, `detail_remove_continue`, `nav_live_tv`, `menu_movies`,
+  `menu_series`); `home_continue_empty` and `home_favorites_empty` are Roku-only, in the `stream: home` block of the locale files.
+- `tests/run-home.mjs`: 68 logic specs (Android-derived cases and `shared/fixtures/progress.json`), a 19-check SceneGraph smoke
+  test, and Node checks of the string keys against Android.
+
+Not verified without a device: focus movement and feel, scrolling and clipping (the clipping rect coordinates are an Assumption),
+poster loading and memory on low-end Rokus, the `*` key on real remotes, and rendering. Not implemented: Android's "next
+unwatched episode after a completed one" series card (needs series detail).

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- No-source screen, same behavior as Android NoSourceScreen (PR #38): an administrator sees the title, the body and
+     an Open Settings button (focused at once); anyone else sees only a neutral restricted message, with no hint about
+     configuration and nothing focusable. The host decides what Open Settings does by observing 'openSettings'. -->
+<component name="NoSourceScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/sourceSetup/SourceSetup.brs" />
+    <interface>
+        <!-- In: whether the active profile is an administrator. -->
+        <field id="isAdministrator" type="boolean" value="false" onChange="refresh" />
+        <!-- Out: the administrator pressed Open Settings. -->
+        <field id="openSettings" type="boolean" value="false" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <LayoutGroup id="column" layoutDirection="vert" horizAlignment="center" vertAlignment="center" itemSpacings="[24]">
+            <Label id="title" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+            </Label>
+            <Label id="body" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumSystemFont" size="40" />
+            </Label>
+            <AnaloButton id="open" variant="primary" />
+        </LayoutGroup>
+    </children>
+</component>

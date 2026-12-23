@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  LiveScreen: analog live TV (stream S6). Full-screen video through PlayerController, channel banner, category banner,
+  channel-number panel, quick menu (options key *) and the single "Exit ANALO?" dialog (ADR 013 option A).
+  All navigation rules are pure and live in source/analog (AnalogNavigation.brs, LiveState.brs), tested on the host.
+  This component is thin glue and is NOT exercised on a device.
+
+  Interface contract (AppScene wires it; this screen never reaches storage, network or other screens itself):
+    inputs : categories, profileId, profileName, isAdministrator, wraparound, initialSelection, loading, ports, active
+    ports  : assocarray of function values
+               streamUrl(channelId) as string      required; the secret-bearing locator never enters the catalog
+               canPlay(profileId, channelId) as boolean   optional; authorization re-check right before playback
+               isFavorite(profileId, channelId) as boolean   optional; the quick menu hides the star without it
+               toggleFavorite(profileId, channelId)   optional
+               load(profileId, contentId), save(record), nowMs()   passed to PlayerController (progress ports)
+    outputs: exitRequested (BACK confirmed on the exit dialog), menuAction ({ id }: movies, series, guide, settings,
+             profiles; "live" closes the menu itself), settled ({ categoryId, channelId, lastByCategory }, written
+             only once playback of that channel started)
+-->
+<component name="LiveScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/analog/AnalogNavigation.brs" />
+    <script type="text/brightscript" uri="pkg:/source/analog/LiveState.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <interface>
+        <!-- Authorized, ordered categories: [{ id, name, channels: [{ id, number, name, logo, epgId }] }]. -->
+        <field id="categories" type="array" onChange="onCatalog" />
+        <field id="profileId" type="string" value="" />
+        <field id="profileName" type="string" value="" />
+        <field id="isAdministrator" type="boolean" value="false" />
+        <field id="wraparound" type="boolean" value="true" />
+        <!-- Remembered selection { categoryId, channelId, lastByCategory }; applied with the next categories. -->
+        <field id="initialSelection" type="assocarray" />
+        <field id="loading" type="boolean" value="false" onChange="render" />
+        <field id="ports" type="assocarray" />
+        <!-- true: take focus and play; false: stop playback. -->
+        <field id="active" type="boolean" value="false" onChange="onActive" />
+        <field id="exitRequested" type="boolean" value="false" alwaysNotify="true" />
+        <field id="menuAction" type="assocarray" alwaysNotify="true" />
+        <field id="settled" type="assocarray" alwaysNotify="true" />
+        <!-- Feeds one key press (Roku key id) to the screen; returns true when handled. onKeyEvent uses it too. -->
+        <function name="handleKey" />
+    </interface>
+    <children>
+        <PlayerController id="player" />
+        <Rectangle id="infoScrim" visible="false" />
+        <Group id="info" visible="false">
+            <Label id="infoNumber" wrap="false">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="80" />
+            </Label>
+            <Poster id="infoLogo" visible="false" />
+            <Label id="infoName" wrap="false">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+            </Label>
+            <Label id="infoCategory" wrap="false">
+                <Font role="font" uri="font:MediumSystemFont" size="40" />
+            </Label>
+            <Label id="infoHint" wrap="false" horizAlign="right">
+                <Font role="font" uri="font:MediumSystemFont" size="32" />
+            </Label>
+        </Group>
+        <Group id="categoryBanner" visible="false">
+            <Rectangle id="categoryPanel" />
+            <Label id="categoryName" horizAlign="center" wrap="false">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+            </Label>
+            <Label id="categoryPosition" horizAlign="center" wrap="false">
+                <Font role="font" uri="font:MediumSystemFont" size="32" />
+            </Label>
+        </Group>
+        <Group id="numberPanel" visible="false">
+            <Rectangle id="numberBackground" />
+            <Label id="numberDigits" horizAlign="right" wrap="false">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="80" />
+            </Label>
+            <Label id="numberStatus" horizAlign="right" wrap="false">
+                <Font role="font" uri="font:MediumSystemFont" size="40" />
+            </Label>
+            <Label id="numberDialHint" horizAlign="right" wrap="true">
+                <Font role="font" uri="font:MediumSystemFont" size="32" />
+            </Label>
+        </Group>
+        <Group id="errorPanel" visible="false">
+            <Rectangle id="errorBackground" />
+            <Label id="errorText" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumSystemFont" size="40" />
+            </Label>
+        </Group>
+        <Group id="emptyState" visible="false">
+            <Label id="emptyTitle" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+            </Label>
+            <Label id="emptyHint" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumSystemFont" size="40" />
+            </Label>
+        </Group>
+        <LiveQuickMenu id="menu" visible="false" />
+        <LiveExitDialog id="exitDialog" visible="false" />
+        <Timer id="overlayTimer" repeat="false" />
+        <Timer id="typingTimer" repeat="false" />
+        <Timer id="settleTimer" repeat="false" />
+    </children>
+</component>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- PIN entry, create and change on an on-screen numeric pad, operable with the D-pad alone (no keyboard).
+     Digits are masked. The lockout countdown comes from AttemptLimiter through AdminSecurity. BACK cancels and never unlocks. -->
+<component name="PinPad" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/attemptLimiter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileRules.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/PinVerifier.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/AdminSecurity.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileLogic.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCodec.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProfileStores.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/RegistryAdapter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProgressStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/SourceStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/Services.brs" />
+    <interface>
+        <!-- "verify", "create" or "change". Set before begin. -->
+        <field id="mode" type="string" value="verify" />
+        <!-- Set to true after mode to start the flow (services are built inside, see source/profiles/Services.brs). -->
+        <field id="begin" type="boolean" alwaysNotify="true" onChange="beginFlow" />
+        <!-- Fires once when the flow finished: the PIN was verified, or created or changed. -->
+        <field id="completed" type="boolean" alwaysNotify="true" />
+        <field id="cancelled" type="boolean" alwaysNotify="true" />
+        <!-- Digits entered so far (a count only; the digits never reach a field). -->
+        <field id="entered" type="integer" value="0" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <Label id="title" horizAlign="center" wrap="true">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <Label id="mask" horizAlign="center" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <Label id="count" horizAlign="center" wrap="false">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+        <Label id="message" horizAlign="center" wrap="true">
+            <Font role="font" uri="font:MediumSystemFont" size="40" />
+        </Label>
+        <Group id="keys" />
+        <Label id="note" horizAlign="center" wrap="true">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+        <Timer id="timer" repeat="true" duration="1" />
+    </children>
+</component>
