@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  HttpTask: one HTTP GET as a SceneGraph Task (roUrlTransfer on its own thread). Logic lives in source/catalog/HttpCore.brs.
+  Set `request`, then `control = "RUN"`; read `response` when `state` becomes "stop" (or observe `response`).
+  request:  { url, headers (optional), timeoutMs, maxBytes, toFile (optional path, e.g. "tmp:/x.tmp"), parseJson (optional Boolean) }
+  response: { ok, status, code, localeKey, bytes, body, file, host, json (when parseJson) }
+  The url may carry credentials: it is never copied into the response and never logged (hosts only).
+  Cancel by setting `cancel` to true. Not exercised on a device yet; a Task cannot run in the host test runner.
+-->
+<component name="HttpTask" extends="Task">
+    <script type="text/brightscript" uri="pkg:/source/catalog/HttpCore.brs" />
+    <interface>
+        <field id="request" type="assocarray" />
+        <field id="response" type="assocarray" />
+        <field id="cancel" type="boolean" value="false" alwaysNotify="true" />
+    </interface>
+</component>
