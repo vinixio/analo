@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 /** Hand-wired dependencies; Hilt is deferred until the graph justifies it. */
 class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val catalog = CatalogRepository(SourceStore(app), CatalogImporter(OkHttpFetcher()), ::fallbackCatalog)
+    val catalog = CatalogRepository(SourceStore(app), CatalogImporter(OkHttpFetcher())) { fallbackCatalog(app) }
     val analogPrefs = AnalogPrefs(app)
     val remotePrefs = RemotePrefs(app)
     val profiles = ProfileRepository(app)

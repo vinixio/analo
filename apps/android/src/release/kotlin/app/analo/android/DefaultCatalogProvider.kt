@@ -3,4 +3,5 @@ package app.analo.android
 import app.analo.providers.ImportedCatalog
 
 /** Release builds ship no bundled content. */
-fun fallbackCatalog(): ImportedCatalog = ImportedCatalog.Empty
+@Suppress("UNUSED_PARAMETER")
+fun fallbackCatalog(context: android.content.Context): ImportedCatalog = ImportedCatalog.Empty

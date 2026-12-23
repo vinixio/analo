@@ -28,7 +28,7 @@ class CatalogRepository(
     private val importer: CatalogImporter,
     private val fallback: () -> ImportedCatalog,
 ) {
-    private val _snapshot = MutableStateFlow(CatalogSnapshot())
+    private val _snapshot = MutableStateFlow(CatalogSnapshot(hasSource = store.load() != null))
     val snapshot: StateFlow<CatalogSnapshot> = _snapshot
 
     val savedSource: SourceConfig? get() = store.load()

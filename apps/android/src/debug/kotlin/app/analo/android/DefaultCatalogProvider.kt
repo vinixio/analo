@@ -15,7 +15,9 @@ import app.analo.providers.ImportedCatalog
  * Debug-only fixture: imaginary channel names mapped onto public HLS developer test streams
  * (Apple bipbop, Mux test stream). No real channels, credentials or commercial media.
  */
-fun fallbackCatalog(): ImportedCatalog {
+fun fallbackCatalog(context: android.content.Context): ImportedCatalog {
+    // Opt-in for developers: `adb shell run-as app.analo.dev touch files/demo`. Without it the app behaves like a release build.
+    if (!java.io.File(context.filesDir, "demo").exists()) return ImportedCatalog.Empty
     val streams = listOf(
         "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
         "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",

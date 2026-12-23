@@ -190,7 +190,11 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        else -> {
+                        else -> if (!state.hasSource && !state.catalogLoading && (state.destination == Destination.Live || state.destination == Destination.Menu)) {
+                            Shell(null, state, viewModel) {
+                                app.analo.android.analog.NoSourceScreen(state.isAdministrator, onOpenSettings = viewModel::openSettings)
+                            }
+                        } else {
                             val longPress by container.remotePrefs.longPress.collectAsStateWithLifecycle()
                             AnalogScreen(
                                 state = state,
