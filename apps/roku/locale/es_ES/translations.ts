@@ -51,6 +51,18 @@
         <source>empty_title</source>
         <translation>No hay canales disponibles</translation>
     </message>
+    <!-- stream: profiles (begin) -->
+    <message>
+        <source>profiles_title</source>
+        <translation>Perfiles</translation>
+    </message>
+    <message>
+        <source>profiles_manage_title</source>
+        <translation>Administrar perfiles</translation>
+    </message>
+    <message>
+        <source>profiles_manage_button</source>
+        <translation>Administrar perfiles</translation>
     <!-- stream: live (analog live screen, quick menu, exit dialog) -->
     <message>
         <source>playback_error</source>
@@ -347,10 +359,174 @@
         <translation>Listo</translation>
     </message>
     <message>
+        <source>profiles_add_tile</source>
+        <translation>Agregar perfil</translation>
+    </message>
+    <message>
+        <source>profiles_choose_avatar</source>
+        <translation>Elige un avatar</translation>
+    </message>
+    <message>
+        <source>profiles_avatar_n</source>
+        <translation>Avatar %1$d</translation>
+    </message>
+    <message>
+        <source>profiles_add_heading</source>
+        <translation>Añadir un perfil</translation>
+    </message>
+    <message>
+        <source>profiles_name_field</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>profiles_name_rejected</source>
+        <translation>Introduce un nombre único de hasta 24 caracteres.</translation>
+    </message>
+    <message>
+        <source>profiles_child_note</source>
+        <translation>Los perfiles Infantil e Invitado no ven nada hasta que un adulto permita contenido en Control parental.</translation>
+    </message>
+    <message>
+        <source>profiles_add</source>
+        <translation>Añadir perfil</translation>
+    </message>
+    <message>
+        <source>profiles_remove</source>
+        <translation>Quitar</translation>
+    </message>
+    <message>
+        <source>profiles_pin_protected</source>
+        <translation>PIN</translation>
+    </message>
+    <message>
+        <source>role_administrator</source>
+        <translation>Administrador</translation>
+    </message>
+    <message>
+        <source>role_standard</source>
+        <translation>Estándar</translation>
+    </message>
+    <message>
+        <source>role_guest</source>
+        <translation>Invitado</translation>
+    </message>
+    <message>
+        <source>role_child</source>
+        <translation>Infantil</translation>
+    </message>
+    <message>
+        <source>settings_pin_heading</source>
+        <translation>PIN de administrador</translation>
+    </message>
+    <message>
+        <source>settings_pin_set</source>
+        <translation>Un PIN protege el control parental, el cambio de PIN y el perfil de administrador.</translation>
+    </message>
+    <message>
+        <source>settings_pin_unset</source>
+        <translation>Aún no hay PIN: cualquiera que use el perfil de administrador puede cambiar estos ajustes.</translation>
+    </message>
+    <message>
+        <source>settings_pin_create</source>
+        <translation>Crear PIN</translation>
+    </message>
+    <message>
+        <source>settings_pin_change</source>
+        <translation>Cambiar PIN</translation>
+    </message>
+    <message>
+        <source>pin_title_verify</source>
+        <translation>Introduce el PIN de administrador</translation>
+    </message>
+    <message>
+        <source>pin_title_new</source>
+        <translation>Elige un PIN (de 4 a 8 dígitos)</translation>
+    </message>
+    <message>
+        <source>pin_title_confirm</source>
+        <translation>Repite el PIN</translation>
+    </message>
+    <message>
+        <source>pin_entered_count</source>
+        <translation>%1$d dígitos introducidos</translation>
+    </message>
+    <message>
+        <source>pin_key_delete</source>
+        <translation>Borrar</translation>
+    </message>
+    <message>
+        <source>pin_key_ok</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>pin_error_wrong</source>
+        <translation>PIN incorrecto. Quedan %1$d intentos antes de un bloqueo temporal.</translation>
+    </message>
+    <message>
+        <source>pin_error_locked</source>
+        <translation>Demasiados intentos. Vuelve a intentarlo en %1$d segundos.</translation>
+    </message>
+    <message>
+        <source>pin_error_format</source>
+        <translation>Usa de 4 a 8 dígitos.</translation>
+    </message>
+    <message>
+        <source>pin_error_mismatch</source>
+        <translation>Los PIN no coinciden. Empieza de nuevo.</translation>
+    </message>
+    <message>
         <source>profiles_remove_confirm</source>
         <translation>Confirmar</translation>
     </message>
     <message>
+        <source>profiles_start_heading</source>
+        <translation>Cuando este perfil abra la app, ir a:</translation>
+    </message>
+    <message>
+        <source>start_live</source>
+        <translation>TV en vivo</translation>
+    </message>
+    <message>
+        <source>start_movies</source>
+        <translation>Películas</translation>
+    </message>
+    <message>
+        <source>start_series</source>
+        <translation>Series</translation>
+    </message>
+    <message>
+        <source>roku_profiles_whos_watching</source>
+        <translation>¿Quién está viendo?</translation>
+    </message>
+    <message>
+        <source>roku_profiles_rename</source>
+        <translation>Cambiar nombre</translation>
+    </message>
+    <message>
+        <source>roku_profiles_role_heading</source>
+        <translation>Rol</translation>
+    </message>
+    <message>
+        <source>roku_profiles_last_admin</source>
+        <translation>No se puede quitar ni cambiar al último administrador.</translation>
+    </message>
+    <message>
+        <source>roku_profiles_active</source>
+        <translation>En uso</translation>
+    </message>
+    <message>
+        <source>roku_profiles_save</source>
+        <translation>Guardar</translation>
+    </message>
+    <message>
+        <source>roku_pin_household_note</source>
+        <translation>Este PIN evita que los niños entren. No protege frente a quien tenga acceso al dispositivo.</translation>
+    </message>
+    <message>
+        <source>roku_profiles_error</source>
+        <translation>No se pudo guardar el cambio.</translation>
+    </message>
+    <!-- stream: profiles (end) -->
         <source>action_test</source>
         <translation>Probar conexión</translation>
     </message>

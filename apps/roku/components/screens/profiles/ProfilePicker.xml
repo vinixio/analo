@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Startup profile picker (Android ProfilesScreen with startupGate): a grid of avatars and names, D-pad, OK selects.
+     blockBack (default true) swallows BACK, as the Android picker does at startup. The per-profile start screen is data
+     on the profile, passed on in profileSelected; the root scene decides where to go. -->
+<component name="ProfilePicker" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/attemptLimiter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileRules.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/PinVerifier.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/AdminSecurity.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileLogic.brs" />
+    <interface>
+        <!-- Array of { id, name, role, avatar, startScreen }. -->
+        <field id="profiles" type="array" onChange="rebuild" />
+        <field id="activeId" type="string" onChange="rebuild" />
+        <!-- True while the Administrator PIN is set: shows the PIN tag on administrators (Android pinProtected). -->
+        <field id="pinSet" type="boolean" value="false" onChange="rebuild" />
+        <!-- True at startup: BACK does nothing. -->
+        <field id="blockBack" type="boolean" value="true" />
+        <!-- Shows the Manage profiles button (the caller passes true for an administrator outside the startup gate). -->
+        <field id="canManage" type="boolean" value="false" onChange="rebuild" />
+        <!-- Edit mode: OK on a profile asks to edit it, and an Add tile appears. -->
+        <field id="managing" type="boolean" value="false" onChange="rebuild" />
+        <!-- Signals. profileSelected carries the profile id; editRequested too. -->
+        <field id="profileSelected" type="string" alwaysNotify="true" />
+        <field id="editRequested" type="string" alwaysNotify="true" />
+        <field id="addRequested" type="boolean" alwaysNotify="true" />
+        <field id="manageToggled" type="boolean" alwaysNotify="true" />
+        <field id="backRequested" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <Label id="title" horizAlign="center" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <Group id="tiles" />
+        <Rectangle id="manageRing" visible="false" />
+        <Rectangle id="manageFill" visible="false" />
+        <Label id="manageLabel" visible="false" horizAlign="center" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="40" />
+        </Label>
+    </children>
+</component>
