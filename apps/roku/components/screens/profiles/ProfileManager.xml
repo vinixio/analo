@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Profile management (create, rename, avatar, role, start screen, delete), following core/domain ProfileRules.
+     Opens behind the Administrator PIN when one is set. The screen only edits through the manager built in Services.brs; the last
+     administrator rule and name rules live in source/profiles/ProfileRules.brs. Name entry uses the built-in Keyboard node
+     (not verifiable in the host test runner). -->
+<component name="ProfileManager" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/attemptLimiter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileRules.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/PinVerifier.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/AdminSecurity.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileLogic.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCodec.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProfileStores.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/RegistryAdapter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProgressStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/SourceStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/Services.brs" />
+    <interface>
+        <!-- Set to true to open the screen. -->
+        <field id="begin" type="boolean" alwaysNotify="true" onChange="beginFlow" />
+        <field id="activeId" type="string" />
+        <!-- Fires after any change was saved, so the picker can reload. -->
+        <field id="profilesChanged" type="boolean" alwaysNotify="true" />
+        <field id="closed" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <Label id="title" horizAlign="center" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <Label id="message" horizAlign="center" wrap="true">
+            <Font role="font" uri="font:MediumSystemFont" size="40" />
+        </Label>
+        <Group id="menu" />
+        <Keyboard id="keyboard" visible="false" />
+        <PinPad id="pad" visible="false" />
+    </children>
+</component>

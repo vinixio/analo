@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Administrator gate that other screens call before a sensitive action. Set request to the action name:
+     if no PIN is set or the admin session is open, unlocked fires at once; otherwise the PIN pad is shown and unlocked fires
+     after a correct PIN. BACK cancels (cancelled fires) and never unlocks. The gate does not remember the action. -->
+<component name="AdminGate" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/attemptLimiter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileRules.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/PinVerifier.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/AdminSecurity.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileLogic.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCodec.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProfileStores.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/RegistryAdapter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProgressStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/SourceStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/Services.brs" />
+    <interface>
+        <!-- Set to an action name to start a check. -->
+        <field id="request" type="string" alwaysNotify="true" onChange="onRequest" />
+        <!-- adminUnlocked: the action name that was requested. -->
+        <field id="adminUnlocked" type="string" alwaysNotify="true" />
+        <field id="cancelled" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <PinPad id="pad" visible="false" />
+    </children>
+</component>
