@@ -304,3 +304,7 @@ Still unchecked at large font scales: the parental group list, player controls a
 ## Demo catalog (debug builds only)
 
 Debug builds no longer load the synthetic fixture channels by default: with no IPTV source configured they behave like release builds and show the "No IPTV source yet" screen (administrator: button to Settings; other profiles: neutral message). To get the fixtures for emulator work, create the opt-in marker once: `adb shell run-as app.analo.dev touch files/demo`, then restart the app.
+
+## Roku development and test (planned; nothing exists yet)
+
+Planning only. [ROKU.md](ROKU.md) describes the intended tooling: a Roku device in developer mode with the on-device debug console, VS Code with BrighterScript, the static analysis tool (a pass is required to publish), Rooibos unit tests and the shared fixtures from `shared/fixtures`. Roku Cloud Emulator availability for this project has not been verified; physical-device testing is part of the plan. `apps/roku/` and a `roku.yml` workflow with path filters are created only when Roku Phase 1 starts. None of this changes the Android workflow in this document.

@@ -50,7 +50,7 @@ its own wordmark and original components; nothing from the reference (logo, red 
 ## Slice 4 status: logo and welcome screen (done)
 
 - Brand mark: a small TV set (rounded body, screen, knob, slot and stand) in Ivory, redrawn as a vector (`analo_logo_mark`) from the owner-provided image. Wordmark `analo.` (heavy sans, tight) and tagline in a serif.
-- Tagline: Spanish "Del ayer al hoy." (owner text); English "From yesterday to today." is a working translation to confirm.
+- Tagline: Spanish "Del ayer al hoy." (owner text); English "From yesterday to today." is the owner-confirmed translation.
 - Welcome screen shown once at app start for 1.8 s over a Midnight glow; any remote key skips it; playback starts only after it ends. Announced to screen readers as name plus tagline.
 - Launcher: adaptive icon (Midnight background, mark in the safe zone) and the TV banner now use the mark.
 - Open: an exact vector/SVG source of the logo from the owner, a bundled wordmark font, a monochrome (themed) icon layer.

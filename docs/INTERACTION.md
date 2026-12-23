@@ -211,3 +211,7 @@ The guide is a framed time grid. Category links sit above it as plain text with 
 Settings → Organize (administrator; asks for the PIN when one is set). Tabs for Live TV, Movies and Series. The category list shows a checkbox (all, some or none shown) and a count; OK on the row toggles the whole category, **Open** enters it. Inside a category each row has a checkbox (OK toggles), **Number** (Live only) and **Move**. Header buttons: All categories, Show all, Hide all, Sort by number, Reset this category (press twice to confirm). A filter field narrows long lists.
 
 Move: OK on **Move** picks the row up, UP/DOWN move it, OK drops it. Number: type digits, UP/DOWN ±1, LEFT/RIGHT ±10, OK saves, empty+OK clears, BACK cancels; if the number is taken, a dialog offers to swap with its owner or cancel. While a dialog is open the rest of the screen is not composed, so focus cannot escape behind it. BACK closes a category, then the screen.
+
+## Other platforms
+
+Roku and later platforms follow this specification. How the Roku remote maps onto these semantic actions, and where Roku's own rules (for example BACK at the app root) need an owner decision, is in [ROKU.md](ROKU.md) section 5. Nothing in this document changes for them.
