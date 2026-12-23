@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  PlayerController: wraps the SceneGraph Video node. Owns the playback session, the 5 s checkpoint timer and flushes.
+  Storage is reached only through the function-valued `ports` (docs/ROKU.md section 7); the controller never imports source/store.
+  Pure logic lives in source/player/PlayerLogic.brs. Not exercised on a device yet.
+-->
+<component name="PlayerController" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/player/PlayerLogic.brs" />
+    <interface>
+        <!-- Set once before the first load: { load: function(profileId, contentId), save: function(record), nowMs: function() }. -->
+        <field id="ports" type="assocarray" />
+        <!-- { profileId, id, url, title, streamFormat (optional override), isLive (optional) }. Setting it starts playback. -->
+        <field id="content" type="assocarray" alwaysNotify="true" onChange="onContentSet" />
+        <!-- Language codes ("en", "es") or "" for none. Audio "" = device default; subtitle "" = off. -->
+        <field id="audioLanguage" type="string" value="" />
+        <field id="subtitleLanguage" type="string" value="" />
+        <!-- "pause" | "resume" | "stop" | "lifecycle" | "seek:<seconds>". Write-only command channel. -->
+        <field id="command" type="string" alwaysNotify="true" onChange="onCommand" />
+        <!-- Read-only outputs. -->
+        <field id="playerState" type="string" value="idle" />
+        <field id="errorKind" type="string" value="None" />
+        <field id="errorLocaleKey" type="string" value="" />
+        <field id="audioTracks" type="array" />
+        <field id="subtitleTracks" type="array" />
+        <field id="selectedTrack" type="assocarray" />
+        <!-- Switch tracks: { kind: "audio" | "subtitle", id: <track id> or "" to turn subtitles off }. Temporary unless the caller saves it. -->
+        <field id="trackRequest" type="assocarray" alwaysNotify="true" onChange="onTrackRequest" />
+    </interface>
+    <children>
+        <Video id="video" width="1920" height="1080" translation="[0,0]" />
+        <Timer id="checkpointTimer" duration="5" repeat="true" />
+    </children>
+</component>
