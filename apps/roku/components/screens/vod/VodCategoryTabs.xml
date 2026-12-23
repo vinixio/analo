@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Horizontal row of VodTab with scrolling when the categories do not fit. OK selects; DOWN also commits the
+     focused tab before the key moves to the grid. -->
+<component name="VodCategoryTabs" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodFormat.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodLogic.brs" />
+    <interface>
+        <!-- Array of { id, text } (text already localized / the category name). -->
+        <field id="tabs" type="array" onChange="rebuild" />
+        <field id="activeIndex" type="integer" value="0" onChange="rebuild" />
+        <field id="width" type="float" value="1728" onChange="rebuild" />
+        <!-- Index the viewer committed. -->
+        <field id="selectedIndex" type="integer" value="-1" alwaysNotify="true" />
+        <function name="focusActive" />
+    </interface>
+    <children>
+        <Group id="clip">
+            <Group id="items" />
+        </Group>
+    </children>
+</component>
