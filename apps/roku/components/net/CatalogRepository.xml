@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  CatalogRepository: loads the saved IPTV source's catalog on its own Task thread and serves it to the UI.
+  All logic is in source/catalog/CatalogCore.brs (tested on the host with a fake HTTP port); this node only wires the
+  Registry-backed source port, the device HTTP port and the field protocol. Not exercised on a device yet.
+
+  Start:   set `config` (optional overrides of Catalog_defaults), then control = "RUN". The Task keeps running until STOP.
+  Input:   `command` (alwaysNotify), an assocarray { op, ... }. Ops:
+             load                                  reads the saved source and starts loading
+             refresh                               re-fetches everything, old data stays visible (stale)
+             layout   { layoutJson }               household layout record (sync JSON text); applied immediately
+             ensure   { section }                  load a section's category list ("movies", "series")
+             request  { section, id }              fetch one category now (ahead of background work)
+             categories { section, reqId }         answer in `categories`
+             items    { section, id, reqId }       answer in `items`
+             resolve  { contentId, reqId }         answer in `resolved` (secret-bearing, authorize first)
+  Output:  `state` ("idle" | "loading" | "ready" | "error"), `error` { code, localeKey }, `stale`, `progress`,
+           `memory`, and the answers above. `changed` ticks whenever the catalog data changed, so a screen can refresh.
+  Error locale keys are Android string names: error_network, error_unauthorized, error_malformed, error_invalid_config,
+  error_empty. They must exist in locale/*/translations.ts before a screen shows them.
+-->
+<component name="CatalogRepository" extends="Task">
+    <script type="text/brightscript" uri="pkg:/source/providers/ProviderUtil.brs" />
+    <script type="text/brightscript" uri="pkg:/source/providers/M3uParser.brs" />
+    <script type="text/brightscript" uri="pkg:/source/providers/XtreamMapper.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCodec.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/RegistryAdapter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/SourceStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProfileStores.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProgressStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogConfig.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/HttpCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/FileLines.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogSnapshot.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogReads.brs" />
+    <interface>
+        <field id="config" type="assocarray" />
+        <field id="command" type="assocarray" alwaysNotify="true" />
+        <field id="state" type="string" value="idle" />
+        <field id="error" type="assocarray" />
+        <field id="stale" type="boolean" value="false" />
+        <field id="progress" type="assocarray" />
+        <field id="memory" type="assocarray" />
+        <field id="categories" type="assocarray" alwaysNotify="true" />
+        <field id="items" type="assocarray" alwaysNotify="true" />
+        <field id="resolved" type="assocarray" alwaysNotify="true" />
+        <field id="changed" type="integer" value="0" alwaysNotify="true" />
+    </interface>
+</component>
