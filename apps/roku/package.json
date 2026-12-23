@@ -1,0 +1,13 @@
+{
+  "name": "analo-roku",
+  "private": true,
+  "version": "0.0.0",
+  "description": "ANALO for Roku (BrightScript / SceneGraph). Planning in docs/ROKU.md.",
+  "scripts": {
+    "build": "bsc --project bsconfig.json",
+    "lint": "bsc --project bsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "brighterscript": "^0.70.0"
+  }
+}

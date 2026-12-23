@@ -1,0 +1,9 @@
+{
+  "rootDir": ".",
+  "files": ["manifest", "source/**/*", "components/**/*"],
+  "stagingDir": "build/staging",
+  "outFile": "build/analo-roku.zip",
+  "createPackage": true,
+  "autoImportComponentScript": true,
+  "diagnosticFilters": []
+}
