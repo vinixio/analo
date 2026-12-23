@@ -6,7 +6,7 @@
   "scripts": {
     "build": "bsc --project bsconfig.json",
     "lint": "bsc --project bsconfig.json --noEmit",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run-domain.mjs && node tests/run-providers.mjs"
   },
   "devDependencies": {
     "brighterscript": "^0.70.0",

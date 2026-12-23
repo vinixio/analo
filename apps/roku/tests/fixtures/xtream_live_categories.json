@@ -1,0 +1,8 @@
+[
+  { "category_id": "1", "category_name": "News", "parent_id": 0 },
+  { "category_id": 2, "category_name": "Family", "parent_id": 0 },
+  { "category_id": "3", "category_name": "Hidden Sports", "parent_id": 0 },
+  { "category_id": "4", "category_name": "   ", "parent_id": 0 },
+  { "category_id": "9", "category_name": "Empty Category", "parent_id": 0 },
+  "not an object"
+]
