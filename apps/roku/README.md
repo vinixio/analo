@@ -188,3 +188,17 @@ What this **cannot** verify:
   device with the Resource Monitor.
 - SceneGraph (components, focus, Tasks), the Registry, the HTTP layer and playback: none of it is exercised here.
 - `npm test` ignores `bsc` type-checking of the test files (only `source/**` is type-checked by `npm run lint`).
+
+## Deploy script (Windows)
+
+`scripts/deploy.ps1` builds the package, installs it on a Roku in developer mode and launches it.
+
+```powershell
+$env:ROKU_IP = "192.168.1.50"          # the Roku's address
+$env:ROKU_DEV_PASSWORD = "..."         # optional; asked interactively if missing
+./scripts/deploy.ps1                   # add -SkipBuild to reuse build/analo-roku.zip
+```
+
+The password is read from the environment or a prompt, and is never stored in the repository. The script uses the
+developer web installer (user `rokudev`, digest authentication) and ECP port 8060. It has not yet been run against a
+real Roku by the author; report any problem on the first run. The Roku and the computer must be on the same network.
