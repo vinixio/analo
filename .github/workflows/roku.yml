@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - name: Type-check
         run: npm run lint
+      - name: Host-side BrightScript tests (brs-node)
+        run: npm test
       - name: Build package
         run: npm run build
       - uses: actions/upload-artifact@v4
