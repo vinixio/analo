@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The single "Exit ANALO?" confirmation (ADR 013 option A, Roku certification 4.6). Focus starts on Exit, so BACK,
+     OK exits in two presses; BACK on the dialog dismisses it (the owner handles BACK). It swallows every other key
+     while open; HOME is the system's and cannot be intercepted. Not exercised on a device yet. -->
+<component name="LiveExitDialog" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <interface>
+        <field id="open" type="boolean" value="false" onChange="onOpen" />
+        <!-- "confirm" or "cancel" (a button choice; BACK is handled by the owner). -->
+        <field id="choice" type="string" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="scrim" />
+        <Rectangle id="panel" />
+        <Label id="title" horizAlign="center" wrap="true">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <AnaloButton id="confirm" variant="primary" />
+        <AnaloButton id="cancel" variant="secondary" />
+    </children>
+</component>

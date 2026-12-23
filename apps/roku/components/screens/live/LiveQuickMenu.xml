@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Quick menu over the live picture (INTERACTION.md quick menu, Android QuickMenu.kt). Row 1: wordmark and
+     destinations (focus starts on Live TV). Row 2: favorite toggle, go to channel number, profiles. Opened with the
+     options key (*) on Roku (ADR 013 option A). It handles directions and OK itself; BACK and anything else bubbles
+     so the owning LiveScreen closes it (BACK is never trapped). Not exercised on a device yet. -->
+<component name="LiveQuickMenu" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <interface>
+        <!-- Set true by the owner each time the menu opens; rebuilds the rows and focuses Live TV. -->
+        <field id="open" type="boolean" value="false" onChange="onOpen" />
+        <!-- Optional array of { id, text } replacing the default destinations (ids: movies, series, guide, live, settings). -->
+        <field id="destinations" type="array" />
+        <field id="showSettings" type="boolean" value="false" />
+        <field id="profileName" type="string" value="" />
+        <!-- "none" (no channel), "add" (not a favorite) or "remove" (is a favorite). -->
+        <field id="favoriteState" type="string" value="none" />
+        <!-- { id } of the chosen action: a destination id, "favorite", "dial" or "profiles". -->
+        <field id="activated" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="scrim" />
+        <Rectangle id="bar" />
+        <Label id="wordmark" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="48" />
+        </Label>
+        <Group id="row1" />
+        <Group id="row2" />
+    </children>
+</component>
