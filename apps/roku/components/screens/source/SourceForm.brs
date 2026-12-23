@@ -182,6 +182,7 @@ sub onSaveResult()
         m.draft = SourceForm_emptyDraft(m.draft.type)
         setStatus("ok", AnaloUi_tr("source_saved"))
         refresh()
+        focusRow(m.index)
         m.top.sourceSaved = true
     else
         setStatus("error", AnaloUi_tr(SourceSetup_errorKey(errorOf(r))))
@@ -213,6 +214,7 @@ sub onEntry()
         m.draft[f] = v
         setStatus("none", "")
         refresh()
+        focusRow(m.index)
     end if
 end sub
 
@@ -254,6 +256,9 @@ sub onKeyboardButton()
     dlg.close = true
     m.dialog = invalid
     m.fieldBeingEdited = invalid
+    ' refresh() (run by the entry above) rebuilt every row, so the focused button no longer exists and the
+    ' firmware has nothing to restore focus to: without this the screen ignores every key (found on a device).
+    focusRow(m.index)
 end sub
 
 sub leave()
