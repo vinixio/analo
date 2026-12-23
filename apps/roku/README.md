@@ -189,6 +189,26 @@ What this **cannot** verify:
 - SceneGraph (components, focus, Tasks), the Registry, the HTTP layer and playback: none of it is exercised here.
 - `npm test` ignores `bsc` type-checking of the test files (only `source/**` is type-checked by `npm run lint`).
 
+## UI foundation (`components/widgets`, `components/scenes`, `source/ui`, `locale`)
+
+Visual source of truth is Android (`core/designsystem`, DESIGN.md "Midnight & Ivory"); Roku adapts it, never redesigns it.
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| Design tokens | `source/ui/UiTokens.brs` | Android colors and sizes (dp x 2 at FHD 1920x1080), safe area 96 x 54 px. `tests/run-ui.mjs` compares them with the Kotlin files. |
+| Layout helpers | `source/ui/UiLayout.brs` | Pure functions: button size from text, centering, focus-ring rectangles, horizontal scroll. Tested on the host. |
+| `AnaloButton` | `components/widgets` | Focus is a ring plus an inverted fill (never color alone). Grows with its text, so large text does not clip. Variants `primary`, `secondary`, `tab`. |
+| `TopBar` | `components/widgets` | Wordmark plus destinations (complete mode). The active destination is bold and underlined. Scrolls horizontally when labels are long. Profile slot is a later task. |
+| `WelcomeScreen` | `components/scenes` | Wordmark and tagline as text (the logo raster is a separate task), about 1.8 s, any key except BACK skips it. |
+| Strings | `locale/<en_US,es_ES>/translations.ts`, `source/ui/UiLocale.brs` | Keys mirror Android string names. `AnaloUi_tr(key)` (named so because `tr()` is a Roku built-in) loads the table for the device locale on first use. UI strings live only in these files. |
+
+Gotchas found while building this:
+
+- `Label` centers with **`horizAlign`**. `horizontalAlignment` is a `LayoutGroup` field; on a `Label` it is silently ignored, which left the scaffold's wordmark left-aligned. This is a real bug, not a simulator artifact.
+- Fonts are declared in each component's XML with the token sizes (`tests/run-ui.mjs` checks they match). Assigning a `Font` node from BrightScript did not render in brs-node.
+- Children are initialized before their parent scene, so the string table is loaded lazily by `AnaloUi_tr`, not by `AppScene`.
+
+`tests/run-ui.mjs` runs three checks: pure helpers (no SceneGraph), a SceneGraph smoke test of the components on a staged build, and Node cross-checks (tokens against Android, locale parity with the Android strings, XML rules). None of this proves rendering, focus feel or performance on a real Roku. `brs-node` reports Label heights as 0 for labels with a declared font, so layout is verified by the pure helpers, not by the simulator.
 ## Deploy script (Windows)
 
 `scripts/deploy.ps1` builds the package, installs it on a Roku in developer mode and launches it.

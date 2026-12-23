@@ -1,6 +1,6 @@
 {
   "rootDir": ".",
-  "files": ["manifest", "source/**/*", "components/**/*"],
+  "files": ["manifest", "source/**/*", "components/**/*", "locale/**/*"],
   "stagingDir": "build/staging",
   "outFile": "build/analo-roku.zip",
   "createPackage": true,

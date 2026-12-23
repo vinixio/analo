@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Welcome / splash: wordmark and tagline as text only (the logo raster is a separate task). Shown about 1.8 s;
+     any key except BACK skips it. BACK is left to ADR 013 and bubbles. -->
+<component name="WelcomeScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <interface>
+        <!-- Becomes true once, when the time is up or a key skips it. -->
+        <field id="done" type="boolean" value="false" alwaysNotify="true" />
+        <field id="autoDismiss" type="boolean" value="true" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <!-- Labels span the safe width and center with horizAlign (Label's real field). Their height is not set,
+             so larger or wrapped text grows instead of clipping. -->
+        <LayoutGroup id="column" layoutDirection="vert" horizAlignment="center" vertAlignment="center" itemSpacings="[24]">
+            <Label id="wordmark" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="80" />
+            </Label>
+            <Label id="tagline" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="48" />
+            </Label>
+        </LayoutGroup>
+        <Timer id="timer" repeat="false" />
+    </children>
+</component>
