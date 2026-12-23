@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Settings skeleton (S7b): source, language, about. Other sections (PIN, parental controls, Organize, guide, remote)
+     belong to other streams and are added to this list later. Ports are request/result field pairs: the administrator
+     gate (PIN screens are another stream) and the store. Destructive actions ask for confirmation first. -->
+<component name="SettingsScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/sourceSetup/SourceSetup.brs" />
+    <interface>
+        <!-- In: the stored source for display, { type, host } or invalid. Never a secret. -->
+        <field id="current" type="assocarray" onChange="refresh" />
+        <!-- In: "en" or "es", the language in use. -->
+        <field id="language" type="string" value="en" onChange="refresh" />
+        <!-- In: app version text, already formatted by the host (for example "0.1.0"). -->
+        <field id="versionText" type="string" value="" onChange="refresh" />
+        <!-- In: whether the active profile is an administrator. Non-administrators see nothing but a neutral message. -->
+        <field id="isAdministrator" type="boolean" value="false" onChange="refresh" />
+        <!-- Out: ask the administrator gate (PIN when one is set), { id: string, action: "editSource"|"removeSource" }. -->
+        <field id="gateRequest" type="assocarray" alwaysNotify="true" />
+        <!-- In: { id: string (the request id), granted: boolean }. A denied or stale id does nothing. -->
+        <field id="gateResult" type="assocarray" alwaysNotify="true" onChange="onGateResult" />
+        <!-- Out: the gated action was granted; open the source form. -->
+        <field id="editSourceRequested" type="boolean" value="false" alwaysNotify="true" />
+        <!-- Out: the viewer confirmed removal after the gate; the host clears the store, then sets 'current' to invalid. -->
+        <field id="removeSourceRequested" type="boolean" value="false" alwaysNotify="true" />
+        <!-- Out: { language: "en"|"es" } after the gate. Persistence and applying it are the host's job. -->
+        <field id="languageRequested" type="assocarray" alwaysNotify="true" />
+        <!-- Out: BACK or the Back button. -->
+        <field id="backRequested" type="boolean" value="false" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <Label id="title" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <Group id="rows" />
+        <Label id="info" wrap="true">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+    </children>
+</component>

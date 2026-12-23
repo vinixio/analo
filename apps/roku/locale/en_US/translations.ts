@@ -51,5 +51,167 @@
         <source>empty_title</source>
         <translation>No channels available</translation>
     </message>
+    <!-- stream: source (S7b) -->
+    <message>
+        <source>no_source_title</source>
+        <translation>No IPTV source yet</translation>
+    </message>
+    <message>
+        <source>no_source_body</source>
+        <translation>Add your Xtream Codes account or M3U list in Settings to start watching.</translation>
+    </message>
+    <message>
+        <source>no_source_open_settings</source>
+        <translation>Open Settings</translation>
+    </message>
+    <message>
+        <source>state_restricted_empty</source>
+        <translation>Nothing is available in this profile yet. Ask an administrator.</translation>
+    </message>
+    <message>
+        <source>settings_title</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>settings_source_heading</source>
+        <translation>IPTV source</translation>
+    </message>
+    <message>
+        <source>settings_none</source>
+        <translation>No source configured.</translation>
+    </message>
+    <message>
+        <source>settings_current</source>
+        <translation>Current source: %1$s at %2$s</translation>
+    </message>
+    <message>
+        <source>source_type_m3u</source>
+        <translation>M3U playlist</translation>
+    </message>
+    <message>
+        <source>source_type_xtream</source>
+        <translation>Xtream Codes API</translation>
+    </message>
+    <message>
+        <source>field_m3u_url</source>
+        <translation>Playlist URL (http or https)</translation>
+    </message>
+    <message>
+        <source>field_server</source>
+        <translation>Server URL (for example http://host:8080)</translation>
+    </message>
+    <message>
+        <source>field_username</source>
+        <translation>Username</translation>
+    </message>
+    <message>
+        <source>field_password</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>action_save</source>
+        <translation>Save and load channels</translation>
+    </message>
+    <message>
+        <source>action_remove</source>
+        <translation>Remove source</translation>
+    </message>
+    <message>
+        <source>settings_secrets_note</source>
+        <translation>Use only sources you are authorized to access. Credentials are stored encrypted on this device and are never shown again.</translation>
+    </message>
+    <message>
+        <source>issue_invalid_url</source>
+        <translation>Enter a valid http or https address.</translation>
+    </message>
+    <message>
+        <source>issue_missing_username</source>
+        <translation>Enter the username.</translation>
+    </message>
+    <message>
+        <source>issue_missing_password</source>
+        <translation>Enter the password.</translation>
+    </message>
+    <message>
+        <source>error_invalid_config</source>
+        <translation>The source settings are not valid.</translation>
+    </message>
+    <message>
+        <source>error_network</source>
+        <translation>Could not reach the server. Check the address and your connection.</translation>
+    </message>
+    <message>
+        <source>error_unauthorized</source>
+        <translation>The server rejected the credentials.</translation>
+    </message>
+    <message>
+        <source>error_malformed</source>
+        <translation>The server answered with data ANALO cannot read.</translation>
+    </message>
+    <message>
+        <source>error_empty</source>
+        <translation>The source contains no channels.</translation>
+    </message>
+    <message>
+        <source>profiles_done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>profiles_remove_confirm</source>
+        <translation>Confirm removal</translation>
+    </message>
+    <message>
+        <source>action_test</source>
+        <translation>Test connection</translation>
+    </message>
+    <message>
+        <source>source_test_working</source>
+        <translation>Testing the connection…</translation>
+    </message>
+    <message>
+        <source>source_test_ok</source>
+        <translation>The server accepted the connection.</translation>
+    </message>
+    <message>
+        <source>source_saving</source>
+        <translation>Saving and loading channels…</translation>
+    </message>
+    <message>
+        <source>source_saved</source>
+        <translation>Source saved.</translation>
+    </message>
+    <message>
+        <source>source_field_set</source>
+        <translation>Entered</translation>
+    </message>
+    <message>
+        <source>source_field_empty</source>
+        <translation>Not set</translation>
+    </message>
+    <message>
+        <source>source_remove_message</source>
+        <translation>The saved IPTV source is removed from this device. You can add it again later.</translation>
+    </message>
+    <message>
+        <source>settings_language_heading</source>
+        <translation>Language</translation>
+    </message>
+    <message>
+        <source>language_name_en</source>
+        <translation>English</translation>
+    </message>
+    <message>
+        <source>language_name_es</source>
+        <translation>Español</translation>
+    </message>
+    <message>
+        <source>settings_about_heading</source>
+        <translation>About</translation>
+    </message>
+    <message>
+        <source>settings_about_version</source>
+        <translation>Version %1$s</translation>
+    </message>
+    <!-- end stream: source -->
 </context>
 </TS>
