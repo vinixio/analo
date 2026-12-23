@@ -1,0 +1,48 @@
+{
+  "contract": "authorization",
+  "version": 1,
+  "description": "Default-deny authorization. Deny wins; restricted roles (Child, Guest) need an explicit allow; other roles see everything not denied. Categories left empty after filtering are dropped.",
+  "catalog": [
+    { "id": "cat-news", "name": "News", "channels": [ { "id": "ch-1", "name": "Harbor News" }, { "id": "ch-2", "name": "Sunny Kids" } ] },
+    { "id": "cat-family", "name": "Family", "channels": [ { "id": "ch-3", "name": "Story Time" } ] },
+    { "id": "cat-night", "name": "Night", "channels": [ { "id": "ch-4", "name": "Late Movie" } ] }
+  ],
+  "cases": [
+    {
+      "name": "administrator sees everything",
+      "role": "Administrator", "allowed": [], "denied": [],
+      "visible": { "cat-news": ["ch-1", "ch-2"], "cat-family": ["ch-3"], "cat-night": ["ch-4"] }
+    },
+    {
+      "name": "standard profile sees everything except denied",
+      "role": "Standard", "allowed": [], "denied": ["ch-4"],
+      "visible": { "cat-news": ["ch-1", "ch-2"], "cat-family": ["ch-3"] }
+    },
+    {
+      "name": "child with no allow list sees nothing",
+      "role": "Child", "allowed": [], "denied": [],
+      "visible": {}
+    },
+    {
+      "name": "child sees only explicitly allowed channels and empty categories vanish",
+      "role": "Child", "allowed": ["ch-2", "ch-3"], "denied": [],
+      "visible": { "cat-news": ["ch-2"], "cat-family": ["ch-3"] }
+    },
+    {
+      "name": "deny overrides allow",
+      "role": "Child", "allowed": ["ch-2", "ch-3"], "denied": ["ch-3"],
+      "visible": { "cat-news": ["ch-2"] }
+    },
+    {
+      "name": "guest follows the same default-deny rule as child",
+      "role": "Guest", "allowed": ["ch-1"], "denied": [],
+      "visible": { "cat-news": ["ch-1"] }
+    },
+    {
+      "name": "a new item that nobody allowed stays hidden from restricted profiles",
+      "role": "Child", "allowed": ["ch-1"], "denied": [],
+      "visible": { "cat-news": ["ch-1"] },
+      "notVisible": ["ch-4"]
+    }
+  ]
+}

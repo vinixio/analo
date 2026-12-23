@@ -59,7 +59,7 @@ analo/
 
 Today the sources are `:core:designsystem` (colors, typography), `apps/android/src/main/res/values/strings.xml` and `values-es/strings.xml`, and the `analo_logo_mark` vector drawable. Nothing is hand-duplicated into `shared/`:
 
-1. A small export script (a Gradle task or a plain script, decided when it is built) writes `shared/design-tokens/tokens.json` and `shared/localization/{en,es}.json` from those sources.
+1. (Stage 1 done: `shared/contracts` and `shared/fixtures` exist with Android conformance tests.) A small export script (a Gradle task or a plain script, decided when it is built) writes `shared/design-tokens/tokens.json` and `shared/localization/{en,es}.json` from those sources.
 2. CI regenerates the files and fails on a diff (**drift detection**). A hand edit to a generated file cannot merge.
 3. The logo vector is exported to PNG at the sizes each store needs. The exact vector or SVG source from the owner is still an open item; until then the Android vector is the reference.
 

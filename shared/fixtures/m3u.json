@@ -1,0 +1,33 @@
+{
+  "contract": "m3u",
+  "version": 1,
+  "description": "M3U parsing and stable identity. Ids come from tvg-id when present, otherwise from name and group, never from the stream URL. Only http and https logos are kept. Synthetic data only.",
+  "playlist": [
+    "#EXTM3U",
+    "#EXTINF:-1 tvg-id=\"harbor\" tvg-chno=\"5\" tvg-logo=\"https://img.example.test/harbor.png\" group-title=\"News\",Harbor News",
+    "https://example.test/live/a.m3u8?token=SECRET-ONE",
+    "#EXTINF:-1 tvg-id=\"kids\" tvg-logo=\"file:///sdcard/kids.png\" group-title=\"Family\",Sunny Kids",
+    "https://example.test/live/b.m3u8",
+    "#EXTINF:-1 group-title=\"Family\",Story Time",
+    "https://example.test/live/c.m3u8",
+    "#EXTINF:-1,No Group Channel",
+    "https://example.test/live/d.m3u8",
+    "#EXTINF:-1 group-title=\"Family\",Story Time",
+    "https://example.test/live/e.m3u8"
+  ],
+  "expect": {
+    "channelFields": ["id", "number", "name", "epgId", "logo"],
+    "categories": [
+      { "name": "News", "channels": [ ["m3u:c1d64b2d4cb30f1b", 5, "Harbor News", "harbor", "https://img.example.test/harbor.png"] ] },
+      { "name": "Family", "channels": [
+        ["m3u:2ec716e4dc4329cd", null, "Sunny Kids", "kids", null],
+        ["m3u:4bfc49a2512b5c90", null, "Story Time", null, null],
+        ["m3u:4bfc49a2512b5c90#2", null, "Story Time", null, null]
+      ] },
+      { "name": "Uncategorized", "channels": [ ["m3u:d2bfc2ffab6f8295", null, "No Group Channel", null, null] ] }
+    ]
+  },
+  "rotatedPlaylistKeepsIds": {
+    "replace": { "from": "SECRET-ONE", "to": "SECRET-TWO" }
+  }
+}
