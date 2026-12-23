@@ -7,12 +7,14 @@ on:
     branches: [develop, main]
     paths:
       - "apps/roku/**"
+      - "apps/roku-spike/**"
       - "shared/**"
       - ".github/workflows/roku.yml"
   push:
     branches: [develop]
     paths:
       - "apps/roku/**"
+      - "apps/roku-spike/**"
       - "shared/**"
 
 permissions:
@@ -42,3 +44,19 @@ jobs:
         with:
           name: analo-roku-${{ github.sha }}
           path: apps/roku/build/analo-roku.zip
+
+  spike:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/roku-spike
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/roku-spike/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
