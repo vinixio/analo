@@ -5,6 +5,7 @@
   "description": "ANALO for Roku (BrightScript / SceneGraph). Planning in docs/ROKU.md.",
   "scripts": {
     "build": "bsc --project bsconfig.json",
+    "build:demo": "node scripts/build-demo.mjs",
     "lint": "bsc --project bsconfig.json --noEmit",
     "test": "node tests/run-all.mjs"
   },

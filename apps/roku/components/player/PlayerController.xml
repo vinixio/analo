@@ -8,6 +8,19 @@
     <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
     <script type="text/brightscript" uri="pkg:/source/domain/progress.brs" />
     <script type="text/brightscript" uri="pkg:/source/player/PlayerLogic.brs" />
+    <!-- Integration (S10): when `ports` is not set (function values do not survive a node field), the controller builds its own progress ports over the Registry store. -->
+    <script type="text/brightscript" uri="pkg:/source/profiles/AdminSecurity.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/PinVerifier.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/attemptLimiter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileRules.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileLogic.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCodec.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProfileStores.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/RegistryAdapter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProgressStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/SourceStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/app/AppServices.brs" />
     <interface>
         <!-- Set once before the first load: { load: function(profileId, contentId), save: function(record), nowMs: function() }. -->
         <field id="ports" type="assocarray" />
@@ -25,6 +38,9 @@
         <field id="audioTracks" type="array" />
         <field id="subtitleTracks" type="array" />
         <field id="selectedTrack" type="assocarray" />
+        <!-- Integration (S10): position and duration in seconds, for the VOD player seek keys. -->
+        <field id="positionSec" type="float" value="0" />
+        <field id="durationSec" type="float" value="0" />
         <!-- Switch tracks: { kind: "audio" | "subtitle", id: <track id> or "" to turn subtitles off }. Temporary unless the caller saves it. -->
         <field id="trackRequest" type="assocarray" alwaysNotify="true" onChange="onTrackRequest" />
     </interface>

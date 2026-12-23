@@ -1,0 +1,133 @@
+' Pure-logic specs for source/app (navigation stack, flow decisions, data shaping, source probe, series detail).
+
+sub Main()
+    t = AppTest_new()
+    SpecNav(t)
+    SpecFlow(t)
+    SpecShaping(t)
+    SpecSource(t)
+    SpecSeries(t)
+    print "RESULT passed=" + t.passed.ToStr() + " failed=" + t.failed.ToStr()
+end sub
+
+sub SpecNav(t as object)
+    t.begin("nav")
+    n = AppNav_new()
+    AppNav_reset(n, "home")
+    t.eq("exit", AppNav_back(n), "BACK at the root asks to exit")
+    t.eq("pushed", AppNav_push(n, "movies"), "push adds a screen")
+    t.eq("pop", AppNav_back(n), "BACK pops when there is something below")
+    AppNav_push(n, "detail", { id: 1 })
+    AppNav_push(n, "player")
+    t.eq("home,movies,detail,player", AppNav_ids(n).Join(","), "stack order")
+    t.eq("revisited", AppNav_push(n, "movies"), "pushing a screen already on the stack revisits it")
+    t.eq("home,movies", AppNav_ids(n).Join(","), "revisiting drops everything above")
+    t.eq("movies", AppNav_topId(n), "the revisited screen is on top")
+    popped = AppNav_pop(n)
+    t.eq("movies", popped.id, "pop returns the removed screen")
+    t.eq(invalid, AppNav_pop(n), "the last screen is never popped")
+    AppNav_resetTo(n, ["home", "series"])
+    t.eq("home,series", AppNav_ids(n).Join(","), "resetTo builds a stack")
+    AppNav_replaceTop(n, "settings")
+    t.eq("home,settings", AppNav_ids(n).Join(","), "replaceTop swaps the top")
+    t.eq(true, AppNav_ownsBack("live"), "live owns BACK (ADR 013 A)")
+    t.eq(false, AppNav_ownsBack("home"), "home does not")
+    t.eq(-1, AppNav_indexOf(n, "nope"), "unknown id")
+end sub
+
+sub SpecFlow(t as object)
+    t.begin("flow")
+    t.eq("noSource", AppFlow_entry(false), "no source -> no-source screen")
+    t.eq("picker", AppFlow_entry(true), "source -> startup picker")
+    admin = { id: "a", role: "Administrator", startScreen: "Live" }
+    kid = { id: "k", role: "Child", startScreen: "Movies" }
+    t.eq(true, AppFlow_pinRequired(admin, true), "an Administrator needs the PIN when one is set")
+    t.eq(false, AppFlow_pinRequired(admin, false), "no PIN set, no prompt")
+    t.eq(false, AppFlow_pinRequired(kid, true), "other roles never prompt")
+    t.eq("live", AppFlow_startStack(admin).Join(","), "Live start is its own root")
+    t.eq("home,movies", AppFlow_startStack(kid).Join(","), "Movies start sits on Home")
+    t.eq("home,series", AppFlow_startStack({ role: "Standard", startScreen: "Series" }).Join(","), "Series start sits on Home")
+    t.eq("live", AppFlow_startStack({ role: "Standard", startScreen: "bogus" }).Join(","), "unknown start falls back to Live")
+    t.eq(2, AppFlow_homeExtras(admin).Count(), "administrators get Settings and Profiles")
+    t.eq(1, AppFlow_homeExtras(kid).Count(), "others only get Profiles")
+    t.eq("home,movies,series,live,settings", AppFlow_liveMenuIds(admin).Join(","), "admin quick menu")
+    t.eq("home,movies,series,live", AppFlow_liveMenuIds(kid).Join(","), "no Settings in the quick menu for others")
+    t.eq("ready", AppFlow_viewState("ready", true, false), "data wins")
+    t.eq("loading", AppFlow_viewState("loading", false, false), "loading")
+    t.eq("loading", AppFlow_viewState("ready", false, true), "categories still arriving")
+    t.eq("error", AppFlow_viewState("error", false, false), "error")
+    t.eq("empty", AppFlow_viewState("ready", false, false), "empty")
+    t.eq("ready", AppFlow_viewState("error", true, false), "stale data stays visible after a failed refresh")
+    t.eq("error_unauthorized", AppFlow_errorKey({ code: "unauthorized", localeKey: "error_unauthorized" }), "Android error key")
+    t.eq("error_network", AppFlow_errorKey(invalid), "default error key")
+    t.eq(true, AppFlow_needsVodMetadata(["xt:vod:1"], []), "a movie favorite needs VOD metadata")
+    t.eq(false, AppFlow_needsVodMetadata(["xt:live:1"], [{ contentId: "xt:live:2" }]), "live-only data needs none")
+    t.eq(true, AppFlow_needsVodMetadata([], [{ contentId: "xt:episode:2" }]), "episode progress needs it")
+end sub
+
+sub SpecShaping(t as object)
+    t.begin("shaping")
+    kid = { id: "k", role: "Child" }
+    adm = { id: "a", role: "Administrator" }
+    policy = { allowed: ["xt:live:2"], denied: ["xt:live:3"] }
+    summaries = [{ id: "xt:1", name: "News" }, { id: "xt:2", name: "Kids" }]
+    items = { "xt:1": [{ id: "xt:live:1", number: 1, name: "One", logo: invalid, epgId: invalid }, { id: "xt:live:3", number: invalid, name: "Three", logo: invalid, epgId: invalid }], "xt:2": [{ id: "xt:live:2", number: invalid, name: "Two", logo: invalid, epgId: invalid }] }
+    cats = AppFlow_liveCategories(kid, policy, summaries, items)
+    t.eq(1, cats.Count(), "a Child only sees categories with allowed channels")
+    t.eq("xt:live:2", cats[0].channels[0].id, "only the allowed channel remains")
+    t.eq(3, cats[0].channels[0].number, "a channel without a number gets the next free one in catalog order, the same for every profile")
+    all = AppFlow_liveCategories(adm, policy, summaries, items)
+    t.eq(2, all.Count(), "an Administrator sees both categories")
+    t.eq(1, all[0].channels.Count(), "deny wins even for an Administrator")
+    t.eq(0, AppFlow_liveCategories(adm, policy, [], {}).Count(), "no data, no categories")
+    vod = AppFlow_vodCategories(kid, { allowed: ["xt:vod:1"], denied: [] }, [{ id: "c", name: "Drama" }], { c: [{ id: "xt:vod:1", title: "A" }, { id: "xt:vod:2", title: "B" }] })
+    t.eq(1, vod[0].items.Count(), "VOD is filtered the same way")
+    home = AppFlow_homeCatalog(["xt:live:2", "xt:vod:1", "xt:series:9"], all, vod, [{ id: "s", name: "S", items: [{ id: "xt:series:9", title: "Show", artwork: invalid }] }])
+    t.eq(3, home.Count(), "Home catalog holds only the wanted items")
+    t.eq("live", home[0].kind, "kind live")
+    t.eq("series", home[2].kind, "kind series")
+end sub
+
+sub SpecSource(t as object)
+    t.begin("source")
+    x = { type: "xtream", server: "http://h.test:8080/", username: "u s", password: "p&w" }
+    req = AppSource_probeRequest(x)
+    t.eq("http://h.test:8080/player_api.php?username=u%20s&password=p%26w", req.url, "probe URL is encoded like Android")
+    t.eq("http://h.test/list.m3u", AppSource_probeRequest({ type: "m3u", url: " http://h.test/list.m3u " }).url, "M3U probe is the trimmed URL")
+    ok = { ok: true, body: "{" + Chr(34) + "user_info" + Chr(34) + ":{" + Chr(34) + "auth" + Chr(34) + ":1}}", code: "ok" }
+    t.eq(true, AppSource_interpretProbe(x, ok).ok, "auth 1 is ok")
+    bad = { ok: true, body: "{" + Chr(34) + "user_info" + Chr(34) + ":{" + Chr(34) + "auth" + Chr(34) + ":0}}", code: "ok" }
+    t.eq("unauthorized", AppSource_interpretProbe(x, bad).error, "auth 0 is unauthorized")
+    t.eq("malformed", AppSource_interpretProbe(x, { ok: true, body: "<html>", code: "ok" }).error, "non-JSON is malformed")
+    t.eq("unauthorized", AppSource_interpretProbe(x, { ok: true, body: "{}", code: "ok" }).error, "no user_info is unauthorized")
+    t.eq("network", AppSource_interpretProbe(x, { ok: false, code: "timeout", body: "" }).error, "transport failure is network")
+    t.eq("unauthorized", AppSource_interpretProbe(x, { ok: false, code: "forbidden", body: "" }).error, "403 is unauthorized")
+    t.eq(true, AppSource_interpretProbe({ type: "m3u", url: "http://h" }, { ok: true, body: "#EXTM3U" + Chr(10), code: "ok" }).ok, "playlist header is ok")
+    t.eq("malformed", AppSource_interpretProbe({ type: "m3u", url: "http://h" }, { ok: true, body: "nope", code: "ok" }).error, "a non-playlist is malformed")
+    d = AppSource_describe(x)
+    t.eq("http://h.test:8080", d.host, "describe shows the host only")
+    t.ok(Instr(1, FormatJson(d), "p&w") = 0 and Instr(1, FormatJson(d), "u s") = 0, "describe carries no secret")
+    t.eq(invalid, AppSource_describe(invalid), "no source, no description")
+end sub
+
+sub SpecSeries(t as object)
+    t.begin("series")
+    x = { type: "xtream", server: "http://h.test/", username: "u", password: "p" }
+    req = SeriesDetail_request(x, "xt:series:701")
+    t.eq("http://h.test/player_api.php?username=u&password=p&action=get_series_info&series_id=701", req.url, "series info URL")
+    t.eq(invalid, SeriesDetail_request({ type: "m3u", url: "http://h" }, "xt:series:1"), "M3U has no series detail")
+    q = Chr(34)
+    body = "{" + q + "info" + q + ":{" + q + "plot" + q + ":" + q + "P" + q + "}," + q + "episodes" + q + ":{" + q + "2" + q + ":[{" + q + "id" + q + ":" + q + "30" + q + "," + q + "episode_num" + q + ":1," + q + "title" + q + ":" + q + "C" + q + "," + q + "season" + q + ":2," + q + "container_extension" + q + ":" + q + "mkv" + q + "}]," + q + "1" + q + ":[{" + q + "id" + q + ":20," + q + "episode_num" + q + ":2," + q + "title" + q + ":" + q + "B" + q + "," + q + "info" + q + ":{" + q + "duration_secs" + q + ":60}},{" + q + "id" + q + ":10," + q + "episode_num" + q + ":1," + q + "title" + q + ":" + q + q + "},{" + q + "id" + q + ":10}]}}"
+    r = SeriesDetail_map(body, x, "xt:series:701")
+    t.eq(true, r.ok, "maps")
+    t.eq(2, r.detail.seasons.Count(), "two seasons")
+    t.eq(1, r.detail.seasons[0].number, "seasons are sorted")
+    t.eq("xt:episode:10", r.detail.seasons[0].episodes[0].id, "episodes are sorted by number and de-duplicated")
+    t.eq("xt:episode:10", r.detail.seasons[0].episodes[0].title, "a blank title falls back to the id")
+    t.eq(60000, r.detail.seasons[0].episodes[1].durationMs, "duration in ms")
+    t.eq("P", r.detail.info.plot, "info is mapped")
+    t.eq("http://h.test/series/u/p/30.mkv", r.locators["xt:episode:30"], "locator uses the container extension")
+    t.eq("http://h.test/series/u/p/20.mp4", r.locators["xt:episode:20"], "default extension mp4")
+    t.ok(Instr(1, FormatJson(r.detail), "/p/") = 0, "the detail itself carries no URL or credential")
+    t.eq(false, SeriesDetail_map("not json", x, "xt:series:1").ok, "malformed body")
+end sub

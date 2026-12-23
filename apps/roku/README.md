@@ -257,3 +257,29 @@ Continue watching shelf), so the layout is a Roku decision and the rules are And
 Not verified without a device: focus movement and feel, scrolling and clipping (the clipping rect coordinates are an Assumption),
 poster loading and memory on low-end Rokus, the `*` key on real remotes, and rendering. Not implemented: Android's "next
 unwatched episode after a completed one" series card (needs series detail).
+
+## Application flow (`components/scenes`, `source/app`)
+
+`AppScene` is the integration layer (stream S10). It owns one navigation stack, the profile session, the catalog repository client and every screen. Screens expose plain fields and signals; the scene answers them. A SceneGraph field cannot hold a function, so nothing is wired with function-valued ports (`PlayerController` builds its own Registry ports when none are usable; `LiveScreen` talks to the scene through `urlRequest` / `urlResult` and `favorites` / `favoriteToggleRequested`).
+
+Flow: welcome -> no source (`NoSourceScreen` -> admin gate -> `SettingsScreen` -> `SourceForm`) -> startup profile picker (PIN gate for an Administrator when a PIN is set) -> the profile's start screen -> Live, Movies, Series, detail, player; Home, Settings (administrators) and Profiles are reachable from Home and from the live quick menu.
+
+| Where | BACK does |
+| --- | --- |
+| Any screen above the root of the stack (Settings, Source form, Movies, Series, Detail, Player, Profile manager, a picker opened from Home) | Pops one screen. The player stops and flushes progress first. |
+| Root: Home, the startup profile picker, the no-source screen | Opens the single "Exit ANALO?" dialog (ADR 013 option A). BACK again dismisses it; OK on Exit leaves the app. |
+| Live | `LiveScreen` owns BACK: it cancels a number entry, else closes the quick menu, else shows its own single "Exit ANALO?" dialog. The scene never pops Live. |
+| PIN pad | Cancels the request; it never unlocks. |
+| HOME | Not interceptable (the platform handles it). |
+
+Stack rules (`source/app/AppNav.brs`, tested): pushing a screen already on the stack returns to it and drops what is above; after choosing a profile the stack is `live` (Live start) or `home, movies|series`; a profile switch destroys every screen and the old stack. `*` opens the quick menu in live.
+
+Data: the scene asks `CatalogRepository` (a Task) for category summaries and items, caches them, and applies `Authorization` per profile **before** anything reaches a screen (`source/app/AppFlow.brs`). Loading, error (Android `error_*` keys, Retry), empty and restricted-empty states use `StatusScreen`. Stream URLs are resolved by the repository only after a second authorization check, and never logged or stored in a field other than the player request. Favorites and progress live in the Registry store; `PlayerController` checkpoints progress and resumes through `Analo_Progress_resumeDecision`. Series detail (`get_series_info`) is fetched through `HttpTask` and mapped by `source/app/SeriesDetail.brs`. The language (Settings) is a device preference in the Registry section `analo_ui`.
+
+### Demo build (simulator only)
+
+`npm run build:demo` writes `build/analo-roku-demo.zip`: the normal app plus `bs_const DEMO_MODE=true`, an inline catalog (`demo/components/demo/DemoCatalog`) and synthetic data from `tests/fixtures` served as if by a panel. It seeds a synthetic source unless launched with the argument `nosource`. A host named `fail.analo.invalid` answers 401, to try the error state. Set `ANALO_DEMO_STREAM_URL` at build time to make every stream resolve to a URL you choose; otherwise playback shows the player error screen, which is expected. Run it in BRS Desktop or `node node_modules/brs-node/bin/brs.cli.js build/analo-roku-demo.zip`. The regular `npm run build` has `DEMO_MODE=false`, does not include `demo/`, and `tests/run-app.mjs` checks that the release package carries no demo content. The demo build is never a release.
+
+### Headless app test
+
+`npm test` runs `tests/run-app.mjs`: pure specs for `source/app`, then the demo build is staged and `AppScene` is driven in brs-node with scripted key events (`injectKey`, for screens that expose `handleKey`; other keys bubble to the host as on a device) and control activations (`button.activated`, `grid.itemSelected`, for controls brs-node cannot focus), asserting the screen sequence for a first run, a profile session, movie and series playback requests, favorites, language, a restricted profile, a failing source, a PIN-gated profile, source removal and the exit dialog. It proves navigation and data flow on the interpreter, not rendering, focus, Tasks or playback on a Roku.

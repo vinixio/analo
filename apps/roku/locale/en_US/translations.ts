@@ -579,5 +579,35 @@
         <translation>Version %1$s</translation>
     </message>
     <!-- end stream: source -->
+    <!-- stream: app (S10) -->
+    <message>
+        <source>app_loading</source>
+        <translation>Loading…</translation>
+    </message>
+    <message>
+        <source>app_home</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <source>app_player_paused</source>
+        <translation>Paused</translation>
+    </message>
+    <message>
+        <source>player.error.network</source>
+        <translation>Playback stopped: the connection failed. Press BACK to return.</translation>
+    </message>
+    <message>
+        <source>player.error.unsupported</source>
+        <translation>This video format is not supported on this device. Press BACK to return.</translation>
+    </message>
+    <message>
+        <source>player.error.unavailable</source>
+        <translation>This content is not available right now. Press BACK to return.</translation>
+    </message>
+    <message>
+        <source>player.error.unknown</source>
+        <translation>Playback failed. Press BACK to return.</translation>
+    </message>
+    <!-- end stream: app -->
 </context>
 </TS>

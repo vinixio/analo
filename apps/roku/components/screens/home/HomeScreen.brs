@@ -227,7 +227,26 @@ end function
 
 sub onTopBarSelected()
     id = m.topBar.selectedId
-    if id = "live" or id = "movies" or id = "series" then m.top.navigate = id
+    if id = "live" or id = "movies" or id = "series" then
+        m.top.navigate = id
+        return
+    end if
+    for each d in m.top.extraDestinations
+        if d.id = id then m.top.navigate = id
+    end for
+end sub
+
+sub onExtraDestinations()
+    if m.topBar = invalid then return
+    list = [
+        { id: "live", text: AnaloUi_tr("nav_live_tv") }
+        { id: "movies", text: AnaloUi_tr("menu_movies") }
+        { id: "series", text: AnaloUi_tr("menu_series") }
+    ]
+    for each d in m.top.extraDestinations
+        list.Push({ id: d.id, text: d.text })
+    end for
+    m.topBar.destinations = list
 end sub
 
 sub removeFocused()

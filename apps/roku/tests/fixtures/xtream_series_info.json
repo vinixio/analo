@@ -1,0 +1,12 @@
+{
+  "info": { "plot": "A synthetic series used only by the simulator demo.", "cast": "Synthetic Cast", "director": "Synthetic Director", "genre": "Drama", "rating": "7.5", "releaseDate": "2018-03-01" },
+  "episodes": {
+    "1": [
+      { "id": "9001", "episode_num": 1, "title": "Pilot", "season": 1, "container_extension": "mp4", "info": { "duration_secs": 2700 } },
+      { "id": "9002", "episode_num": 2, "title": "Second Light", "season": 1, "container_extension": "mp4", "info": { "duration_secs": 2640 } }
+    ],
+    "2": [
+      { "id": "9003", "episode_num": 1, "title": "Return", "season": 2, "container_extension": "mkv", "info": { "duration_secs": 2700 } }
+    ]
+  }
+}

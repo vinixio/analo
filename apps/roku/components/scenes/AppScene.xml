@@ -1,14 +1,67 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Root scene. Owns focus and global state; screens are added by later work (docs/ROKU.md section 2). -->
+<!--
+  Root scene (S10 integration). Owns the single navigation stack, the profile session, the catalog repository and every
+  screen. Screens expose plain fields and signals (SceneGraph fields cannot hold functions); this scene answers them.
+  Flow: welcome -> no source (admin gate -> settings -> source form) -> startup profile picker (PIN for an administrator
+  when one is set) -> home / start screen -> live, movies, series, detail, player. BACK pops one screen; at the root it
+  opens the single "Exit ANALO?" dialog (ADR 013 option A). Logic lives in source/app (pure, host-tested); this is glue.
+-->
 <component name="AppScene" extends="Scene">
     <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
     <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
     <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/types.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/authorization.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/favorites.brs" />
+    <script type="text/brightscript" uri="pkg:/source/domain/attemptLimiter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/home/HomeLogic.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodFormat.brs" />
+    <script type="text/brightscript" uri="pkg:/source/vod/VodLogic.brs" />
+    <script type="text/brightscript" uri="pkg:/source/sourceSetup/SourceSetup.brs" />
+    <script type="text/brightscript" uri="pkg:/source/providers/ProviderUtil.brs" />
+    <script type="text/brightscript" uri="pkg:/source/providers/XtreamMapper.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileRules.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/PinVerifier.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/AdminSecurity.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/ProfileLogic.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCodec.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProfileStores.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/RegistryAdapter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProgressStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/SourceStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/profiles/Services.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/HttpCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/app/AppNav.brs" />
+    <script type="text/brightscript" uri="pkg:/source/app/AppFlow.brs" />
+    <script type="text/brightscript" uri="pkg:/source/app/AppSource.brs" />
+    <script type="text/brightscript" uri="pkg:/source/app/SeriesDetail.brs" />
+    <script type="text/brightscript" uri="pkg:/source/app/AppServices.brs" />
+    <script type="text/brightscript" uri="pkg:/source/app/DemoHooks.brs" />
+    <script type="text/brightscript" uri="pkg:/components/scenes/AppScreens.brs" />
+    <script type="text/brightscript" uri="pkg:/components/scenes/AppSession.brs" />
+    <script type="text/brightscript" uri="pkg:/components/scenes/AppCatalog.brs" />
     <interface>
-        <!-- Becomes true when the welcome screen has finished (timer or key). Later work routes from here. -->
+        <!-- Becomes true when the welcome screen has finished (timer or key). -->
         <field id="welcomeDone" type="boolean" value="false" />
+        <!-- Set to true when the viewer confirmed the single Exit dialog; Main closes the screen. -->
+        <field id="exitApp" type="boolean" value="false" alwaysNotify="true" />
+        <!-- Id of the screen on top of the stack (welcome, noSource, settings, sourceForm, picker, manager, home, live,
+             movies, series, detail, player) and the ordered list of every screen shown, for diagnostics and the headless test. -->
+        <field id="screenName" type="string" value="" />
+        <field id="navTrace" type="array" />
+        <!-- Demo build only (bs_const DEMO_MODE): seeds a synthetic source when none is stored. Ignored otherwise. -->
+        <field id="seedDemoSource" type="boolean" value="false" />
+        <!-- Feeds one key press (Roku key id) as if it came from the remote; returns true when something handled it. -->
+        <function name="injectKey" />
+        <!-- Non-secret snapshot for the headless test: { stack, profileId, language, exitDialogOpen, ... }. -->
+        <function name="debugState" />
+        <!-- Headless test seam: lets the test reach a screen node by id (never used by the app). -->
+        <function name="screenNode" />
     </interface>
     <children>
-        <WelcomeScreen id="welcome" />
+        <Group id="screens" />
+        <Group id="overlays" />
     </children>
 </component>

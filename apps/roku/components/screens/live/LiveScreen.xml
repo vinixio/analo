@@ -35,6 +35,13 @@
         <field id="initialSelection" type="assocarray" />
         <field id="loading" type="boolean" value="false" onChange="render" />
         <field id="ports" type="assocarray" />
+        <!-- S10 field protocol (function values do not survive a node field): the host answers these plain requests.
+             favorites (in): ids of the profile's favorites. urlRequest (out) { reqId, channelId } -> urlResult (in)
+             { reqId, channelId, url (invalid when denied or unknown) }. favoriteToggleRequested (out) { channelId }. -->
+        <field id="favorites" type="array" onChange="onFavoritesSet" />
+        <field id="urlRequest" type="assocarray" alwaysNotify="true" />
+        <field id="urlResult" type="assocarray" alwaysNotify="true" onChange="onUrlResult" />
+        <field id="favoriteToggleRequested" type="assocarray" alwaysNotify="true" />
         <!-- true: take focus and play; false: stop playback. -->
         <field id="active" type="boolean" value="false" onChange="onActive" />
         <field id="exitRequested" type="boolean" value="false" alwaysNotify="true" />

@@ -9,6 +9,7 @@ sub init()
     m.dialog = m.top.findNode("exitDialog")
     m.ui = invalid
     m.tunedChannelId = invalid
+    m.urlReqId = 0
     m.settledFor = invalid
     m.entrySignature = ""
     m.overlayTimer = m.top.findNode("overlayTimer")
@@ -182,9 +183,19 @@ end sub
 function favoriteState() as string
     ports = m.top.ports
     channel = AnaloAnalog_currentChannel(m.ui.analog)
-    if channel = invalid or ports = invalid or ports.isFavorite = invalid or ports.toggleFavorite = invalid then return "none"
-    if ports.isFavorite(m.top.profileId, channel.id) then return "remove"
-    return "add"
+    if channel = invalid then return "none"
+    if ports <> invalid and ports.isFavorite <> invalid and ports.toggleFavorite <> invalid then
+        if ports.isFavorite(m.top.profileId, channel.id) then return "remove"
+        return "add"
+    end if
+    ' Field protocol (S10): the host owns the list and answers through `favorites`.
+    if m.top.favorites <> invalid then
+        for each id in m.top.favorites
+            if id = channel.id then return "remove"
+        end for
+        return "add"
+    end if
+    return "none"
 end function
 
 ' Typing commits after a pause (1.5 s); a miss clears itself (1.6 s); the dial has no timeout.
@@ -223,7 +234,11 @@ sub tune()
     if channel.id = m.tunedChannelId and m.ui.playback <> "error" then return
     ports = m.top.ports
     if ports = invalid or ports.streamUrl = invalid
-        setPlayback("error")
+        ' Field protocol (S10): ask the host (it re-checks authorization and resolves the URL), then play on urlResult.
+        m.urlReqId = m.urlReqId + 1
+        m.tunedChannelId = channel.id
+        m.top.urlRequest = { reqId: m.urlReqId, channelId: channel.id }
+        setPlayback("loading")
         return
     end if
     ' Authorization is checked again right before playback (AGENTS.md).
@@ -242,6 +257,26 @@ sub tune()
     m.player.ports = ports
     m.player.content = { profileId: m.top.profileId, id: channel.id, url: url, title: channel.name, isLive: true }
     setPlayback("loading")
+end sub
+
+' Host answer to urlRequest. A stale answer (older request or another channel) is dropped.
+sub onUrlResult()
+    r = m.top.urlResult
+    if r = invalid or m.ui = invalid then return
+    if r.reqId <> m.urlReqId then return
+    channel = AnaloAnalog_currentChannel(m.ui.analog)
+    if channel = invalid or channel.id <> r.channelId then return
+    if r.url = invalid or r.url = "" then
+        setPlayback("error")
+        return
+    end if
+    m.player.content = { profileId: m.top.profileId, id: channel.id, url: r.url, title: channel.name, isLive: true }
+    setPlayback("loading")
+end sub
+
+sub onFavoritesSet()
+    if m.ui = invalid then return
+    m.menu.favoriteState = favoriteState()
 end sub
 
 sub setPlayback(state as string)
@@ -284,6 +319,10 @@ sub onMenuActivated()
         if channel <> invalid and ports <> invalid and ports.toggleFavorite <> invalid
             ports.toggleFavorite(m.top.profileId, channel.id)
             m.menu.favoriteState = favoriteState()
+            m.menu.open = false
+            m.menu.open = true
+        else if channel <> invalid
+            m.top.favoriteToggleRequested = { channelId: channel.id }
             m.menu.open = false
             m.menu.open = true
         end if

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- DEMO BUILD ONLY. The CatalogRepository interface served inline from synthetic fixtures, so the app can be exercised in
+     a simulator without a provider. Not part of the release package (see scripts/build-demo.mjs). -->
+<component name="DemoCatalog" extends="Node">
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/StoreCodec.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/RegistryAdapter.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/SourceStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProfileStores.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store/ProgressStore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/providers/ProviderUtil.brs" />
+    <script type="text/brightscript" uri="pkg:/source/providers/M3uParser.brs" />
+    <script type="text/brightscript" uri="pkg:/source/providers/XtreamMapper.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogConfig.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/HttpCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/FileLines.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogSnapshot.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogCore.brs" />
+    <script type="text/brightscript" uri="pkg:/source/catalog/CatalogReads.brs" />
+    <script type="text/brightscript" uri="pkg:/source/app/DemoHooks.brs" />
+    <interface>
+        <field id="inline" type="boolean" value="true" />
+        <field id="config" type="assocarray" />
+        <field id="command" type="assocarray" alwaysNotify="true" onChange="onCommand" />
+        <field id="state" type="string" value="idle" />
+        <field id="error" type="assocarray" />
+        <field id="stale" type="boolean" value="false" />
+        <field id="progress" type="assocarray" />
+        <field id="memory" type="assocarray" />
+        <field id="categories" type="assocarray" alwaysNotify="true" />
+        <field id="items" type="assocarray" alwaysNotify="true" />
+        <field id="resolved" type="assocarray" alwaysNotify="true" />
+        <field id="changed" type="integer" value="0" alwaysNotify="true" />
+    </interface>
+</component>
