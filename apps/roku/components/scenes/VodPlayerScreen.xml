@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- VOD player screen (S10): full-screen video through PlayerController (resume, 5 s checkpoints, flush on exit).
+     Keys: OK or play toggles pause, LEFT/rewind/replay seek back 10 s, RIGHT/fast-forward seek forward 10 s, BACK stops,
+     flushes and reports backRequested. Documented in docs/ROKU.md section 5; none of this is verified on a device. -->
+<component name="VodPlayerScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <interface>
+        <!-- { profileId, id, url, title, startOver (optional), streamFormat (optional) }. Setting it starts playback. The url
+             carries credentials: it is passed to the player and never shown or logged. -->
+        <field id="request" type="assocarray" alwaysNotify="true" onChange="onRequest" />
+        <!-- Out: BACK was pressed (playback is stopped and progress flushed first) or the item finished. -->
+        <field id="backRequested" type="boolean" value="false" alwaysNotify="true" />
+        <field id="playerState" type="string" value="idle" />
+        <field id="errorKey" type="string" value="" />
+        <function name="stopPlayback" />
+        <function name="handleKey" />
+    </interface>
+    <children>
+        <Rectangle id="background" color="0x000000FF" />
+        <PlayerController id="player" />
+        <Label id="status" wrap="true" horizAlign="center" visible="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="48" />
+        </Label>
+    </children>
+</component>

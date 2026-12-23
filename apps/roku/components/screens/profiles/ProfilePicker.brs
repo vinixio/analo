@@ -142,6 +142,10 @@ sub paint()
     end if
 end sub
 
+function handleKey(key as String) as Boolean
+    return onKeyEvent(key, true)
+end function
+
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
     if key = "back"

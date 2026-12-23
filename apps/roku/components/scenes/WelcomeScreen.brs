@@ -41,3 +41,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if press then finish()
     return true
 end function
+
+function handleKey(key as String) as Boolean
+    return onKeyEvent(key, true)
+end function

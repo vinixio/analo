@@ -9,4 +9,4 @@ splash_screen_hd=pkg:/images/splash-screen_HD.png
 splash_screen_fhd=pkg:/images/splash-screen_FHD.png
 splash_color=#0B111B
 splash_min_time=1800
-bs_const=
+bs_const=DEMO_MODE=false

@@ -19,8 +19,11 @@ end sub
 function ensureWriter() as boolean
     if m.writer <> invalid then return true
     ports = m.top.ports
-    if not Analo_Type_isMap(ports) then return false
-    if ports.load = invalid or ports.save = invalid or ports.nowMs = invalid then return false
+    usable = Analo_Type_isMap(ports)
+    if usable then usable = ports.load <> invalid and ports.save <> invalid and ports.nowMs <> invalid
+    ' S10: function values do not survive a node field, so without usable ports the controller builds its own.
+    if not usable then ports = AnaloApp_playerPorts()
+    m.ports = ports
     m.writer = Analo_Checkpoint_new(ports)
     return true
 end function
@@ -48,8 +51,9 @@ sub onContentSet()
     format = Analo_Player_guessFormat(item.url, item.streamFormat)
     if format <> "auto" then node.streamFormat = format
     if not m.isLive then
-        progress = m.top.ports.load(item.profileId, item.id)
+        progress = m.ports.load(item.profileId, item.id)
         startSec = Analo_Player_resumeStartSec(progress, invalid)
+        if item.startOver = true then startSec = 0
         if startSec > 0 then node.playStart = startSec
     end if
     m.video.content = node
@@ -97,6 +101,8 @@ sub onVideoPosition()
         m.writer.onSample(sample)
     end if
     m.lastPositionMs = sample.positionMs
+    m.top.positionSec = m.video.position
+    if m.video.duration > 0 then m.top.durationSec = m.video.duration
 end sub
 
 sub onCheckpointTimer()

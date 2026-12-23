@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Status screen (S10): loading, error and empty states of a catalog section, with an optional action (Retry or Back).
+     Messages come from the host as already localized text (Android error keys). Nothing here is a secret. -->
+<component name="StatusScreen" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <interface>
+        <field id="title" type="string" onChange="refresh" />
+        <field id="message" type="string" onChange="refresh" />
+        <!-- Text of the action button; empty hides the button. -->
+        <field id="actionText" type="string" value="" onChange="refresh" />
+        <field id="actionRequested" type="boolean" value="false" alwaysNotify="true" />
+        <field id="backRequested" type="boolean" value="false" alwaysNotify="true" />
+        <!-- Gives the screen focus (the action when there is one). -->
+        <function name="activate" />
+        <function name="handleKey" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <LayoutGroup id="column" layoutDirection="vert" horizAlignment="center" vertAlignment="center" itemSpacings="[24]">
+            <Label id="titleLabel" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+            </Label>
+            <Label id="messageLabel" horizAlign="center" wrap="true">
+                <Font role="font" uri="font:MediumSystemFont" size="40" />
+            </Label>
+            <AnaloButton id="action" variant="primary" />
+        </LayoutGroup>
+    </children>
+</component>

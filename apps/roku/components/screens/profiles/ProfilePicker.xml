@@ -31,6 +31,8 @@
         <field id="addRequested" type="boolean" alwaysNotify="true" />
         <field id="manageToggled" type="boolean" alwaysNotify="true" />
         <field id="backRequested" type="boolean" alwaysNotify="true" />
+        <!-- S10: feeds one key press (also used by the headless app test). -->
+        <function name="handleKey" />
     </interface>
     <children>
         <Rectangle id="background" />

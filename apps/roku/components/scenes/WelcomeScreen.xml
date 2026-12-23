@@ -10,6 +10,8 @@
         <!-- Becomes true once, when the time is up or a key skips it. -->
         <field id="done" type="boolean" value="false" alwaysNotify="true" />
         <field id="autoDismiss" type="boolean" value="true" />
+        <!-- S10: feeds one key press (also used by the headless app test). -->
+        <function name="handleKey" />
     </interface>
     <children>
         <Rectangle id="background" />

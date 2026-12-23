@@ -31,6 +31,9 @@
         <!-- Signals. navigate: "live" | "movies" | "series". playRequested: { item, resumeMs }.
              removeRequested: the content id removed from Continue watching (the parent persists hidden = true). -->
         <field id="navigate" type="string" alwaysNotify="true" />
+        <!-- S10: extra top-bar destinations after Live, Movies and Series, [ { id, text } ] already localized (the host
+             passes "settings" for administrators and "profiles"). They are emitted through `navigate` unchanged. -->
+        <field id="extraDestinations" type="array" onChange="onExtraDestinations" />
         <field id="playRequested" type="assocarray" alwaysNotify="true" />
         <field id="removeRequested" type="string" alwaysNotify="true" />
         <!-- Applies pending changes now (the screen otherwise batches them for a few ms). -->
