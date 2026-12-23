@@ -58,7 +58,8 @@ P0 = required for Android TV MVP; P1 = near-term Android expansion; P2 = future.
 | F11 | Touch UI and tablet-based organization | P1 |
 | F12 | Secure backup and restore | P1 |
 | F13 | Optional sync and device linking | P2 |
-| F14 | iOS, iPadOS, tvOS and Roku | P2 |
+| F14 | iOS, iPadOS and tvOS | P2 |
+| F15 | Roku (second platform, after Android; owner decision) | P2 |
 
 ## 4. Functional requirements and acceptance criteria
 
@@ -79,6 +80,8 @@ P0 = required for Android TV MVP; P1 = near-term Android expansion; P2 = future.
 - **Acceptance:** play representative authorized streams, navigate EPG by remote, handle inaccessible streams without freezing.
 
 ### F03 — Presentation modes
+
+See [Interaction and Remote Control Specification](INTERACTION.md) for detailed mappings, input states, focus and verification criteria.
 
 **Analog:** full-screen video without permanent menus or large channel grids. A brief, configurable overlay appears after changing channels or categories.
 
@@ -152,7 +155,8 @@ On category changes, restore its last authorized channel where possible; otherwi
 - Android mobile/tablet: responsive touch layouts, landscape/portrait, fast editing and drag ordering; remote organization after device linking.
 - Versioned backup/import of selected profiles, preferences and progress; exclude credentials by default.
 - Optional sync: secure one-time device linking, review/revoke access, offline operation. Profile isolation and authenticated parental changes apply across devices.
-- Apple/Roku: validate feature parity, codecs, captions, controls, app distribution and startup constraints; no universal auto-launch assumption.
+- Apple: validate feature parity, codecs, captions, controls, app distribution and startup constraints; no universal auto-launch assumption.
+- Roku (F15): second official platform by owner decision. Native BrightScript/SceneGraph client that follows the same DESIGN, INTERACTION and authorization rules, claims only features Android has shipped, and stays local-first with optional sync. Plan in [ROKU.md](ROKU.md); strategy in [MULTIPLATFORM.md](MULTIPLATFORM.md).
 
 ## 5. Non-functional requirements
 
@@ -169,7 +173,8 @@ On category changes, restore its last authorized channel where possible; otherwi
 2. Android TV MVP: F01–F10; household usability and parental tests with synthetic or authorized content.
 3. Android tablet/mobile: shared domain, touch UI, backup and regression tests.
 4. Optional sync and remote administration; threat modeling.
-5. Apple platforms and separately implemented Roku after feature feasibility checks.
+5. Roku (separately implemented, native), after feasibility validation of Phase 0 in ROKU.md.
+6. Apple platforms after feature feasibility checks.
 
 ### MVP release gates
 
@@ -187,6 +192,6 @@ On category changes, restore its last authorized channel where possible; otherwi
 - Authorized test sources, real catalog sizes and supported formats.
 - Visual identity, wraparound behavior and completion thresholds.
 - Regional age-rating rules, secure PIN recovery and guest policy.
-- Distribution strategy, sync provider, costs and final Apple/Roku order.
+- Distribution strategy, sync provider and costs. Platform order is decided: Android, then Roku, then Apple. Open for Roku: BACK-key behavior at the app root, how the user enters IPTV source details, sync feasibility gaps, logo source and wordmark font (see ROKU.md).
 
 See [Architecture and technology stack](ARCHITECTURE.md).

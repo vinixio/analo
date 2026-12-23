@@ -13,10 +13,17 @@
 | --- | --- | --- |
 | 001 | Native Android with Kotlin | Reliable TV focus and playback; reuse Android domain/data code across phone, tablet and TV. |
 | 002 | Native UI and playback per platform | Better remote, accessibility and codec integration; Apple/Roku require additional implementation. |
-| 003 | Modular local-first monolith | No mandatory server or account; manageable initial development and offline catalog/preferences. |
+| 003 | Modular local-first monolith | No mandatory server or account (an optional account exists); manageable initial development and offline catalog/preferences. |
 | 004 | Platform-neutral data contracts | Enables later sync and clients without requiring Kotlin to run on Roku. |
 | 005 | Separate provider catalog from user overlays | Preserve customization and progress when imported catalogs change. |
 | 006 | Central authorization + local persistence | Policy enforcement at queries and playback; explicit profile isolation and crash resilience. |
+| 007 | **Accepted.** Roku is the second official platform, before Apple | Owner decision. Roku is implemented natively in BrightScript/SceneGraph from the shared specification; it never claims a feature Android has not shipped. See [ROKU.md](ROKU.md). |
+| 008 | **Accepted.** The repository stays a monorepo | Existing Android modules, packages, CI, signing and branches are not moved. Multiplatform structure (`apps/roku`, `shared/`) is added only when it has real content. See [MULTIPLATFORM.md](MULTIPLATFORM.md). |
+| 009 | **Accepted.** Roku joins the optional Firebase sync | Same record envelope and merge rules as Android, local-first, no mandatory account, implemented in Roku Phase 8. Backend and sync design are not changed. Provider credentials are never synced by default. |
+| 010 | **Proposed.** Shared contracts are reverse-documented from the Android implementation | Contracts describe what Android does; a change to one is an ADR. Alternatives: design contracts first (forces Android changes), or Kotlin Multiplatform (does not help Roku). Consequence: fixtures read by both platforms. |
+| 011 | **Proposed.** Roku technology: BrightScript with SceneGraph (SGDEX only if it adds value), native Video node, BrighterScript tooling and Rooibos tests | The stable, publicly publishable SDK. Experimental SDKs are not production dependencies. Alternatives: a cross-platform framework (rejected by ADR 002), web wrapper (rejected). Consequence: domain rules are written twice and kept honest by fixtures. |
+| 012 | **Accepted.** Roku IPTV-source entry: on-device keyboard first so Roku works alone, delivery through account sync after milestone D, companion pairing only if the owner approves a relay | Typing Xtream credentials with a Roku remote is painful. Pairing needs a relay whose privacy and cost need approval. Options, trade-offs and the honest security boundary are in [ROKU.md](ROKU.md) section 8. Owner approved this order (2026-12-22); the pairing relay still needs its own approval. |
+| 013 | **Accepted.** Roku BACK at the app root: option A | Roku certification (criterion 4.6) requires BACK on the app home screen to exit, with at most one confirmation dialog. On Roku, BACK in analog live shows a single "Exit ANALO?" dialog and the quick menu opens with the options key (`*`), with a visible hint. Android keeps BACK = quick menu. Alternatives considered: quick menu with an Exit item (certification risk), quick menu on `*` with no dialog. See [ROKU.md](ROKU.md) section 5. |
 
 Rejected for MVP: a web-wrapper player, a mandatory backend, premature microservices, and assuming one Flutter/React Native codebase supports every TV platform.
 
@@ -39,7 +46,7 @@ Rejected for MVP: a web-wrapper player, a mandatory backend, premature microserv
 | Versioning / CI | GitHub Actions, lint, formatting, unit tests, debug build; protected release signing secrets |
 | Apple (future) | Swift / SwiftUI, AVFoundation / AVPlayer / AVKit, native persistence |
 | Roku (future) | BrightScript, SceneGraph and Roku Video component; native persistence and transport |
-| Sync (future) | Versioned JSON REST API over HTTPS, PostgreSQL candidate; backend framework and hosting deferred |
+| Sync (optional, implemented for profiles, favorites, preferences, progress) | Firebase Authentication and Firestore over REST; see ACCOUNTS_AND_SYNC.md |
 
 Pin compatible stable toolchain/dependency versions during implementation. Do not freeze untested version numbers in this design. Proposed Android minimum API 26 for simpler initial support, subject to target-device inventory and current store target SDK requirements; lower only if testing justifies it.
 
@@ -62,12 +69,15 @@ flowchart TD
     Playback --> Prefs
     Playback --> Engine[Media3 / ExoPlayer]
     Engine --> Streams[Authorized media streams]
-    Prefs -. future .-> Sync[Optional sync API]
+    Prefs -.-> Sync[Optional Firebase sync]
 ```
 
 Layer boundaries: presentation depends on application use cases; domain defines models and repository/player interfaces; infrastructure implements interfaces. Domain stays free of UI, Room, network DTOs and platform media classes where feasible. UI observes immutable state; commands go through use cases and authorization.
 
-### Proposed initial repository layout (not yet implemented)
+### Proposed initial repository layout (partly implemented)
+
+This sketch predates the code. What exists today is `apps/android`, `core/domain`, `core/providers`, `core/designsystem`, `backend/firebase` and `docs`; persistence is hand-wired in `apps/android` (SharedPreferences and SQLite) rather than Room, and there is no Hilt. The multiplatform layout (`apps/roku`, `shared/`) is proposed in [MULTIPLATFORM.md](MULTIPLATFORM.md) and supersedes the `contracts/` folder below.
+
 
 ```text
 analo/
@@ -180,13 +190,13 @@ Experiment with boot-completion signals and vendor-supported launch/launcher set
 
 Provide a capability flag with supported/unsupported/unknown states and fallback to manual open + immediate restoration. Test cold boot, stand-by/wake, Ethernet/Wi-Fi delay, app backgrounding, forced stop and missing source. Do not automatically play restricted content or retain a privileged session across restart.
 
-## 9. Optional sync (future)
+## 9. Optional sync
 
-Local state remains authoritative for offline viewing. Extract versioned schemas for profile/preferences, categories, item IDs and watch-state operations to be shared by clients. Pair devices with expiring one-time codes; authenticate account/device, enforce household/profile ownership server-side, authorize admin changes and allow revocation. Use HTTPS and least-privilege device tokens in secure storage.
+Implemented (see [ACCOUNTS_AND_SYNC.md](ACCOUNTS_AND_SYNC.md) section 10): an optional Firebase account (Authentication and Cloud Firestore over their REST APIs, no SDK, no Cloud Functions) syncs profiles, favorites, audio/subtitle preferences and playback position. Local state stays authoritative and the app is fully usable without an account or a connection. Each run is a three-way merge in `:core:domain` (`SyncPlanner`): current local value, a fingerprint of the last agreed value, and the cloud value; deletions are tombstones. Cloud data is untrusted: the codec validates and bounds it and `ProfileSyncRules` keeps the active profile, the last administrator and restricted profiles safe. Profiles, favorites and progress are stored as readable JSON (TLS in transit, owner-only Security Rules, readable by the service operator). Data of another account is never uploaded without an explicit merge.
 
-Sync changes via per-entity revision and idempotent mutation IDs; queue offline writes. Resolve ordinary preferences using explicit revisions or per-field updates, categories with stable order keys and tombstones. For playback use latest valid session activity/revision, not maximum position; explicit restart/mark-unwatched must win over stale checkpoints. Handle competing active sessions without overwriting more recent intentional actions. Parental rules are versioned and authoritative on admin changes; conflicts fail closed for children. Do not sync provider credentials by default; if opted in, require separately reviewed encryption and provisioning. No video proxying in MVP.
+Planned, not implemented: client-side encrypted IPTV source and admin PIN verifier (milestone D), an offline outbox with backoff, background/periodic sync, a "continue on another device" prompt, and device pairing by one-time code. Provider credentials are not synced yet; when they are, they require separately reviewed client-side encryption.
 
-Backup/import uses schema version, validation, preview and transaction; privileged changes need reauthorization. Never log or export credentials unencrypted.
+Original design notes kept for the planned parts: for playback use latest valid session activity, not maximum position; explicit restart/mark-unwatched must win over stale checkpoints; parental rules fail closed for children; no video proxying in MVP.
 
 ## 10. Cross-platform plan
 
@@ -196,9 +206,9 @@ Backup/import uses schema version, validation, preview and transaction; privileg
 | Android touch | Same Android modules | Layout, gestures and touch editing |
 | iOS/iPadOS | Contracts, domain rules, UI tokens and shared fixtures | SwiftUI, AVPlayer, persistence, auth, gestures, distribution |
 | tvOS | Apple domain implementation | Focus engine, remote navigation, platform startup |
-| Roku | Contracts, policy specification and fixtures | BrightScript/SceneGraph, Roku player/storage and remote constraints |
+| Roku (second platform, owner decision) | Contracts, policy specification and fixtures; the Roku code re-implements the rules in BrightScript | BrightScript/SceneGraph, Roku Video node, Registry/file storage and remote constraints; see [ROKU.md](ROKU.md) |
 
-Portable contract and conformance tests, rather than forced common UI, are the initial reuse mechanism. Kotlin Multiplatform may be evaluated for Android/Apple domain logic once the Android design stabilizes; it does not solve Roku. Use a native proof of concept before promising feature parity. Check Apple and Roku media support and store requirements before implementing or publishing.
+Platform order (owner decision): Android first, Roku second, Apple later. Portable contract and conformance tests, rather than forced common UI, are the initial reuse mechanism. Kotlin Multiplatform may be evaluated for Android/Apple domain logic once the Android design stabilizes; it does not solve Roku. Use a native proof of concept before promising feature parity. Check Apple and Roku media support and store requirements before implementing or publishing.
 
 ## 11. Testing, CI and observability
 
@@ -217,7 +227,7 @@ Portable contract and conformance tests, rather than forced common UI, are the i
 3. Profiles and central authorization; analog directional controls.
 4. VOD checkpointing, subtitles/audio preferences and Continue Watching.
 5. EPG, category editor, startup capability probe and reliability validation.
-6. Touch UI and secure backup, then optional sync, Apple and Roku.
+6. Touch UI and secure backup, then optional sync, Roku and then Apple.
 
 Risks: unknown target Xiaomi generation, provider metadata/ID quality, heterogeneous codecs and seeking, OS-controlled startup, restricted-profile trust boundaries, high catalog volume and future sync conflicts. Validate each against PRD release gates. License and brand clearance remain open. Stack choices are proposals, not installed dependencies or completed features.
 
@@ -231,3 +241,19 @@ Risks: unknown target Xiaomi generation, provider metadata/ID quality, heterogen
 - [Roku streaming specifications](https://developer.roku.com/dev/docs/media)
 
 See [PRD](PRD.md).
+
+## XMLTV program guide
+
+- Source: an optional URL typed in Settings, or for Xtream sources the standard `xmltv.php` derived from the server, user and password. The custom URL is stored encrypted (like the source) in its own preference file and is **device-local: it is not synced with the account**.
+- Download and parsing are streaming (`StreamFetcher`, `XmltvParser`): the file (tens of MB) is never held in memory. Plain and gzip bodies are accepted, size is capped, and nothing logs the URL.
+- Only programmes of catalog channels that carry a guide id (`epg_channel_id` / `tvg-id`, `Channel.epgId`) inside a window of 2 h before to 48 h after now are kept, at most 150 per channel.
+- The result replaces the previous copy atomically in a local SQLite database (`epg.db`, schedules only). A failed or empty download keeps the previous guide.
+- Refresh: when a catalog arrives, at most every 6 hours, or on demand from Settings. Reading filters by the active profile (default-deny) like any other catalog data. Channels without XMLTV data still use the per-channel short guide (`get_short_epg`).
+
+## Catalog organization
+
+The household can hide, reorder and renumber live categories and channels, movie categories and movies, and series categories and series (Settings → Organize, administrator only, PIN when set). This is an overlay (`CatalogLayout` in `:core:domain`) stored separately from the catalog, so it survives every source refresh; items that are new in the source appear visible and at the end.
+
+`AnalogViewModel.apply` applies the layout to the raw catalog first and only then runs `Authorization`. A globally hidden item therefore cannot be allowed to any profile, while per-profile parental lists keep working on what remains. The overlay is global for the household (never per profile). Channel numbers are unique: assigning a number already in use offers to swap with its owner.
+
+The overlay never prunes itself: a partial or failed import must not erase the user's work. Not implemented yet: "move to position…" (reordering is one step at a time with UP/DOWN).

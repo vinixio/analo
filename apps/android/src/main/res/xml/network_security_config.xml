@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- IPTV providers commonly serve plain HTTP, and sources are user-provided and authorized.
+     Cleartext is therefore allowed; HTTPS is preferred and nothing here disables certificate checks. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,152 @@
+package app.analo.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import app.analo.android.R
+import app.analo.designsystem.AnaloTheme
+import app.analo.domain.source.SourceIssue
+import app.analo.providers.ImportFailureReason
+
+private val FieldShape = RoundedCornerShape(12.dp)
+private val PillShape = RoundedCornerShape(50)
+
+/** Remote-friendly button. Focus = fill + 3dp ring; [selected] adds a marker so it is not color-only. */
+@Composable
+fun AnaloButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    minHeight: androidx.compose.ui.unit.Dp = 56.dp,
+) {
+    val c = AnaloTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val text = when {
+        focused -> c.onAccent
+        enabled -> c.textPrimary
+        else -> c.textMuted
+    }
+    Box(
+        modifier
+            .heightIn(min = minHeight)
+            .background(if (focused) c.accent else c.surfaceElevated, PillShape)
+            .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, PillShape)
+            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
+            .padding(horizontal = 28.dp, vertical = 12.dp),
+        contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+    ) {
+        BasicText((if (selected) "● " else "") + label, style = AnaloTheme.typography.body.copy(color = text))
+    }
+}
+
+@Composable
+fun AnaloTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    secret: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Uri,
+) {
+    val c = AnaloTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val focusManager = LocalFocusManager.current
+    Column(modifier.fillMaxWidth()) {
+        BasicText(label, style = AnaloTheme.typography.metadata)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            interactionSource = source,
+            textStyle = AnaloTheme.typography.body,
+            cursorBrush = SolidColor(c.accent),
+            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else keyboardType, autoCorrectEnabled = false, imeAction = ImeAction.Next),
+            // Done/Next on the on-screen keyboard hands focus to the next control so D-pad users are never stuck.
+            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }, onDone = { focusManager.moveFocus(FocusDirection.Down) }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(c.surfaceElevated, FieldShape)
+                .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, FieldShape)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
+}
+
+@Composable
+fun importErrorText(reason: ImportFailureReason): String = stringResource(
+    when (reason) {
+        ImportFailureReason.InvalidConfig -> R.string.error_invalid_config
+        ImportFailureReason.Network -> R.string.error_network
+        ImportFailureReason.Unauthorized -> R.string.error_unauthorized
+        ImportFailureReason.Malformed -> R.string.error_malformed
+        ImportFailureReason.Empty -> R.string.error_empty
+    },
+)
+
+@Composable
+fun sourceIssueText(issue: SourceIssue): String = stringResource(
+    when (issue) {
+        SourceIssue.InvalidUrl -> R.string.issue_invalid_url
+        SourceIssue.MissingUsername -> R.string.issue_missing_username
+        SourceIssue.MissingPassword -> R.string.issue_missing_password
+    },
+)
+
+private const val NOTICE_MILLIS = 2_000L
+
+/** Short, non-focusable confirmation of a favorites change. It never takes focus, so the remote keeps working. */
+@Composable
+fun FavoriteNoticeBanner(
+    notice: app.analo.android.analog.FavoriteNotice?,
+    onHide: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.runtime.LaunchedEffect(notice?.revision) {
+        if (notice != null) {
+            kotlinx.coroutines.delay(NOTICE_MILLIS)
+            onHide(notice.revision)
+        }
+    }
+    if (notice == null) return
+    val text = stringResource(if (notice.added) R.string.favorite_notice_added else R.string.favorite_notice_removed)
+    Box(
+        modifier.padding(32.dp)
+            .background(AnaloTheme.colors.surfaceElevated, FieldShape)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    ) { BasicText(text, style = AnaloTheme.typography.body) }
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV launcher banner (320x180dp): Midnight background with the ANALO mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#0B111B" android:pathData="M0,0h320v180h-320z" />
+    <group android:translateX="107" android:translateY="44" android:scaleX="0.35" android:scaleY="0.35">
+        <path android:fillColor="#F5F1E7" android:fillType="evenOdd" android:pathData="M58,5 H248 A50,50 0 0 1 298,55 V162 A50,50 0 0 1 248,212 H58 A50,50 0 0 1 8,162 V55 A50,50 0 0 1 58,5 Z M75,35 H171 A40,40 0 0 1 211,75 V140 A40,40 0 0 1 171,180 H75 A40,40 0 0 1 35,140 V75 A40,40 0 0 1 75,35 Z M238,71 a17,17 0 1 0 34,0 a17,17 0 1 0 -34,0 Z M246,130 H266 A10,10 0 0 1 266,150 H246 A10,10 0 0 1 246,130 Z" />
+        <path android:fillColor="#F5F1E7" android:pathData="M96,225 H211 A12,12 0 0 1 211,249 H96 A12,12 0 0 1 96,225 Z" />
+    </group>
+</vector>

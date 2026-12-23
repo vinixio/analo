@@ -10,7 +10,8 @@ Before implementation, read these documents in full:
 2. [Product Requirements Document](docs/PRD.md) — scope, priorities and acceptance criteria.
 3. [Architecture](docs/ARCHITECTURE.md) — proposed stack, system boundaries and technical constraints.
 4. [Design Guidelines](docs/DESIGN.md) — presentation modes, interaction and shared design tokens.
-5. [Development Workflow](docs/DEVELOPMENT.md) — branches, CI, emulator and release checks.
+5. [Interaction Specification](docs/INTERACTION.md) — remote button mappings, input priority, focus restoration, gestures and interaction acceptance tests.
+6. [Development Workflow](docs/DEVELOPMENT.md) — branches, CI, emulator and release checks.
 
 Treat these as baseline requirements, not proof that a feature exists. Resolve contradictions with the owner; document significant deviations with rationale. User instructions take precedence. Never silently broaden product scope.
 
@@ -39,6 +40,7 @@ Treat these as baseline requirements, not proof that a feature exists. Resolve c
 ## UI implementation
 
 - Read design guidelines before any UI change. Build original components using design tokens, Material/TV foundations where appropriate and platform-adaptive layouts.
+- Implement the context-specific control mapping, input ownership, repeat handling and acceptance tests in `docs/INTERACTION.md`. Do not reinterpret basic analog arrow semantics or require long presses for essential actions.
 - D-pad navigation is mandatory on TV, including focus restoration, predictable directional movement, visible focus and BACK behavior. Never require a mouse, number keys or long press for essential actions.
 - Analog mode is full-screen content first; no persistent navigation overlays. Keep actions discoverable in a small secondary menu. Simplified mode shows curated options only; Complete mode reveals permitted advanced features.
 - Implement accessible text/contrast, large touch targets, clear focus and localized content descriptions. Test English and Spanish at larger font scales.
@@ -60,3 +62,12 @@ Treat these as baseline requirements, not proof that a feature exists. Resolve c
 Follow the PRD's Android-first roadmap. Start with a runnable TV vertical slice: authorized synthetic/test playback, D-pad analog navigation, local profiles/authorization, independent audiovisual settings and robust checkpointing. Extend provider adapters, EPG, VOD and restricted content incrementally. Do not expose newly imported content to restricted profiles before default-deny enforcement is implemented.
 
 The owner reviews release promotion to `main`. Current branch existence is not a substitute for actual CI or branch protection; do not assume those controls have been configured.
+
+## Multiplatform
+
+- Platform order (owner decision): **Android first, Roku second**, Apple later. Android TV, phone and tablet share the Android modules; Roku is a separate native implementation. Do not introduce a cross-platform UI framework.
+- Share **specifications, contracts and fixtures**, never UI code. Native playback and native input on every platform. Kotlin does not run on Roku: its domain rules are re-implemented and proven with shared fixtures.
+- Every platform follows the same [INTERACTION.md](docs/INTERACTION.md), [DESIGN.md](docs/DESIGN.md) and authorization rules (default-deny for restricted profiles, checked at every entry point and before playback). A platform adapts them to its remote and OS limits and reports conflicts; it never redefines them or claims a feature Android has not shipped.
+- Read [docs/MULTIPLATFORM.md](docs/MULTIPLATFORM.md) before touching shared structure, and the platform document ([docs/ROKU.md](docs/ROKU.md)) before touching that platform.
+- Portable contracts are reverse-documented from the Android code in MULTIPLATFORM.md section 4; when `shared/contracts` and `shared/fixtures` exist, they are the pointer for conformance tests. Android owns design tokens, strings and the logo mark; derive shared copies by export, never by hand.
+- Do not scaffold empty platform folders. Use branches named `feature/<topic>` (for example `feature/roku-<topic>`), not nested platform prefixes.
