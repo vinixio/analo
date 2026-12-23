@@ -203,4 +203,4 @@ Each platform builds, signs and ships on its own cadence with its own workflow, 
 
 ## 11. Decisions
 
-The decisions behind this document are ADRs 007–012 in [ARCHITECTURE.md](ARCHITECTURE.md) section 1: Roku second (Accepted), monorepo stays (Accepted), Roku joins optional sync (Accepted), shared contracts derived from Android (Proposed), Roku technology stack (Proposed), Roku IPTV-source entry and storage (Proposed).
+The decisions behind this document are ADRs 007–013 in [ARCHITECTURE.md](ARCHITECTURE.md) section 1: Roku second (Accepted), monorepo stays (Accepted), Roku joins optional sync (Accepted), shared contracts derived from Android (Proposed), Roku technology stack (Proposed), Roku IPTV-source entry order (Accepted), Roku BACK at the root, option A (Accepted).
