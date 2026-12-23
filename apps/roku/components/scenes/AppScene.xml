@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Root scene. Owns focus and global state; screens are added by later work (docs/ROKU.md section 2). -->
+<component name="AppScene" extends="Scene">
+    <script type="text/brightscript" uri="AppScene.brs" />
+    <children>
+        <Rectangle id="background" color="0x0B111BFF" width="1920" height="1080" />
+        <Label id="wordmark" text="analo." color="0xF5F1E7FF" translation="[0,470]" width="1920" horizontalAlignment="center" />
+        <Label id="tagline" text="From yesterday to today." color="0xB9C3CDFF" translation="[0,560]" width="1920" horizontalAlignment="center" />
+    </children>
+</component>

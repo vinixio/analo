@@ -1,0 +1,42 @@
+name: Roku CI
+
+# Runs only when Roku or shared contract files change, so Android work is not slowed down.
+# Do not make this a required check: path-filtered workflows never report on other PRs.
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "apps/roku/**"
+      - "shared/**"
+      - ".github/workflows/roku.yml"
+  push:
+    branches: [develop]
+    paths:
+      - "apps/roku/**"
+      - "shared/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/roku
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/roku/package-lock.json
+      - run: npm ci
+      - name: Type-check
+        run: npm run lint
+      - name: Build package
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: analo-roku-${{ github.sha }}
+          path: apps/roku/build/analo-roku.zip
