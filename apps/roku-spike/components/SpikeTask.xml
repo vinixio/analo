@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Runs one diagnostic off the UI thread. Running network checks here also exercises Task threading. -->
+<component name="SpikeTask" extends="Task">
+    <interface>
+        <field id="job" type="string" />
+        <field id="args" type="assocarray" />
+        <field id="result" type="assocarray" alwaysNotify="true" />
+    </interface>
+</component>

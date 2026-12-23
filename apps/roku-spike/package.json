@@ -1,0 +1,16 @@
+{
+  "name": "analo-roku-spike",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Throwaway Phase 0 diagnostic channel for Roku (docs/ROKU.md). Not product code.",
+  "scripts": {
+    "build": "bsc --project bsconfig.json",
+    "lint": "bsc --project bsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "brighterscript": "^0.70.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
