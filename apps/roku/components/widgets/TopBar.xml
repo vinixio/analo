@@ -13,6 +13,8 @@
         <!-- Id of the destination the viewer chose with OK. -->
         <field id="selectedId" type="string" alwaysNotify="true" />
         <field id="wordmarkText" type="string" onChange="rebuild" />
+        <!-- Moves focus to the active destination (or the first). -->
+        <function name="focusActive" />
     </interface>
     <children>
         <Rectangle id="bar" />
