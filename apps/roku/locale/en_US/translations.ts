@@ -51,5 +51,27 @@
         <source>empty_title</source>
         <translation>No channels available</translation>
     </message>
+    <!-- stream: home (begin) -->
+    <message>
+        <source>home_continue_empty</source>
+        <translation>Nothing started yet. What you watch will show up here.</translation>
+    </message>
+    <message>
+        <source>home_favorites_empty</source>
+        <translation>No favorites yet. Add channels or titles to favorites to see them here.</translation>
+    </message>
+    <message>
+        <source>movies_continue</source>
+        <translation>Continue watching</translation>
+    </message>
+    <message>
+        <source>favorites_title</source>
+        <translation>Favorites</translation>
+    </message>
+    <message>
+        <source>detail_remove_continue</source>
+        <translation>Remove from Continue watching</translation>
+    </message>
+    <!-- stream: home (end) -->
 </context>
 </TS>
