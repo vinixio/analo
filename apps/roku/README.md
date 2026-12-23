@@ -209,3 +209,16 @@ Gotchas found while building this:
 - Children are initialized before their parent scene, so the string table is loaded lazily by `AnaloUi_tr`, not by `AppScene`.
 
 `tests/run-ui.mjs` runs three checks: pure helpers (no SceneGraph), a SceneGraph smoke test of the components on a staged build, and Node cross-checks (tokens against Android, locale parity with the Android strings, XML rules). None of this proves rendering, focus feel or performance on a real Roku. `brs-node` reports Label heights as 0 for labels with a declared font, so layout is verified by the pure helpers, not by the simulator.
+## Deploy script (Windows)
+
+`scripts/deploy.ps1` builds the package, installs it on a Roku in developer mode and launches it.
+
+```powershell
+$env:ROKU_IP = "192.168.1.50"          # the Roku's address
+$env:ROKU_DEV_PASSWORD = "..."         # optional; asked interactively if missing
+./scripts/deploy.ps1                   # add -SkipBuild to reuse build/analo-roku.zip
+```
+
+The password is read from the environment or a prompt, and is never stored in the repository. The script uses the
+developer web installer (user `rokudev`, digest authentication) and ECP port 8060. It has not yet been run against a
+real Roku by the author; report any problem on the first run. The Roku and the computer must be on the same network.
