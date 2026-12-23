@@ -451,3 +451,19 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+' Lets a developer pass URLs at launch (ECP: /launch/dev?textUrl=...&playUrl=...&fmt=ts) instead of typing them with
+' the on-screen keyboard. Values stay in memory only and are never printed. Unknown keys are ignored.
+sub onLaunchArgs()
+    a = m.top.launchArgs
+    if a = invalid then return
+    for each k in ["tlsUrl", "textUrl", "playUrl"]
+        if a[k] <> invalid and a[k] <> "" then m.values[k] = a[k]
+    end for
+    if a.fmt <> invalid
+        for i = 0 to m.formats.Count() - 1
+            if m.formats[i] = a.fmt then m.formatIndex = i
+        end for
+    end if
+    print "[spike] launch args accepted: " + a.Keys().Count().ToStr() + " keys (values hidden)"
+end sub

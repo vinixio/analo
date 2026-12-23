@@ -48,6 +48,7 @@ try {
     $out = $config | curl.exe --silent --show-error --digest -K - `
         -F "mysubmit=Install" -F "archive=@$zip" "http://$RokuIp/plugin_install"
     if ($LASTEXITCODE -ne 0) { throw "Upload failed. Is developer mode on and the IP right?" }
+    $out = ($out -join "`n")  # the installer page is several lines; match against all of it
     if ($out -match "Identical to previous version") { Write-Host "Roku reports the package is identical to the installed one." }
     elseif ($out -notmatch "Install Success|Application Received") { throw "The Roku did not confirm the install. Check the password and developer mode." }
     Write-Host "Installed."

@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="SpikeScene" extends="Scene">
+    <interface>
+        <field id="launchArgs" type="assocarray" onChange="onLaunchArgs" />
+    </interface>
     <children>
         <Rectangle id="background" color="0x0B111BFF" width="1920" height="1080" />
         <Label id="title" text="analo. Roku spike (diagnostic, not the product)" color="0xF5F1E7FF" translation="[80,50]" width="1760" />
         <LabelList id="menu" translation="[80,140]" itemSize="[720,60]" numRows="11" color="0xF5F1E7FF" focusedColor="0xFFFFFFFF" />
         <LabelList id="playMenu" translation="[80,140]" itemSize="[720,60]" numRows="5" visible="false" color="0xF5F1E7FF" focusedColor="0xFFFFFFFF" />
-        <ScrollableText id="detail" translation="[840,140]" width="1000" height="800" textColor="0xF5F1E7FF" />
+        <ScrollableText id="detail" translation="[840,140]" width="1000" height="800"  color="0xF5F1E7FF" />
         <Label id="hint" text="OK runs a check. BACK exits." color="0xB9C3CDFF" translation="[80,990]" width="1760" />
         <Video id="video" translation="[0,0]" width="1920" height="1080" visible="false" />
         <Rectangle id="videoOverlay" color="0x000000B0" translation="[40,40]" width="1100" height="520" visible="false" />

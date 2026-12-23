@@ -224,3 +224,22 @@ Gaps and risks (none blocks the plan; each is to be tested in Phase 0):
 4. The exact logo source (vector or SVG) and the wordmark font and its license.
 5. Brand clearance and the repository license (already open in the repo).
 6. Whether to ask Roku about its stance on user-supplied IPTV sources before investing in Phase 4.
+
+## 13. Phase 0 results (first device run, 2026-12-23)
+
+Run on one device with the `apps/roku-spike` diagnostic channel: a 65" RCA Roku TV (model RC65RK), firmware 16.0.4, 1080p, Wi-Fi. One device is a sample, not a guarantee: low-end players still need the same run. Status: **Verified** (measured on that device).
+
+| Question | Result | Consequence |
+| --- | --- | --- |
+| Registry capacity | 32,739 bytes free at start. Barely compressible text failed after about 36 KB; highly compressible text did not fail at 256 KB (the cap of the test). Dots in section names work. `Flush` took about 4 ms (1 KB) and 10 ms (8 KB). | Compression is real, so id lists and progress records (repetitive) should fit far better than the raw worst case estimated in the store stream. Still measure with real ANALO data before relaxing the 500-favorites cap. |
+| PIN hashing | `roHMAC` and `roEVPDigest` exist; `roEVPKDF` does not. PBKDF2-HMAC-SHA256 built on `roHMAC` matches known test vectors. 10,000 iterations took about 0.69 s; 150,000 (Android) would take about 10 s. | Roku uses about 10,000 iterations, stored in the verifier record so it can be raised. This is a weaker PIN than Android, as already stated in section 6. |
+| TLS from a Task | HTTPS to `firestore.googleapis.com` with `common:/certs/ca-bundle.crt` worked inside a Task (HTTP 404 on the root path, in about 0.5 s). | Firebase REST sync (section 11) is feasible on this axis. Session storage and API-key limits remain open. |
+| Live playback | A live channel played from the user's provider over HTTPS as raw MPEG-TS (`streamFormat=ts`), with automatic format detection, and as HLS (`.m3u8`): `buffering` then `playing`, no error code. | Raw TS is **not** a blocker. Picture, sound, audio and subtitle tracks, and long-run stability were not inspected. |
+| Decoders | MPEG-2, H.264, HEVC, VP9 and AV1 video; AAC, AC-3, E-AC-3 and MP3 audio all reported decodable. | No transcoding is needed for the codecs seen so far. |
+| Large list download | A 45 MB, 159,754-entry M3U (13,168 live, 30,330 movie, 116,256 series-episode entries) was requested; the diagnostic produced no result after about six minutes. **Inconclusive.** | Do not rely on whole-list M3U for panels of this size. |
+
+### Consequences for the plan
+
+- **Large panels need the Xtream API by category.** A "plus" M3U for one real panel has about 160,000 entries; the Roku parser cap is 100,000. The catalog stream already fetches per category; the M3U path must warn and offer a live-only limit instead of loading everything.
+- Providers can limit the account to one simultaneous connection: never open a second stream or download while playing.
+- Remaining Phase 0 checks (not yet done): key events including long press and the options key, audio and subtitle track fields, resume behavior with `playStart`, memory under load, and a low-end device.
