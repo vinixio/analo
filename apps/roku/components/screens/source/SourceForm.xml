@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Source entry form (Xtream Codes or M3U), ROKU.md section 8 option A: on-device keyboard. Ports are request/result
+     field pairs because a SceneGraph field cannot hold a function: the host sets 'testResult' / 'saveResult' after it
+     sees 'testRequest' / 'saveRequest'. Secrets are never shown after entry; only the host is. Contract: apps/roku/README.md. -->
+<component name="SourceForm" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <script type="text/brightscript" uri="pkg:/source/sourceSetup/SourceSetup.brs" />
+    <interface>
+        <!-- In: the stored source for display, { type: "xtream" or "m3u", host: "scheme://host[:port]" } or invalid. Never a secret. -->
+        <field id="current" type="assocarray" onChange="refresh" />
+        <!-- In: a value for one field, { field: "server"|"username"|"password"|"url"|"type", value } from any entry adapter (the keyboard here). -->
+        <field id="entry" type="assocarray" alwaysNotify="true" onChange="onEntry" />
+        <!-- Out: ask the HTTP layer to check the draft, { config: {type, ...} } (shape of source/store SourceStore). -->
+        <field id="testRequest" type="assocarray" alwaysNotify="true" />
+        <!-- In: { ok: boolean, error: "network"|"unauthorized"|"malformed"|"empty"|"invalid" } -->
+        <field id="testResult" type="assocarray" alwaysNotify="true" onChange="onTestResult" />
+        <!-- Out: ask the host to store the config and load channels, { config }. -->
+        <field id="saveRequest" type="assocarray" alwaysNotify="true" />
+        <!-- In: { ok: boolean, error: same codes, channelCount: integer } -->
+        <field id="saveResult" type="assocarray" alwaysNotify="true" onChange="onSaveResult" />
+        <!-- Out: a source was stored; the form has already cleared its secrets. -->
+        <field id="sourceSaved" type="boolean" value="false" alwaysNotify="true" />
+        <!-- Out: BACK or the Back button. The draft is cleared first. -->
+        <field id="backRequested" type="boolean" value="false" alwaysNotify="true" />
+        <!-- True while a test or save is in flight; repeated presses are ignored. -->
+        <field id="busy" type="boolean" value="false" />
+    </interface>
+    <children>
+        <Rectangle id="background" />
+        <Label id="title" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="60" />
+        </Label>
+        <Group id="rows" />
+        <Label id="status" wrap="true">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+        <Label id="note" wrap="true">
+            <Font role="font" uri="font:MediumSystemFont" size="32" />
+        </Label>
+    </children>
+</component>

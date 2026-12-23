@@ -1,0 +1,108 @@
+' Pure-helper specs for source/sourceSetup (no SceneGraph). Run by tests/run-source.mjs with --no-sg.
+
+sub Main()
+    t = SrcTest_new()
+    SpecUrl(t)
+    SpecNormalize(t)
+    SpecValidate(t)
+    SpecConfig(t)
+    SpecDisplay(t)
+    SpecMisc(t)
+    print "RESULT passed=" + t.passed.ToStr() + " failed=" + t.failed.ToStr()
+end sub
+
+sub SpecUrl(t as Object)
+    t.begin("url")
+    for each u in ["http://host", "https://host", "HTTP://Host:8080", "http://host:8080/path?x=1", "http://10.0.0.5:80", "https://[::1]:8443/a", "  http://host  ", "http://user:pw@host/p"]
+        t.ok(SourceSetup_isHttpUrl(u), "accepts " + SourceSetup_hostOnly(u))
+    end for
+    for each u in ["", "host", "host:8080", "ftp://host", "rtsp://host/x", "http://", "http:///x", "http://:80", "http://host:0", "http://host:65536", "http://host:99999", "http://host:", "http://ho st", "//host"]
+        t.ok(not SourceSetup_isHttpUrl(u), "rejects '" + u + "'")
+    end for
+    t.ok(not SourceSetup_isHttpUrl(invalid), "rejects invalid")
+    t.ok(not SourceSetup_isHttpUrl(42), "rejects a number")
+    t.ok(SourceSetup_isHttpUrl("http://host:65535"), "port 65535 is the maximum")
+    t.ok(SourceSetup_isHttpUrl("http://host:1"), "port 1 is the minimum")
+    p = SourceSetup_parseUrl("HTTPS://Example.com:8443/get.php?u=a&p=b")
+    t.eq("https", p.scheme, "scheme is lower-cased")
+    t.eq("Example.com", p.host, "host is kept as typed")
+    t.eq("8443", p.port, "port is parsed")
+    t.eq(false, p.hasUserInfo, "no user info")
+    t.eq(true, SourceSetup_parseUrl("http://u:p@h/").hasUserInfo, "user info is detected")
+end sub
+
+sub SpecNormalize(t as Object)
+    t.begin("normalize")
+    t.eq("http://h:8080", SourceSetup_normalizeServer("  http://h:8080/  "), "trailing slash and spaces go")
+    t.eq("http://h:8080", SourceSetup_normalizeServer("http://h:8080///"), "several trailing slashes go")
+    t.eq("http://h/panel", SourceSetup_normalizeServer("http://h/panel/"), "a path prefix is kept")
+    t.eq("", SourceSetup_normalizeServer(invalid), "invalid becomes empty")
+    t.eq("host", SourceSetup_normalizeServer("host"), "a missing scheme is not invented")
+    t.eq("http://h/list.m3u?token=abc/", SourceSetup_normalizeM3u(" http://h/list.m3u?token=abc/ "), "M3U keeps the query byte for byte, only trimmed")
+    t.eq("http://", SourceSetup_urlSeed(""), "an empty URL field starts with the scheme")
+    t.eq("http://", SourceSetup_urlSeed(invalid), "invalid starts with the scheme")
+    t.eq("https://h", SourceSetup_urlSeed(" https://h "), "an existing value seeds the keyboard trimmed")
+end sub
+
+sub SpecValidate(t as Object)
+    t.begin("validate")
+    ok = { type: "xtream", server: "http://h:8080", username: "u", password: "p" }
+    t.eq([], SourceSetup_validate(ok), "a complete Xtream config is valid")
+    t.eq(["invalidUrl"], SourceSetup_validate({ type: "xtream", server: "h:8080", username: "u", password: "p" }), "Xtream needs a scheme")
+    t.eq(["missingUsername"], SourceSetup_validate({ type: "xtream", server: "http://h", username: "  ", password: "p" }), "blank username")
+    t.eq(["missingPassword"], SourceSetup_validate({ type: "xtream", server: "http://h", username: "u", password: "" }), "empty password")
+    t.eq(["missingPassword"], SourceSetup_validate({ type: "xtream", server: "http://h", username: "u", password: "   " }), "blank password (Android isBlank)")
+    t.eq(["invalidUrl", "missingUsername", "missingPassword"], SourceSetup_validate({ type: "xtream", server: "", username: "", password: "" }), "all three issues, Android order")
+    t.eq([], SourceSetup_validate({ type: "m3u", url: "https://h/list.m3u?t=1" }), "a valid M3U")
+    t.eq(["invalidUrl"], SourceSetup_validate({ type: "m3u", url: "list.m3u" }), "M3U needs http or https")
+    t.eq(["invalidUrl"], SourceSetup_validate({ type: "other" }), "unknown type is invalid")
+    t.eq("issue_invalid_url", SourceSetup_issueKey("invalidUrl"), "issue key url")
+    t.eq("issue_missing_username", SourceSetup_issueKey("missingUsername"), "issue key username")
+    t.eq("issue_missing_password", SourceSetup_issueKey("missingPassword"), "issue key password")
+    t.eq("error_network", SourceSetup_errorKey("network"), "error key network")
+    t.eq("error_unauthorized", SourceSetup_errorKey("unauthorized"), "error key unauthorized")
+    t.eq("error_malformed", SourceSetup_errorKey("malformed"), "error key malformed")
+    t.eq("error_empty", SourceSetup_errorKey("empty"), "error key empty")
+    t.eq("error_invalid_config", SourceSetup_errorKey("whatever"), "unknown error code is the generic one")
+    t.eq("error_invalid_config", SourceSetup_errorKey(invalid), "missing error code is the generic one")
+end sub
+
+sub SpecConfig(t as Object)
+    t.begin("config")
+    c = SourceSetup_toConfig({ type: "xtream", server: " http://h:8080/ ", username: " u ", password: " p w ", url: "ignored" })
+    t.eq({ type: "xtream", server: "http://h:8080", username: "u", password: " p w " }, c, "Xtream draft is normalized; the password is kept exactly as typed")
+    m = SourceSetup_toConfig({ type: "m3u", server: "ignored", url: " http://h/l.m3u " })
+    t.eq({ type: "m3u", url: "http://h/l.m3u" }, m, "M3U draft carries only the URL")
+    t.eq({ type: "xtream", server: "", username: "", password: "" }, SourceSetup_toConfig({ type: "xtream", server: invalid, username: invalid, password: invalid }), "invalid fields become empty strings")
+    t.eq(["type", "url", "test", "save", "back"], SourceSetup_rows("m3u"), "M3U rows")
+    t.eq(["type", "server", "username", "password", "test", "save", "back"], SourceSetup_rows("xtream"), "Xtream rows")
+end sub
+
+sub SpecDisplay(t as Object)
+    t.begin("display")
+    t.eq("http://h:8080", SourceSetup_hostOnly("http://user:secret@h:8080/get.php?username=u&password=secret"), "host only: no user info, path or query")
+    t.eq("https://h", SourceSetup_hostOnly("HTTPS://h/list.m3u?token=SECRET"), "host only for an M3U token URL")
+    t.eq("", SourceSetup_hostOnly("not a url"), "an invalid URL shows nothing")
+    t.ok(Instr(1, SourceSetup_hostOnly("http://h/x?token=SECRET"), "SECRET") = 0, "the token never appears")
+    t.eq("", SourceSetup_mask(""), "an empty secret has no mask")
+    t.eq("", SourceSetup_mask(invalid), "an invalid secret has no mask")
+    a = SourceSetup_mask("a")
+    b = SourceSetup_mask("a very long password indeed")
+    t.eq(a, b, "the mask does not reveal the length")
+    t.eq(8, Len(a), "the mask has a fixed length")
+    t.ok(Instr(1, a, "a") = 0, "the mask does not contain the secret")
+    t.eq("Current source: Xtream Codes API at http://h:8080", SourceSetup_format("Current source: %1$s at %2$s", ["Xtream Codes API", "http://h:8080"]), "Android-style template")
+    t.eq("Version 1.2", SourceSetup_format("Version %1$s", ["1.2"]), "single argument")
+end sub
+
+sub SpecMisc(t as Object)
+    t.begin("misc")
+    t.eq("source_type_m3u", SourceSetup_typeKey("m3u"), "type key m3u")
+    t.eq("source_type_xtream", SourceSetup_typeKey("xtream"), "type key xtream")
+    t.eq("es", SourceSetup_languageOf("es_MX"), "Spanish locale")
+    t.eq("en", SourceSetup_languageOf("fr_CA"), "other locale is English")
+    t.eq("en", SourceSetup_languageOf(invalid), "missing locale is English")
+    t.eq(["en", "es"], SourceSetup_languages(), "languages offered")
+    t.ok(SourceSetup_isLanguage("es") and not SourceSetup_isLanguage("fr") and not SourceSetup_isLanguage(invalid), "language codes are checked")
+    t.ok(SourceSetup_isSecretField("password") and SourceSetup_isSecretField("username") and not SourceSetup_isSecretField("server"), "secret fields")
+end sub
