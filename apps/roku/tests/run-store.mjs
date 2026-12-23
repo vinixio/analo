@@ -18,7 +18,7 @@ const brs = (dir) =>
     .sort()
     .map((f) => join(root, dir, f));
 // source/main.brs is not loaded: the test Main() replaces it. Future source/ sub-folders are added here.
-const files = [...brs("source/store"), ...brs("tests")];
+const files = [...brs("source/store"), ...brs("tests/store")];
 
 const run = spawnSync(process.execPath, [cli, "--no-sg", "--colors", "0", ...files], {
   cwd: root,
