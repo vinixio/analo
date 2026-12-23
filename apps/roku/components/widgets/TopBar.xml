@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Complete-mode top bar (DESIGN.md "Complete-mode top navigation"): wordmark and destinations. The profile slot
+     at the right is a later task. Analog live, quick menu, PIN prompts and player screens never show it. -->
+<component name="TopBar" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <interface>
+        <!-- Array of { id, text } with text already localized. -->
+        <field id="destinations" type="array" onChange="rebuild" />
+        <field id="activeId" type="string" onChange="rebuild" />
+        <!-- Id of the destination the viewer chose with OK. -->
+        <field id="selectedId" type="string" alwaysNotify="true" />
+        <field id="wordmarkText" type="string" onChange="rebuild" />
+    </interface>
+    <children>
+        <Rectangle id="bar" />
+        <Label id="wordmark" wrap="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="48" />
+        </Label>
+        <Group id="clip">
+            <Group id="items" />
+        </Group>
+    </children>
+</component>

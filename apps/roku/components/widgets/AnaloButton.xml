@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Focusable button. Focus is a ring plus an inverted fill (never color alone). Grows with its text. -->
+<component name="AnaloButton" extends="Group">
+    <script type="text/brightscript" uri="pkg:/source/ui/UiTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiLocale.brs" />
+    <script type="text/brightscript" uri="pkg:/source/ui/UiText.brs" />
+    <interface>
+        <!-- Already localized text; callers pass AnaloUi_tr(key). -->
+        <field id="text" type="string" onChange="relayout" />
+        <!-- "primary" (Ivory fill), "secondary" (elevated fill with outline) or "tab" (no fill until focused). -->
+        <field id="variant" type="string" value="secondary" onChange="relayout" />
+        <!-- Marks the current destination of a tab: bold text plus an underline, never color alone. -->
+        <field id="active" type="boolean" value="false" onChange="relayout" />
+        <field id="minWidth" type="float" value="0" onChange="relayout" />
+        <!-- Set after layout; read by containers. -->
+        <field id="measuredSize" type="array" alwaysNotify="true" />
+        <!-- Fires when OK is pressed on the focused button. -->
+        <field id="activated" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="ring" visible="false" />
+        <Rectangle id="gap" visible="false" />
+        <Rectangle id="outline" visible="false" />
+        <Rectangle id="fill" />
+        <!-- Two labels, one visible: the font is declared in XML (see UiTokens), so bold is a second label. -->
+        <Label id="labelRegular" wrap="false">
+            <Font role="font" uri="font:MediumSystemFont" size="40" />
+        </Label>
+        <Label id="labelBold" wrap="false" visible="false">
+            <Font role="font" uri="font:MediumBoldSystemFont" size="40" />
+        </Label>
+        <Rectangle id="underline" visible="false" />
+    </children>
+</component>
