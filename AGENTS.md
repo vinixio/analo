@@ -62,3 +62,12 @@ Treat these as baseline requirements, not proof that a feature exists. Resolve c
 Follow the PRD's Android-first roadmap. Start with a runnable TV vertical slice: authorized synthetic/test playback, D-pad analog navigation, local profiles/authorization, independent audiovisual settings and robust checkpointing. Extend provider adapters, EPG, VOD and restricted content incrementally. Do not expose newly imported content to restricted profiles before default-deny enforcement is implemented.
 
 The owner reviews release promotion to `main`. Current branch existence is not a substitute for actual CI or branch protection; do not assume those controls have been configured.
+
+## Multiplatform
+
+- Platform order (owner decision): **Android first, Roku second**, Apple later. Android TV, phone and tablet share the Android modules; Roku is a separate native implementation. Do not introduce a cross-platform UI framework.
+- Share **specifications, contracts and fixtures**, never UI code. Native playback and native input on every platform. Kotlin does not run on Roku: its domain rules are re-implemented and proven with shared fixtures.
+- Every platform follows the same [INTERACTION.md](docs/INTERACTION.md), [DESIGN.md](docs/DESIGN.md) and authorization rules (default-deny for restricted profiles, checked at every entry point and before playback). A platform adapts them to its remote and OS limits and reports conflicts; it never redefines them or claims a feature Android has not shipped.
+- Read [docs/MULTIPLATFORM.md](docs/MULTIPLATFORM.md) before touching shared structure, and the platform document ([docs/ROKU.md](docs/ROKU.md)) before touching that platform.
+- Portable contracts are reverse-documented from the Android code in MULTIPLATFORM.md section 4; when `shared/contracts` and `shared/fixtures` exist, they are the pointer for conformance tests. Android owns design tokens, strings and the logo mark; derive shared copies by export, never by hand.
+- Do not scaffold empty platform folders. Use branches named `feature/<topic>` (for example `feature/roku-<topic>`), not nested platform prefixes.

@@ -17,6 +17,13 @@
 | 004 | Platform-neutral data contracts | Enables later sync and clients without requiring Kotlin to run on Roku. |
 | 005 | Separate provider catalog from user overlays | Preserve customization and progress when imported catalogs change. |
 | 006 | Central authorization + local persistence | Policy enforcement at queries and playback; explicit profile isolation and crash resilience. |
+| 007 | **Accepted.** Roku is the second official platform, before Apple | Owner decision. Roku is implemented natively in BrightScript/SceneGraph from the shared specification; it never claims a feature Android has not shipped. See [ROKU.md](ROKU.md). |
+| 008 | **Accepted.** The repository stays a monorepo | Existing Android modules, packages, CI, signing and branches are not moved. Multiplatform structure (`apps/roku`, `shared/`) is added only when it has real content. See [MULTIPLATFORM.md](MULTIPLATFORM.md). |
+| 009 | **Accepted.** Roku joins the optional Firebase sync | Same record envelope and merge rules as Android, local-first, no mandatory account, implemented in Roku Phase 8. Backend and sync design are not changed. Provider credentials are never synced by default. |
+| 010 | **Proposed.** Shared contracts are reverse-documented from the Android implementation | Contracts describe what Android does; a change to one is an ADR. Alternatives: design contracts first (forces Android changes), or Kotlin Multiplatform (does not help Roku). Consequence: fixtures read by both platforms. |
+| 011 | **Proposed.** Roku technology: BrightScript with SceneGraph (SGDEX only if it adds value), native Video node, BrighterScript tooling and Rooibos tests | The stable, publicly publishable SDK. Experimental SDKs are not production dependencies. Alternatives: a cross-platform framework (rejected by ADR 002), web wrapper (rejected). Consequence: domain rules are written twice and kept honest by fixtures. |
+| 012 | **Accepted.** Roku IPTV-source entry: on-device keyboard first so Roku works alone, delivery through account sync after milestone D, companion pairing only if the owner approves a relay | Typing Xtream credentials with a Roku remote is painful. Pairing needs a relay whose privacy and cost need approval. Options, trade-offs and the honest security boundary are in [ROKU.md](ROKU.md) section 8. Owner approved this order (2026-12-22); the pairing relay still needs its own approval. |
+| 013 | **Accepted.** Roku BACK at the app root: option A | Roku certification (criterion 4.6) requires BACK on the app home screen to exit, with at most one confirmation dialog. On Roku, BACK in analog live shows a single "Exit ANALO?" dialog and the quick menu opens with the options key (`*`), with a visible hint. Android keeps BACK = quick menu. Alternatives considered: quick menu with an Exit item (certification risk), quick menu on `*` with no dialog. See [ROKU.md](ROKU.md) section 5. |
 
 Rejected for MVP: a web-wrapper player, a mandatory backend, premature microservices, and assuming one Flutter/React Native codebase supports every TV platform.
 
@@ -67,7 +74,10 @@ flowchart TD
 
 Layer boundaries: presentation depends on application use cases; domain defines models and repository/player interfaces; infrastructure implements interfaces. Domain stays free of UI, Room, network DTOs and platform media classes where feasible. UI observes immutable state; commands go through use cases and authorization.
 
-### Proposed initial repository layout (not yet implemented)
+### Proposed initial repository layout (partly implemented)
+
+This sketch predates the code. What exists today is `apps/android`, `core/domain`, `core/providers`, `core/designsystem`, `backend/firebase` and `docs`; persistence is hand-wired in `apps/android` (SharedPreferences and SQLite) rather than Room, and there is no Hilt. The multiplatform layout (`apps/roku`, `shared/`) is proposed in [MULTIPLATFORM.md](MULTIPLATFORM.md) and supersedes the `contracts/` folder below.
+
 
 ```text
 analo/
@@ -196,9 +206,9 @@ Original design notes kept for the planned parts: for playback use latest valid 
 | Android touch | Same Android modules | Layout, gestures and touch editing |
 | iOS/iPadOS | Contracts, domain rules, UI tokens and shared fixtures | SwiftUI, AVPlayer, persistence, auth, gestures, distribution |
 | tvOS | Apple domain implementation | Focus engine, remote navigation, platform startup |
-| Roku | Contracts, policy specification and fixtures | BrightScript/SceneGraph, Roku player/storage and remote constraints |
+| Roku (second platform, owner decision) | Contracts, policy specification and fixtures; the Roku code re-implements the rules in BrightScript | BrightScript/SceneGraph, Roku Video node, Registry/file storage and remote constraints; see [ROKU.md](ROKU.md) |
 
-Portable contract and conformance tests, rather than forced common UI, are the initial reuse mechanism. Kotlin Multiplatform may be evaluated for Android/Apple domain logic once the Android design stabilizes; it does not solve Roku. Use a native proof of concept before promising feature parity. Check Apple and Roku media support and store requirements before implementing or publishing.
+Platform order (owner decision): Android first, Roku second, Apple later. Portable contract and conformance tests, rather than forced common UI, are the initial reuse mechanism. Kotlin Multiplatform may be evaluated for Android/Apple domain logic once the Android design stabilizes; it does not solve Roku. Use a native proof of concept before promising feature parity. Check Apple and Roku media support and store requirements before implementing or publishing.
 
 ## 11. Testing, CI and observability
 
@@ -217,7 +227,7 @@ Portable contract and conformance tests, rather than forced common UI, are the i
 3. Profiles and central authorization; analog directional controls.
 4. VOD checkpointing, subtitles/audio preferences and Continue Watching.
 5. EPG, category editor, startup capability probe and reliability validation.
-6. Touch UI and secure backup, then optional sync, Apple and Roku.
+6. Touch UI and secure backup, then optional sync, Roku and then Apple.
 
 Risks: unknown target Xiaomi generation, provider metadata/ID quality, heterogeneous codecs and seeking, OS-controlled startup, restricted-profile trust boundaries, high catalog volume and future sync conflicts. Validate each against PRD release gates. License and brand clearance remain open. Stack choices are proposals, not installed dependencies or completed features.
 
