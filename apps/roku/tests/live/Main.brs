@@ -1,0 +1,11 @@
+sub Main()
+    t = LiveTest_new()
+    SpecNavigation(t)
+    SpecRestore(t)
+    SpecChannelNumber(t)
+    SpecNumberEntry(t)
+    SpecLiveState(t)
+    SpecKeys(t)
+    SpecFormat(t)
+    print "RESULT passed=" + t.passed.ToStr() + " failed=" + t.failed.ToStr()
+end sub
