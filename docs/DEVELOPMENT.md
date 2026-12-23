@@ -300,3 +300,7 @@ Checked on the API 36 TV emulator with the system font scale at 1.3 and 2.0 (not
 - The movies "Favoritos" shelf appears after adding a movie from its detail page ("Añadir a favoritos" becomes "Quitar de favoritos").
 
 Still unchecked at large font scales: the parental group list, player controls and the series page.
+
+## Demo catalog (debug builds only)
+
+Debug builds no longer load the synthetic fixture channels by default: with no IPTV source configured they behave like release builds and show the "No IPTV source yet" screen (administrator: button to Settings; other profiles: neutral message). To get the fixtures for emulator work, create the opt-in marker once: `adb shell run-as app.analo.dev touch files/demo`, then restart the app.

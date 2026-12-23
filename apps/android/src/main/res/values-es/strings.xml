@@ -10,6 +10,9 @@
     <string name="empty_hint">Pulsa Atrás para abrir el menú.</string>
     <string name="state_loading">Cargando canales…</string>
     <string name="state_no_source">No hay ninguna fuente configurada. Pulsa Atrás y abre Configuración.</string>
+    <string name="no_source_title">Aún no hay una fuente IPTV</string>
+    <string name="no_source_body">Añade tu cuenta Xtream Codes o tu lista M3U en Ajustes para empezar a ver.</string>
+    <string name="no_source_open_settings">Abrir Ajustes</string>
     <string name="playback_error">Este canal no se puede reproducir ahora. Pulsa arriba o abajo para cambiar de canal.</string>
     <string name="overlay_channel_description">Canal %1$s, %2$s, categoría %3$s</string>
     <string name="channel_number_format">%1$02d</string>

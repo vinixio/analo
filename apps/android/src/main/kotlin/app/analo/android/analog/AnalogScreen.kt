@@ -209,3 +209,30 @@ private fun EmptyState(state: AnalogUiState) {
         }
     }
 }
+
+/**
+ * Shown instead of live TV when no IPTV source is configured, so the app never plays anything by itself. The
+ * administrator gets a button to Settings; other profiles see a neutral message with no hint about configuration.
+ */
+@Composable
+fun NoSourceScreen(isAdministrator: Boolean, onOpenSettings: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(isAdministrator) {
+        if (isAdministrator) repeat(10) {
+            if (runCatching { focus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+            delay(100)
+        }
+    }
+    Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            BasicText(
+                stringResource(if (isAdministrator) R.string.no_source_title else R.string.state_restricted_empty),
+                style = AnaloTheme.typography.screenTitle,
+            )
+            if (isAdministrator) {
+                BasicText(stringResource(R.string.no_source_body), style = AnaloTheme.typography.bodySecondary)
+                app.analo.android.ui.AnaloButton(stringResource(R.string.no_source_open_settings), onOpenSettings, Modifier.focusRequester(focus))
+            }
+        }
+    }
+}
