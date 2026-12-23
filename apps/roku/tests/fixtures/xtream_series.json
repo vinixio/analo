@@ -1,0 +1,6 @@
+[
+  { "name": "Northern Lights", "series_id": 701, "cover": "https://img.example.test/nl.jpg", "year": "2018", "category_id": "20" },
+  { "name": "Old Harbor", "series_id": "702", "cover": "ftp://img.example.test/oh.jpg", "releaseDate": "2005-09-12", "category_id": "20" },
+  { "name": "", "series_id": 703, "release_date": "1999-01-01", "category_id": "21" },
+  { "name": "No id series", "category_id": "20" }
+]

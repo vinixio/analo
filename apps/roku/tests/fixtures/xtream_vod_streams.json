@@ -1,0 +1,6 @@
+[
+  { "name": "Lighthouse Letters", "stream_id": 501, "stream_icon": "https://img.example.test/lh.jpg", "year": "2019-05-01", "duration_secs": "5400", "container_extension": "mkv", "category_id": "10" },
+  { "name": "Quiet Valley", "stream_id": "502", "stream_icon": "javascript:alert(1)", "year": 2021, "duration_secs": 0, "container_extension": "m3u8?x=1", "category_id": "10" },
+  { "name": "", "stream_id": 503, "year": "n/a", "category_id": "11" },
+  { "name": "Loose Movie", "stream_id": 504 }
+]
