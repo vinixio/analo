@@ -1,0 +1,10 @@
+sub Main()
+    t = AnaloTest_new()
+    SpecContinueFixtures(t)
+    SpecContinue(t)
+    SpecFavorites(t)
+    SpecStart(t)
+    SpecModel(t)
+    SpecWindow(t)
+    print "RESULT passed=" + t.passed.ToStr() + " failed=" + t.failed.ToStr()
+end sub
