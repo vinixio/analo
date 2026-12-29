@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Destination { Live, Menu, Settings, Account, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode, Guide, Organize }
+enum class Destination { Live, Menu, Settings, Account, Profiles, Movies, Detail, Vod, Parental, Series, SeriesDetail, Episode, Guide, Organize, Search }
 
 /** A Continue Watching card: the movie plus its saved progress. */
 data class ContinueItem(val movie: Movie, val progress: PlaybackProgress)
@@ -144,6 +144,11 @@ data class AnalogUiState(
     val episodePage: EpisodePage? = null,
     /** Last opened series on the list, so focus returns to it. */
     val lastSeriesId: ContentId? = null,
+    val searchQuery: String = "",
+    /** Title last opened from search, so focus returns to it. */
+    val lastSearchId: ContentId? = null,
+    /** [Destination.Search] while a title page was reached from search, so BACK returns there. */
+    val detailOrigin: Destination? = null,
     val policies: Map<ProfileId, app.analo.domain.profile.ParentalPolicy> = emptyMap(),
     /** Catalog ids the administrator has not decided on yet (review queue). */
     val pendingReview: List<ContentId> = emptyList(),
@@ -277,6 +282,9 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 seriesPage = if (switched) null else s.seriesPage,
                 episodePage = if (switched) null else s.episodePage,
                 lastSeriesId = if (switched) null else s.lastSeriesId,
+                searchQuery = if (switched) "" else s.searchQuery,
+                lastSearchId = if (switched) null else s.lastSearchId,
+                detailOrigin = if (switched) null else s.detailOrigin,
                 policies = profiles.entries.associate { it.profile.id to it.policy },
                 pendingReview = ReviewQueue.pending(catalogIds, reviewed),
                 // Never keep another profile's cards, details or player request after a switch.
@@ -406,10 +414,10 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 Destination.Live -> it.copy(destination = Destination.Menu, infoVisible = false)
                 Destination.Menu -> it.copy(destination = Destination.Live)
                 Destination.Account, Destination.Parental, Destination.Organize -> it.copy(destination = Destination.Settings)
-                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Series, Destination.Guide ->
+                Destination.Settings, Destination.Profiles, Destination.Movies, Destination.Series, Destination.Guide, Destination.Search ->
                     it.copy(destination = Destination.Menu)
-                Destination.Detail -> it.copy(destination = Destination.Movies)
-                Destination.SeriesDetail -> it.copy(destination = Destination.Series, seriesPage = null)
+                Destination.Detail -> it.copy(destination = it.detailOrigin ?: Destination.Movies)
+                Destination.SeriesDetail -> it.copy(destination = it.detailOrigin ?: Destination.Series, seriesPage = null)
                 Destination.Episode -> it.copy(destination = Destination.SeriesDetail, episodePage = null)
                 Destination.Vod -> it.copy(destination = Destination.Detail)
             }
@@ -469,6 +477,17 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun openProfiles() = go(Destination.Profiles)
+
+    fun openSearch() = _state.update { it.copy(destination = Destination.Search, lastSearchId = null) }
+
+    fun setSearchQuery(query: String) = _state.update { it.copy(searchQuery = query, lastSearchId = null) }
+
+    /** Remembers where a title page was opened from. Reloading an open page leaves it unchanged. */
+    private fun AnalogUiState.originFor(id: ContentId) = when (destination) {
+        Destination.Search -> copy(detailOrigin = Destination.Search, lastSearchId = id)
+        Destination.Movies, Destination.Series -> copy(detailOrigin = null)
+        else -> this
+    }
 
     /** Admin-only management mode on the profiles screen. */
     fun requestManageProfiles() {
@@ -645,6 +664,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         // Authorization is checked on every entry point, not only on the listing.
         if (!Authorization.canAccess(entry.profile, entry.policy, id)) return
         val movie = allMovies().firstOrNull { it.id == id } ?: return
+        _state.update { it.originFor(id) }
         viewModelScope.launch {
             val progress = container.progress.get(ProgressKey(entry.profile.id, id))
             _state.update {
@@ -737,7 +757,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         val entry = profileRepo.state.value.active
         if (!Authorization.canAccess(entry.profile, entry.policy, id)) return
         val series = allSeries().firstOrNull { it.id == id } ?: return
-        _state.update { it.copy(seriesPage = SeriesPage(series), destination = Destination.SeriesDetail, lastSeriesId = id) }
+        _state.update { it.originFor(id).copy(seriesPage = SeriesPage(series), destination = Destination.SeriesDetail, lastSeriesId = id) }
         loadSeriesPage(series)
     }
 

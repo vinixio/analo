@@ -44,6 +44,7 @@ import app.analo.android.security.PinDialog
 import app.analo.android.series.EpisodeScreen
 import app.analo.android.series.SeriesDetailScreen
 import app.analo.android.series.SeriesScreen
+import app.analo.android.search.SearchScreen
 import app.analo.android.ui.CompleteShell
 import app.analo.android.ui.NavTab
 import app.analo.android.ui.SplashScreen
@@ -136,6 +137,9 @@ class MainActivity : ComponentActivity() {
                         Destination.Series -> Shell(NavTab.Series, state, viewModel) {
                             SeriesScreen(state, onOpen = viewModel::openSeries, onBack = viewModel::back)
                         }
+                        Destination.Search -> Shell(NavTab.Search, state, viewModel) {
+                            SearchScreen(state, onQueryChange = viewModel::setSearchQuery, onOpenMovie = viewModel::openDetail, onOpenSeries = viewModel::openSeries)
+                        }
                         Destination.SeriesDetail -> state.seriesPage?.let { page ->
                             MidnightBackground {
                                 SeriesDetailScreen(
@@ -218,6 +222,7 @@ class MainActivity : ComponentActivity() {
                                     profileName = state.profile.name,
                                     profileAvatar = state.profile.avatar,
                                     onReturnToLive = viewModel::goLive,
+                                    onOpenSearch = viewModel::openSearch,
                                     onOpenProfiles = viewModel::openProfiles,
                                     onOpenMovies = viewModel::openMovies,
                                     onOpenSeries = viewModel::openSeriesList,
@@ -251,6 +256,7 @@ private fun Shell(tab: NavTab?, state: AnalogUiState, vm: AnalogViewModel, conte
             showSettings = state.isAdministrator,
             onSelect = {
                 when (it) {
+                    NavTab.Search -> vm.openSearch()
                     NavTab.Movies -> vm.openMovies()
                     NavTab.Series -> vm.openSeriesList()
                     NavTab.Live -> vm.goLive()

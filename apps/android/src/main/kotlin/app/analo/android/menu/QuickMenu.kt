@@ -53,6 +53,7 @@ fun QuickMenu(
     profileName: String,
     profileAvatar: Int,
     onReturnToLive: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenMovies: () -> Unit,
     onOpenSeries: () -> Unit,
@@ -79,11 +80,11 @@ fun QuickMenu(
                     .fillMaxWidth()
                     .background(c.surface.copy(alpha = 0.72f), RoundedCornerShape(32.dp))
                     .border(1.dp, c.outline, RoundedCornerShape(32.dp))
-                    .padding(horizontal = 24.dp, vertical = 8.dp)
+                    .padding(horizontal = 18.dp, vertical = 8.dp)
                     .focusRestorer(first),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText("analo.", style = AnaloTheme.typography.sectionTitle, modifier = Modifier.width(140.dp))
+                BasicText("analo.", style = AnaloTheme.typography.sectionTitle, modifier = Modifier.width(112.dp))
                 // Scrolls horizontally instead of wrapping when the font scale is large.
                 Row(
                     Modifier.weight(1f).horizontalScroll(rememberScrollState()),
@@ -91,17 +92,22 @@ fun QuickMenu(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BarItem(stringResource(R.string.menu_movies), onOpenMovies)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(2.dp))
                     BarItem(stringResource(R.string.menu_series), onOpenSeries)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(2.dp))
                     BarItem(stringResource(R.string.nav_guide), onOpenGuide)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(2.dp))
                     BarItem(stringResource(R.string.nav_live_tv), onReturnToLive, Modifier.focusRequester(first))
                     if (showSettings) {
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(2.dp))
                         BarItem(stringResource(R.string.nav_settings), onOpenSettings)
                     }
                 }
+                val searchLabel = stringResource(R.string.menu_search)
+                PlayerIconButton(
+                    PlayerIcon.Search, searchLabel, onOpenSearch,
+                    { if (it) focusedLabel = searchLabel else if (focusedLabel == searchLabel) focusedLabel = null },
+                )
                 if (channelIsFavorite != null) {
                     val label = stringResource(if (channelIsFavorite) R.string.favorite_channel_remove else R.string.favorite_channel_add)
                     PlayerIconButton(
@@ -115,7 +121,7 @@ fun QuickMenu(
                     PlayerIcon.Dial, dialLabel, onOpenDial,
                     { if (it) focusedLabel = dialLabel else if (focusedLabel == dialLabel) focusedLabel = null },
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(2.dp))
                 AvatarItem(profileName, profileAvatar, onOpenProfiles) { focusedLabel = it }
             }
             focusedLabel?.let {
@@ -141,7 +147,7 @@ private fun BarItem(label: String, onClick: () -> Unit, modifier: Modifier = Mod
             .background(if (focused) c.accent else Color.Transparent, shape)
             .border(if (focused) 3.dp else 0.dp, if (focused) c.focusRing else Color.Transparent, shape)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 11.dp, vertical = 10.dp),
     ) {
         BasicText(
             label,

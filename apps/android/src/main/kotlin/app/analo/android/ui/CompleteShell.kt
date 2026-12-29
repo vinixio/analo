@@ -32,10 +32,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.analo.android.R
+import app.analo.android.playback.PlayerIcon
+import app.analo.android.playback.PlayerIconButton
 import app.analo.designsystem.AnaloTheme
 
 /** Top-level destinations of Complete mode. Analog live TV and the quick menu never show this bar. */
-enum class NavTab { Movies, Series, Live, Guide, Settings }
+enum class NavTab { Search, Movies, Series, Live, Guide, Settings }
 
 private val TabShape = RoundedCornerShape(24.dp)
 
@@ -92,6 +94,8 @@ private fun TopNavBar(
                 Spacer(Modifier.width(8.dp))
             }
         }
+        SearchNavItem(selected = active == NavTab.Search, onClick = { onSelect(NavTab.Search) })
+        Spacer(Modifier.width(12.dp))
         AvatarNavItem(profileName, profileAvatar, selected = active == null, onClick = onOpenProfiles)
     }
 }
@@ -123,6 +127,16 @@ private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, descr
             )
         }
         // The current destination is marked with an underline as well as weight, never by color alone.
+        Box(Modifier.padding(top = 2.dp).width(28.dp).height(3.dp).background(if (selected) c.accent else c.surface.copy(alpha = 0f)))
+    }
+}
+
+/** Search is an icon at the right of the bar (DESIGN.md), so the destinations keep their room in every language. */
+@Composable
+private fun SearchNavItem(selected: Boolean, onClick: () -> Unit) {
+    val c = AnaloTheme.colors
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        PlayerIconButton(PlayerIcon.Search, stringResource(R.string.menu_search), onClick, onFocused = {})
         Box(Modifier.padding(top = 2.dp).width(28.dp).height(3.dp).background(if (selected) c.accent else c.surface.copy(alpha = 0f)))
     }
 }

@@ -286,4 +286,8 @@
     <string name="organize_swap_body">«%1$s» ya tiene el número %2$d. ¿Intercambiar los números de «%1$s» y «%3$s»?</string>
     <string name="organize_swap_confirm">Intercambiar</string>
     <string name="organize_cancel">Cancelar</string>
+    <string name="menu_search">Buscar</string>
+    <string name="search_field">Título de película o serie</string>
+    <string name="search_hint">Escribe al menos dos letras.</string>
+    <string name="search_no_results">Ningún título coincide con la búsqueda.</string>
 </resources>

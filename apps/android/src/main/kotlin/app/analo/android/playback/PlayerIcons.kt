@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import app.analo.designsystem.AnaloTheme
 
 /** Original, drawn-in-code player icons (no third-party artwork). */
-internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Check, Close, Dial }
+internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Check, Close, Dial, Search }
 
 /**
  * Round icon-only button. [label] is the accessibility description; the visible label is shown by the caller
@@ -76,6 +76,7 @@ internal fun PlayerIconButton(
                     PlayerIcon.Check -> drawCheck(tint, active)
                     PlayerIcon.Close -> drawClose(tint)
                     PlayerIcon.Dial -> drawDial(tint)
+                    PlayerIcon.Search -> drawSearch(tint)
                     else -> drawAudio(tint)
                 }
             }
@@ -177,6 +178,13 @@ private fun DrawScope.drawClose(color: Color) {
     val w = size.width * 0.09f
     drawLine(color, Offset(size.width * 0.22f, size.height * 0.22f), Offset(size.width * 0.78f, size.height * 0.78f), w, StrokeCap.Round)
     drawLine(color, Offset(size.width * 0.78f, size.height * 0.22f), Offset(size.width * 0.22f, size.height * 0.78f), w, StrokeCap.Round)
+}
+
+/** Thin-line magnifier. */
+private fun DrawScope.drawSearch(color: Color) {
+    val w = size.width * 0.08f
+    drawCircle(color, size.width * 0.29f, Offset(size.width * 0.42f, size.height * 0.42f), style = Stroke(width = w))
+    drawLine(color, Offset(size.width * 0.63f, size.height * 0.63f), Offset(size.width * 0.86f, size.height * 0.86f), w, StrokeCap.Round)
 }
 
 /** Keypad: a 3x3 grid of dots, the "go to channel number" symbol. */
