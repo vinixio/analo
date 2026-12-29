@@ -3,6 +3,7 @@ package app.analo.android.menu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -31,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +73,9 @@ fun QuickMenu(
     var focusedLabel by remember { mutableStateOf<String?>(null) }
     val c = AnaloTheme.colors
     Box(
-        modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xB30B111B), Color.Transparent), endY = 420f)),
+        modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xB30B111B), Color.Transparent), endY = 420f))
+            // Touch equivalent of BACK: tapping the picture closes the menu. A remote never triggers it.
+            .pointerInput(Unit) { detectTapGestures { onReturnToLive() } },
         contentAlignment = Alignment.TopStart,
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 24.dp), horizontalAlignment = Alignment.End) {

@@ -131,15 +131,15 @@ Reuse the same domain actions and permissions, but adapt navigation to phones/ta
 
 | TV action | Touch equivalent |
 | --- | --- |
-| Change category | Explicit previous/next controls or visible category selector |
-| Change channel | Explicit previous/next controls or channel list |
-| Toggle channel information | Tap video |
-| Open quick menu | Visible accessible menu control / platform Back behavior |
+| Change category | Swipe left/right on live video |
+| Change channel | Swipe up/down on live video; channel dial from the menu |
+| Toggle channel information / open quick menu | Tap video; the menu shows the channel information |
+| Toggle channel favorite | Long press on video; a heart confirms added or removed |
 | Browse shelves | Touch scroll/swipe; tap authorized item |
 | Seek VOD | Drag seek bar or tap accessible step controls |
 | Edit channel order | Drag to reorder plus accessible up/down actions |
 
-Optional directional swipes for analog tuning may be explored after usability testing, but must not conflict with system gestures, accessibility, native playback or ordinary scroll. Keep essential actions available via visible controls, with at least 48dp touch targets. Use responsive portrait/landscape layouts and preserve state on rotation. Do not require multi-touch or hidden gestures.
+Analog tuning uses one directional swipe per step (owner decision, 2026-12-29), with the same directions as the remote arrows; usability testing on devices is pending. Screen readers get the four moves as custom actions. Swipes must not conflict with system gestures, native playback or ordinary scroll. Otherwise keep essential actions available via visible controls, with at least 48dp touch targets. Use responsive portrait/landscape layouts and preserve state on rotation. Do not require multi-touch or hidden gestures.
 
 ## 8. Verification and acceptance tests
 
