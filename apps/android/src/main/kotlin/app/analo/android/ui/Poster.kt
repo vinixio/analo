@@ -82,6 +82,8 @@ internal object ArtworkLoader {
 
 private val PosterShape = RoundedCornerShape(12.dp)
 
+internal val PosterWidth = 160.dp
+
 /**
  * Poster card: artwork (or a title tile when there is none), title and optional subtitle below. Focus is an Ivory ring
  * plus a filled label so it never relies on color alone.
@@ -102,11 +104,11 @@ fun PosterCard(
     val focused by source.collectIsFocusedAsState()
     val image by produceState<ImageBitmap?>(null, artwork) { value = artwork?.let { ArtworkLoader.load(it) } }
     Column(
-        modifier.width(160.dp).clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+        modifier.width(PosterWidth).clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.Start,
     ) {
         Box(
-            Modifier.size(160.dp, 240.dp)
+            Modifier.size(PosterWidth, 240.dp)
                 .clip(PosterShape)
                 .background(c.surfaceElevated)
                 .border(if (focused) 4.dp else 1.dp, if (focused) c.focusRing else c.outline, PosterShape),
