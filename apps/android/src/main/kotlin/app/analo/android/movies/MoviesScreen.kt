@@ -79,7 +79,6 @@ fun MoviesScreen(
                     }
                 }
             }
-            item(key = "back") { AnaloButton(stringResource(R.string.movies_back), onBack) }
         }
     }
 }
