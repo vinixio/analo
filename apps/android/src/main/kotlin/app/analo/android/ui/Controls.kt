@@ -1,5 +1,12 @@
 package app.analo.android.ui
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -163,5 +170,29 @@ fun FavoriteNoticeBanner(
             .background(AnaloTheme.colors.surfaceElevated, FieldShape)
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
-    ) { BasicText(text, style = AnaloTheme.typography.body) }
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Heart(filled = notice.added)
+            BasicText(text, style = AnaloTheme.typography.body)
+        }
+    }
+}
+
+/** Decorative: the notice text already says whether the item was added or removed. */
+@Composable
+private fun Heart(filled: Boolean) {
+    val color = AnaloTheme.colors.accent
+    Canvas(Modifier.size(24.dp)) {
+        val w = size.width
+        val h = size.height
+        val path = Path().apply {
+            moveTo(w * 0.5f, h * 0.88f)
+            cubicTo(w * 0.05f, h * 0.58f, 0f, h * 0.36f, w * 0.1f, h * 0.22f)
+            cubicTo(w * 0.22f, h * 0.06f, w * 0.43f, h * 0.1f, w * 0.5f, h * 0.3f)
+            cubicTo(w * 0.57f, h * 0.1f, w * 0.78f, h * 0.06f, w * 0.9f, h * 0.22f)
+            cubicTo(w, h * 0.36f, w * 0.95f, h * 0.58f, w * 0.5f, h * 0.88f)
+            close()
+        }
+        if (filled) drawPath(path, color) else drawPath(path, color, style = Stroke(width = w * 0.08f))
+    }
 }

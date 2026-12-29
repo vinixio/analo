@@ -289,4 +289,14 @@
     <string name="search_field">Movie or series title</string>
     <string name="search_hint">Type at least two letters.</string>
     <string name="search_no_results">No titles match your search.</string>
+    <string name="touch_channel_previous">Previous channel</string>
+    <string name="touch_channel_next">Next channel</string>
+    <string name="touch_category_previous">Previous category</string>
+    <string name="touch_category_next">Next category</string>
+    <string name="touch_digit_down">Digit −</string>
+    <string name="touch_digit_up">Digit +</string>
+    <string name="touch_digit_add">Add digit</string>
+    <string name="touch_digit_remove">Delete digit</string>
+    <string name="touch_go">Go</string>
+    <string name="touch_cancel">Cancel</string>
 </resources>

@@ -20,11 +20,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -76,6 +78,8 @@ class AnalogInput(
     val onDialFewer: () -> Unit,
     val onCommitNumber: () -> Unit,
     val onCancelNumber: () -> Unit,
+    val onOpenMenu: () -> Unit,
+    val onToggleFavorite: () -> Unit,
 )
 
 /** Input and overlays for analog live TV. The video itself is drawn by the PlayerSurface beneath. */
@@ -104,12 +108,16 @@ fun AnalogScreen(
         }
     }
 
+    // Only fingers put Android in touch mode, so this stays false on a television.
+    val touchDial = entry?.dialing == true && LocalInputModeManager.current.inputMode == InputMode.Touch
+
     val channel = state.analog.currentChannel
     Box(
         modifier
             .fillMaxSize()
             .focusRequester(focus)
             .focusable()
+            .liveTouchGestures(inputEnabled && entry == null, input)
             .onKeyEvent { event ->
                 if (!inputEnabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val code = event.key.nativeKeyCode
@@ -142,7 +150,8 @@ fun AnalogScreen(
         if (channel == null) {
             EmptyState(state)
         } else {
-            if (state.infoVisible || state.playback == PlaybackStatus.Error) {
+            // The touch dial uses the lower part of the screen, so the channel lines step aside for it.
+            if ((state.infoVisible || state.playback == PlaybackStatus.Error) && !touchDial) {
                 val category = state.analog.currentCategory
                 val categoryName = if (category?.id == Favorites.FAVORITES_CATEGORY) stringResource(R.string.favorites_title) else category?.name.orEmpty()
                 ChannelInfoOverlay(
@@ -165,6 +174,7 @@ fun AnalogScreen(
                     BasicText(stringResource(R.string.playback_error), style = AnaloTheme.typography.body)
                 }
             }
+            if (touchDial) TouchDialControls(input, Modifier.align(Alignment.BottomCenter))
         }
     }
 }

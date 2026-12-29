@@ -215,6 +215,8 @@ class MainActivity : ComponentActivity() {
                                     onDialFewer = viewModel::dialFewer,
                                     onCommitNumber = viewModel::commitNumber,
                                     onCancelNumber = viewModel::cancelNumber,
+                                    onOpenMenu = viewModel::back,
+                                    onToggleFavorite = viewModel::toggleChannelFavorite,
                                 ),
                             )
                             if (state.destination == Destination.Menu) {

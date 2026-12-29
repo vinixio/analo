@@ -290,4 +290,14 @@
     <string name="search_field">Título de película o serie</string>
     <string name="search_hint">Escribe al menos dos letras.</string>
     <string name="search_no_results">Ningún título coincide con la búsqueda.</string>
+    <string name="touch_channel_previous">Canal anterior</string>
+    <string name="touch_channel_next">Canal siguiente</string>
+    <string name="touch_category_previous">Categoría anterior</string>
+    <string name="touch_category_next">Categoría siguiente</string>
+    <string name="touch_digit_down">Dígito −</string>
+    <string name="touch_digit_up">Dígito +</string>
+    <string name="touch_digit_add">Agregar dígito</string>
+    <string name="touch_digit_remove">Borrar dígito</string>
+    <string name="touch_go">Ir</string>
+    <string name="touch_cancel">Cancelar</string>
 </resources>
