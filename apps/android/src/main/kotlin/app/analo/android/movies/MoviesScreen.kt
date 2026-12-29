@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -21,7 +19,8 @@ import app.analo.android.R
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.ui.AnaloButton
 import app.analo.android.ui.PosterCard
-import app.analo.android.ui.keepShelfVisible
+import app.analo.android.ui.Shelf
+import app.analo.android.ui.ShelfColumn
 import app.analo.android.ui.formatClock
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
@@ -48,7 +47,7 @@ fun MoviesScreen(
             AnaloButton(stringResource(R.string.movies_back), onBack, Modifier.focusRequester(first))
             return@Column
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        ShelfColumn {
             if (state.continueItems.isNotEmpty()) {
                 item(key = "continue") {
                     Shelf(stringResource(R.string.movies_continue)) {
@@ -82,13 +81,5 @@ fun MoviesScreen(
             }
             item(key = "back") { AnaloButton(stringResource(R.string.movies_back), onBack) }
         }
-    }
-}
-
-@Composable
-private fun Shelf(title: String, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    Column(Modifier.keepShelfVisible(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BasicText(title, style = AnaloTheme.typography.sectionTitle)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }

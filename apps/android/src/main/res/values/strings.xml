@@ -285,4 +285,8 @@
     <string name="organize_swap_body">“%1$s” already has number %2$d. Swap the numbers of “%1$s” and “%3$s”?</string>
     <string name="organize_swap_confirm">Swap</string>
     <string name="organize_cancel">Cancel</string>
+    <string name="menu_search">Search</string>
+    <string name="search_field">Movie or series title</string>
+    <string name="search_hint">Type at least two letters.</string>
+    <string name="search_no_results">No titles match your search.</string>
 </resources>

@@ -33,9 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.analo.designsystem.AnaloTheme
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.ui.focus.onFocusChanged
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -138,26 +135,17 @@ fun PosterCard(
                 }
             }
         }
-        BasicText(
-            title,
-            style = AnaloTheme.typography.body.copy(color = if (focused) c.onAccent else c.textPrimary),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 8.dp).background(if (focused) c.accent else c.surface.copy(alpha = 0f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
-        )
+        Box(Modifier.padding(top = 8.dp)) {
+            // Always reserves two lines, so every card and every shelf has the same height whatever the title length.
+            BasicText("", style = AnaloTheme.typography.body, minLines = 2)
+            BasicText(
+                title,
+                style = AnaloTheme.typography.body.copy(color = if (focused) c.onAccent else c.textPrimary),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.background(if (focused) c.accent else c.surface.copy(alpha = 0f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
+            )
+        }
     }
 }
 
-/**
- * Keeps a whole shelf (its heading included) on screen while any card in it has focus. Without this the list scrolls
- * only far enough to show the focused card and the heading slides under the screen title.
- */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-fun Modifier.keepShelfVisible(): Modifier {
-    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    return this
-        .bringIntoViewRequester(requester)
-        .onFocusChanged { if (it.hasFocus) scope.launch { requester.bringIntoView() } }
-}
