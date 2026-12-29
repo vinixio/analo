@@ -4,6 +4,7 @@ import android.app.Application
 import app.analo.android.data.AccountRepository
 import app.analo.android.data.AccountState
 import app.analo.android.data.AnalogPrefs
+import app.analo.android.data.CatalogCache
 import app.analo.android.data.CatalogRepository
 import app.analo.android.data.FavoritesPrefs
 import app.analo.android.data.EpgRepository
@@ -41,7 +42,7 @@ import kotlinx.coroutines.launch
 /** Hand-wired dependencies; Hilt is deferred until the graph justifies it. */
 class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val catalog = CatalogRepository(SourceStore(app), CatalogImporter(OkHttpFetcher())) { fallbackCatalog(app) }
+    val catalog = CatalogRepository(SourceStore(app), OkHttpFetcher(), CatalogCache(app)) { fallbackCatalog(app) }
     val analogPrefs = AnalogPrefs(app)
     val remotePrefs = RemotePrefs(app)
     val profiles = ProfileRepository(app)
