@@ -139,6 +139,8 @@ Prefer HTTPS and protocols supported by platform players. HLS is the first cross
 
 Retries use bounded exponential backoff with cancellation, jitter, offline detection and latest-request-wins behavior. Honor source connection limits; do not prebuffer multiple live channels by default. Avoid any network operation on the main thread. Use a manual test fixture and known authorized streams, never public credential collections.
 
+**Android catalog copy.** The last successful import (the raw provider responses) is kept in app-private, no-backup storage, encrypted with a per-write AES key wrapped by the Keystore, and bound to a hash of the source. At start-up it is parsed and shown first; the network import then runs in the background and replaces it only when something differs. A failed refresh keeps the copy; removing or changing the source replaces or deletes it. Authorization filters apply to it as to any import.
+
 ## 6. Playback and durable progress
 
 PlaybackCoordinator owns one active session and engine instance. On channel/profile/content switch, cancel old work, flush valid old checkpoints, close old session, clear state, check policy, resolve authorized locator, apply effective preferences and open media. Late callbacks carry session IDs and cannot write into another session.

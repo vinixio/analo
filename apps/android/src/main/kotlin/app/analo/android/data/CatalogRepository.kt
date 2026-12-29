@@ -6,12 +6,16 @@ import app.analo.domain.catalog.SeriesDetail
 import java.util.concurrent.ConcurrentHashMap
 import app.analo.domain.source.SourceConfig
 import app.analo.providers.CatalogImporter
+import app.analo.providers.HttpFetcher
 import app.analo.providers.ImportFailure
 import app.analo.providers.ImportFailureReason
 import app.analo.providers.ImportedCatalog
+import app.analo.providers.RecordedResponses
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 
 /** What the UI may know about the catalog. Never contains stream URLs. */
 data class CatalogSnapshot(
@@ -25,33 +29,57 @@ data class CatalogSnapshot(
 
 class CatalogRepository(
     private val store: SourceStore,
-    private val importer: CatalogImporter,
+    private val fetcher: HttpFetcher,
+    private val cache: CatalogCache,
     private val fallback: () -> ImportedCatalog,
 ) {
+    /** For the on-demand requests (series, movie details); catalog imports record their responses. */
+    private val importer = CatalogImporter(fetcher)
     private val _snapshot = MutableStateFlow(CatalogSnapshot(hasSource = store.load() != null))
     val snapshot: StateFlow<CatalogSnapshot> = _snapshot
 
     val savedSource: SourceConfig? get() = store.load()
 
-    /** Loads the saved source, or the build's fallback catalog (debug fixtures; empty in release). */
+    /**
+     * Loads the saved source, or the build's fallback catalog (debug fixtures; empty in release). The copy kept from the
+     * last good import is shown first, and the network import then replaces it in the background.
+     */
     suspend fun refresh() {
         val config = store.load()
         if (config == null) {
+            cache.clear()
             _snapshot.update { CatalogSnapshot(fallback(), hasSource = false, loading = false, revision = it.revision + 1) }
             return
         }
         _snapshot.update { it.copy(loading = true, hasSource = true, error = null) }
-        importer.import(config)
-            .onSuccess { c -> _snapshot.update { CatalogSnapshot(c, true, false, null, it.revision + 1) } }
+        val kept = withContext(Dispatchers.Default) {
+            cache.load(config)?.let { CatalogImporter(it.replaying()).import(config).getOrNull() }
+        }
+        if (kept != null) _snapshot.update { CatalogSnapshot(kept, true, false, null, it.revision + 1) }
+
+        val responses = RecordedResponses()
+        val result = withContext(Dispatchers.Default) { CatalogImporter(responses.recording(fetcher)).import(config) }
+        // The source may have been replaced or removed while this was downloading.
+        if (store.load() != config) return
+        result
+            .onSuccess { c ->
+                // Publishing an identical catalog would only disturb whatever the viewer is doing.
+                if (kept == null || !c.sameContentAs(kept)) {
+                    _snapshot.update { CatalogSnapshot(c, true, false, null, it.revision + 1) }
+                }
+                withContext(Dispatchers.IO) { cache.save(config, responses) }
+            }
             .onFailure { e -> _snapshot.update { it.copy(loading = false, error = reasonOf(e)) } }
     }
 
     /** Validates by importing first, and replaces the saved source only when that succeeds. */
     suspend fun trySetSource(config: SourceConfig): Result<Int> {
         _snapshot.update { it.copy(loading = true) }
-        val result = importer.import(config)
+        val responses = RecordedResponses()
+        val result = withContext(Dispatchers.Default) { CatalogImporter(responses.recording(fetcher)).import(config) }
         result.onSuccess { c ->
             store.save(config)
+            withContext(Dispatchers.IO) { cache.save(config, responses) }
             _snapshot.update { CatalogSnapshot(c, true, false, null, it.revision + 1) }
         }.onFailure { _snapshot.update { it.copy(loading = false) } }
         return result.map { c -> c.categories.sumOf { it.channels.size } }

@@ -19,6 +19,10 @@ class ImportedCatalog(
     val seriesDetails: Map<app.analo.domain.catalog.ContentId, SeriesDetail> = emptyMap(),
 ) {
     fun locatorFor(id: ContentId): String? = locators[id]
+
+    /** True when nothing a viewer can see or play differs. */
+    fun sameContentAs(other: ImportedCatalog): Boolean = categories == other.categories && movies == other.movies &&
+        series == other.series && seriesDetails == other.seriesDetails && locators == other.locators
     override fun toString() = "ImportedCatalog(categories=${categories.size}, locators=${locators.size}, movieCategories=${movies.size}, seriesCategories=${series.size})"
 
     companion object { val Empty = ImportedCatalog(emptyList(), emptyMap()) }
