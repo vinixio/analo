@@ -146,9 +146,7 @@
     <string name="series_no_episodes">Esta serie no tiene episodios.</string>
     <string name="series_retry">Reintentar</string>
     <string name="series_back">Volver a series</string>
-    <string name="series_seasons">Temporadas</string>
     <string name="series_season_label">Temporada %1$d</string>
-    <string name="series_episodes_heading">Episodios de la temporada %1$d</string>
     <string name="series_episode_short">E%1$d</string>
     <string name="series_episode_code">T%1$d · E%2$d</string>
     <string name="series_card_subtitle">%1$s · %2$s</string>
@@ -300,4 +298,9 @@
     <string name="touch_digit_remove">Borrar dígito</string>
     <string name="touch_go">Ir</string>
     <string name="touch_cancel">Cancelar</string>
+    <string name="series_episodes">Episodios</string>
+    <string name="vod_track">Pista</string>
+    <string name="vod_audio_title">Audio</string>
+    <string name="vod_subtitles_title">Subtítulos</string>
+    <string name="vod_no_subtitles">Este video no tiene subtítulos.</string>
 </resources>

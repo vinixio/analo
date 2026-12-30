@@ -82,8 +82,10 @@ internal class XtreamSeries(private val fetcher: HttpFetcher) {
             val season = o.str("season")?.toIntOrNull() ?: seasonKey ?: 1
             val number = o.str("episode_num")?.toIntOrNull() ?: 0
             val title = o.str("title").orEmpty().ifBlank { id.value }
-            val seconds = ((o["info"] as? JsonObject)?.str("duration_secs"))?.toLongOrNull()?.takeIf { it > 0 }
-            episodes[id] = Episode(id, series.id, season, number, title, seconds?.times(1000))
+            val info = o["info"] as? JsonObject
+            val seconds = info?.str("duration_secs")?.toLongOrNull()?.takeIf { it > 0 }
+            val plot = info?.str("plot")?.trim()?.ifBlank { null }
+            episodes[id] = Episode(id, series.id, season, number, title, seconds?.times(1000), artwork(info?.str("movie_image")), plot)
             val ext = o.str("container_extension")?.filter { it.isLetterOrDigit() }?.ifBlank { null } ?: "mp4"
             locators[id] = "${base(config)}/series/${pathEnc(config.username)}/${pathEnc(config.password)}/${pathEnc(eid)}.$ext"
         }

@@ -40,7 +40,7 @@ import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.MediaInfo
 
 /** One round icon action of the detail hero (favorite, watched…). The label shows only while it has focus. */
-internal class HeroAction(val icon: PlayerIcon, val label: String, val active: Boolean, val onClick: () -> Unit)
+internal class HeroAction(val icon: PlayerIcon, val label: String, val active: Boolean = false, val onClick: () -> Unit)
 
 /**
  * Wide backdrop with a gradient. Falls back to the blurred poster, then to the plain background. Artwork is only

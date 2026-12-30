@@ -17,14 +17,3 @@ interface MediaPreferencesStore {
     fun load(profile: ProfileId): MediaPreferences
     fun save(profile: ProfileId, preferences: MediaPreferences)
 }
-
-object LanguageOptions {
-    /** Offered languages for the first release; null is the default (audio) or off (subtitles). */
-    val supported: List<String?> = listOf(null, "en", "es")
-
-    /** Next option in the cycle, wrapping around. Unknown current values restart from the first option. */
-    fun next(current: String?): String? {
-        val i = supported.indexOf(current)
-        return supported[(i + 1) % supported.size]
-    }
-}

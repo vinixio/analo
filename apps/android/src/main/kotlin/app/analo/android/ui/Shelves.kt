@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.analo.designsystem.AnaloTheme
 import kotlin.math.roundToInt
@@ -90,25 +91,34 @@ fun Shelf(title: String, rowState: LazyListState = rememberLazyListState(), cont
     val onMeasured = LocalShelfMeasured.current
     Column(Modifier.onSizeChanged { onMeasured(it.height) }, verticalArrangement = Arrangement.spacedBy(HeadingGap)) {
         BasicText(title, style = AnaloTheme.typography.sectionTitle, maxLines = 1)
-        val rowSpec = rememberWholeCardSpec()
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
-            // Past the last (or first) card, LEFT and RIGHT stay in the row instead of jumping to the navigation bar.
-            val keepSideways = Modifier.focusProperties {
-                onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
-            }.focusGroup()
-            BoxWithConstraints {
-                // Space after the last card so that, at the end too, the row stops with a whole card on the left.
-                val cards = ((maxWidth + CardGap) / (PosterWidth + CardGap)).toInt().coerceAtLeast(1)
-                val end = (maxWidth - (PosterWidth + CardGap) * cards + CardGap).coerceAtLeast(0.dp)
-                LazyRow(
-                    keepSideways,
-                    state = rowState,
-                    contentPadding = PaddingValues(end = end),
-                    flingBehavior = rememberSnapFlingBehavior(rowState, SnapPosition.Start),
-                    horizontalArrangement = Arrangement.spacedBy(CardGap),
-                    content = content,
-                )
-            }
+        CardRow(PosterWidth, rowState, content = content)
+    }
+}
+
+/**
+ * A horizontal row of equal cards that rests on whole cards, by remote and by swipe. Past the last (or first) card,
+ * LEFT and RIGHT stay in the row instead of jumping elsewhere.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CardRow(cardWidth: Dp, state: LazyListState, modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+    val rowSpec = rememberWholeCardSpec()
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
+        val keepSideways = Modifier.focusProperties {
+            onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
+        }.focusGroup()
+        BoxWithConstraints(modifier) {
+            // Space after the last card so that, at the end too, the row stops with a whole card on the left.
+            val cards = ((maxWidth + CardGap) / (cardWidth + CardGap)).toInt().coerceAtLeast(1)
+            val end = (maxWidth - (cardWidth + CardGap) * cards + CardGap).coerceAtLeast(0.dp)
+            LazyRow(
+                keepSideways,
+                state = state,
+                contentPadding = PaddingValues(end = end),
+                flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start),
+                horizontalArrangement = Arrangement.spacedBy(CardGap),
+                content = content,
+            )
         }
     }
 }

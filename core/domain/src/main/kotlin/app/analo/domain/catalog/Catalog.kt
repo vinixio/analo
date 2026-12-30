@@ -64,6 +64,9 @@ data class Episode(
     val number: Int,
     val title: String,
     val durationMs: Long?,
+    /** Still image of the episode, when the source provides one. */
+    val artwork: String? = null,
+    val plot: String? = null,
 )
 
 data class Season(val number: Int, val episodes: List<Episode>)
