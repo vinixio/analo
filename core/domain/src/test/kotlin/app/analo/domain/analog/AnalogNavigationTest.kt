@@ -19,6 +19,17 @@ class AnalogNavigationTest {
     private val empty = cat("empty")
 
     @Test
+    fun `I05b picking from the list tunes within the chosen category only`() {
+        val favorites = cat("fav", "n2")
+        val s = AnalogState.initial(listOf(favorites, news, kids))
+        val picked = s.withChannelIn(CategoryId("news"), ContentId("n2"))
+        assertEquals("news", picked.categoryId?.value)
+        assertEquals("n2", picked.channelId?.value)
+        assertSame(s, s.withChannelIn(CategoryId("news"), ContentId("k1")))
+        assertSame(s, s.withChannelIn(CategoryId("hidden"), ContentId("n2")))
+    }
+
+    @Test
     fun `I01 up and down move within category`() {
         var s = AnalogState.initial(listOf(news, kids))
         assertEquals("n1", s.channelId?.value)

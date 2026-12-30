@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.analo.android.account.AccountScreen
 import app.analo.android.account.AccountViewModel
 import app.analo.android.analog.AnalogScreen
+import app.analo.android.analog.ChannelPanel
 import app.analo.android.analog.AnalogInput
 import app.analo.android.analog.AnalogUiState
 import app.analo.android.analog.AnalogViewModel
@@ -202,11 +203,12 @@ class MainActivity : ComponentActivity() {
                             val longPress by container.remotePrefs.longPress.collectAsStateWithLifecycle()
                             AnalogScreen(
                                 state = state,
-                                inputEnabled = state.destination == Destination.Live && state.pinPrompt == null,
+                                inputEnabled = state.destination == Destination.Live && state.pinPrompt == null && !state.channelPanel,
                                 longPress = longPress,
                                 input = AnalogInput(
                                     onAction = viewModel::onAction,
                                     onToggleInfo = viewModel::toggleInfo,
+                                    onOpenChannels = viewModel::openChannelPanel,
                                     onLongPress = viewModel::longPressOk,
                                     onHideInfo = viewModel::hideInfo,
                                     onDigit = viewModel::typeDigit,
@@ -219,6 +221,15 @@ class MainActivity : ComponentActivity() {
                                     onToggleFavorite = viewModel::toggleChannelFavorite,
                                 ),
                             )
+                            if (state.destination == Destination.Live && state.channelPanel) {
+                                ChannelPanel(
+                                    state,
+                                    onTune = viewModel::tuneFromPanel,
+                                    onToggleFavorite = viewModel::togglePanelFavorite,
+                                    onNeedGuide = viewModel::loadPanelGuide,
+                                    onClose = viewModel::closeChannelPanel,
+                                )
+                            }
                             if (state.destination == Destination.Menu) {
                                 QuickMenu(
                                     profileName = state.profile.name,
@@ -232,6 +243,7 @@ class MainActivity : ComponentActivity() {
                                     showSettings = state.isAdministrator,
                                     onOpenSettings = viewModel::openSettings,
                                     onOpenDial = viewModel::openDialFromMenu,
+                                    onOpenChannels = viewModel::openChannelPanelFromMenu,
                                     channelIsFavorite = state.analog.currentChannel?.let { it.id in state.favorites },
                                     onToggleChannelFavorite = viewModel::toggleChannelFavorite,
                                 )

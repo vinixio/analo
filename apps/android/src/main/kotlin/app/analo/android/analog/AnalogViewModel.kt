@@ -170,6 +170,8 @@ data class AnalogUiState(
     val startupGate: Boolean = false,
     /** Set right after a category change so the screen can name the new category; cleared with the info overlay. */
     val categoryBannerVisible: Boolean = false,
+    /** The side list of categories and channels is open over live TV. */
+    val channelPanel: Boolean = false,
 ) {
     val isAdministrator: Boolean get() = profile.role == ProfileRole.Administrator && !startupGate
 }
@@ -294,6 +296,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
                 destination = if (vodStopped || detailStopped) Destination.Movies else s.destination,
                 playback = if (switched) PlaybackStatus.Idle else s.playback,
                 infoVisible = if (switched) false else s.infoVisible,
+                channelPanel = !switched && s.channelPanel,
                 epg = if (switched) app.analo.domain.epg.EpgGuide.Empty else s.epg.authorizedFor(entry.profile, entry.policy),
                 catalogLoading = snap.loading,
                 catalogError = snap.error,
@@ -312,7 +315,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
     // ---- analog navigation -------------------------------------------------------------------
 
     fun onAction(action: AnalogAction) = _state.update { s ->
-        if (s.destination != Destination.Live || s.pinPrompt != null) return@update s
+        if (s.destination != Destination.Live || s.pinPrompt != null || s.channelPanel) return@update s
         val next = s.analog.reduce(action)
         val category = action == AnalogAction.NextCategory || action == AnalogAction.PreviousCategory
         if (next == s.analog) s
@@ -329,6 +332,40 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
 
     fun hideInfo(revision: Int) = _state.update { s ->
         if (s.infoRevision == revision) s.copy(infoVisible = false, categoryBannerVisible = false) else s
+    }
+
+    // ---- channel list ----------------------------------------------------------------------------
+
+    fun openChannelPanel() = _state.update { s ->
+        if (s.destination != Destination.Live || s.pinPrompt != null || s.analog.currentChannel == null) s
+        else s.copy(channelPanel = true, infoVisible = false, categoryBannerVisible = false, numberEntry = null)
+    }
+
+    /** Quick-menu entry: return to live and open the list in one step. */
+    fun openChannelPanelFromMenu() {
+        goLive()
+        openChannelPanel()
+    }
+
+    fun closeChannelPanel() = _state.update { it.copy(channelPanel = false) }
+
+    fun tuneFromPanel(category: app.analo.domain.catalog.CategoryId, channel: ContentId) = _state.update { s ->
+        val next = s.analog.withChannelIn(category, channel)
+        if (next == s.analog) s.copy(channelPanel = false, infoVisible = true, infoRevision = s.infoRevision + 1)
+        else tuned(s, next).copy(channelPanel = false)
+    }
+
+    /** Editing favorites from the list never retunes, even when the tuned channel leaves the Favorites category. */
+    fun togglePanelFavorite(channel: ContentId) {
+        val watching = _state.value.analog.currentChannel?.id ?: return
+        if (toggleFavorite(channel)) _state.update { s ->
+            if (s.analog.currentChannel?.id == watching) s else s.copy(analog = s.analog.withChannel(watching))
+        }
+    }
+
+    /** Program names for the rows on screen; only authorized channels are ever requested. */
+    fun loadPanelGuide(channels: List<ContentId>) {
+        if (channels.isNotEmpty()) viewModelScope.launch { fetchEpg(channels) }
     }
 
     // ---- direct channel access -------------------------------------------------------------------
@@ -400,6 +437,7 @@ class AnalogViewModel(private val container: AppContainer) : ViewModel() {
         val s = _state.value
         if (s.numberEntry != null) { cancelNumber(); return }
         if (s.pinPrompt != null) { cancelPin(); return }
+        if (s.channelPanel) { closeChannelPanel(); return }
         // Until a profile is chosen there is nowhere to go back to.
         if (s.startupGate) return
         when (s.destination) {

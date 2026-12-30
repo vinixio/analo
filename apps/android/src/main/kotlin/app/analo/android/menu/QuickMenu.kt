@@ -63,6 +63,7 @@ fun QuickMenu(
     showSettings: Boolean,
     onOpenSettings: () -> Unit,
     onOpenDial: () -> Unit,
+    onOpenChannels: () -> Unit,
     /** Null when no channel is tuned; otherwise whether it is a favorite. */
     channelIsFavorite: Boolean? = null,
     onToggleChannelFavorite: () -> Unit = {},
@@ -118,6 +119,13 @@ fun QuickMenu(
                         PlayerIcon.Star, label, onToggleChannelFavorite,
                         { if (it) focusedLabel = label else if (focusedLabel == label) focusedLabel = null },
                         active = channelIsFavorite,
+                    )
+                }
+                if (channelIsFavorite != null) {
+                    val label = stringResource(R.string.menu_channels)
+                    PlayerIconButton(
+                        PlayerIcon.ChannelList, label, onOpenChannels,
+                        { if (it) focusedLabel = label else if (focusedLabel == label) focusedLabel = null },
                     )
                 }
                 val dialLabel = stringResource(R.string.menu_go_to_channel)

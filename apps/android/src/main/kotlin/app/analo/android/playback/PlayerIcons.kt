@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import app.analo.designsystem.AnaloTheme
 
 /** Original, drawn-in-code player icons (no third-party artwork). */
-internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Eye, Restart, Grid, Close, Dial, Search }
+internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Eye, Restart, Grid, Close, Dial, Search, ChannelList }
 
 /**
  * Round icon-only button. [label] is the accessibility description; the visible label is shown by the caller
@@ -92,6 +92,7 @@ internal fun PlayerIconButton(
                     PlayerIcon.Grid -> drawGrid(tint)
                     PlayerIcon.Close -> drawClose(tint)
                     PlayerIcon.Dial -> drawDial(tint)
+                    PlayerIcon.ChannelList -> drawChannelList(tint)
                     PlayerIcon.Search -> drawSearch(tint)
                     else -> drawAudio(tint)
                 }
@@ -226,6 +227,15 @@ private fun DrawScope.drawClose(color: Color) {
     val w = size.width * 0.09f
     drawLine(color, Offset(size.width * 0.22f, size.height * 0.22f), Offset(size.width * 0.78f, size.height * 0.78f), w, StrokeCap.Round)
     drawLine(color, Offset(size.width * 0.78f, size.height * 0.22f), Offset(size.width * 0.22f, size.height * 0.78f), w, StrokeCap.Round)
+}
+
+/** Three rows with their bullets: the channel list. */
+private fun DrawScope.drawChannelList(color: Color) {
+    val w = size.width * 0.09f
+    for (y in listOf(0.24f, 0.5f, 0.76f)) {
+        drawCircle(color, size.width * 0.06f, Offset(size.width * 0.16f, size.height * y))
+        drawLine(color, Offset(size.width * 0.34f, size.height * y), Offset(size.width * 0.86f, size.height * y), w, StrokeCap.Round)
+    }
 }
 
 /** Thin-line magnifier. */
