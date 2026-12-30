@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +41,16 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -181,6 +195,7 @@ fun OrganizeScreen(vm: OrganizeViewModel, onExit: () -> Unit, modifier: Modifier
                             check = if (row.hidden) CheckState.None else CheckState.All,
                             moving = s.moving == raw,
                             onToggle = { vm.toggleItem(row.id) },
+                            onDetailTap = if (s.kind == CatalogKind.Live) ({ vm.editNumber(row.id) }) else null,
                             mainModifier = mine.onFocusChanged { if (it.isFocused) focusedRaw = raw },
                             actions = {
                                 if (s.kind == CatalogKind.Live) {
@@ -237,6 +252,7 @@ private fun OrganizeRow(
     onToggle: () -> Unit,
     mainModifier: Modifier,
     actions: @Composable RowScope.() -> Unit,
+    onDetailTap: (() -> Unit)? = null,
 ) {
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -262,7 +278,11 @@ private fun OrganizeRow(
             CheckBox(check, focused)
             val text = if (focused) c.onAccent else if (check == CheckState.None) c.textMuted else c.textPrimary
             BasicText(title, Modifier.weight(1f), style = AnaloTheme.typography.body.copy(color = text), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (detail.isNotEmpty()) BasicText(detail, style = AnaloTheme.typography.metadata.copy(color = if (focused) c.onAccent else c.textSecondary), maxLines = 1)
+            if (detail.isNotEmpty()) {
+                // Touch shortcut to edit the number; the remote uses the "Number" button beside the row.
+                val tap = if (onDetailTap == null) Modifier else Modifier.pointerInput(onDetailTap) { detectTapGestures { onDetailTap() } }.padding(horizontal = 16.dp, vertical = 8.dp)
+                BasicText(detail, tap, style = AnaloTheme.typography.metadata.copy(color = if (focused) c.onAccent else c.textSecondary), maxLines = 1)
+            }
         }
         actions()
     }
@@ -284,56 +304,104 @@ private fun CheckBox(state: CheckState, focused: Boolean) {
 }
 
 /**
- * Channel number editor. Type digits, or use UP/DOWN (+/-1) and LEFT/RIGHT (+/-10); OK saves, BACK cancels.
+ * Channel number editor. With a remote: type digits, or use UP/DOWN (+/-1) and LEFT/RIGHT (+/-10); OK saves, BACK
+ * cancels. By touch the number is an editable field with the numeric keyboard and on-screen Save, Reset and Cancel.
  * Saving an empty value removes the channel's own number (back to the provider's).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NumberDialog(edit: NumberEdit, onSubmit: (Int) -> Unit, onClear: () -> Unit, onCancel: () -> Unit) {
-    var text by remember(edit.id) { mutableStateOf(edit.current?.toString().orEmpty()) }
+    var value by remember(edit.id) {
+        val current = edit.current?.toString().orEmpty()
+        // Selected as a whole, so the first digit typed replaces the old number.
+        mutableStateOf(TextFieldValue(current, TextRange(0, current.length)))
+    }
+    val inputMode = LocalInputModeManager.current
+    var typing by remember(edit.id) { mutableStateOf(inputMode.inputMode == InputMode.Touch) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(edit.id) { repeat(10) { if (runCatching { focus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect; delay(50) } }
-    fun bump(by: Int) { text = ((text.toIntOrNull() ?: 0) + by).coerceIn(1, 9_999).toString() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(edit.id, typing) {
+        repeat(10) {
+            if (runCatching { focus.requestFocus() }.getOrDefault(false)) {
+                if (typing) {
+                    keyboard?.show()
+                    // Taking focus moves the cursor, so select the old number again: the first digit replaces it.
+                    delay(150)
+                    value = value.copy(selection = TextRange(0, value.text.length))
+                }
+                return@LaunchedEffect
+            }
+            delay(50)
+        }
+    }
+    val text = value.text
+    fun set(next: String) { value = TextFieldValue(next, TextRange(next.length)) }
+    fun bump(by: Int) = set(((text.toIntOrNull() ?: 0) + by).coerceIn(1, 9_999).toString())
+    fun save() { val n = value.text.toIntOrNull(); if (n == null) onClear() else onSubmit(n) }
     val c = AnaloTheme.colors
-    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+    val shape = RoundedCornerShape(16.dp)
+    val field = Modifier.fillMaxWidth().background(c.surfaceElevated, shape).border(3.dp, c.focusRing, shape).padding(24.dp)
+    // While typing, the panel moves up so the on-screen keyboard does not cover it.
+    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = if (typing) Alignment.TopCenter else Alignment.Center) {
         GlassPanel(Modifier.width(520.dp), tintAlpha = 0.92f) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BasicText(stringResource(R.string.organize_number_title, edit.name), style = AnaloTheme.typography.sectionTitle, maxLines = 2)
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focus)
-                        .onPreviewKeyEvent { e ->
-                            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                            val digit = when (e.key) {
-                                Key.Zero, Key.NumPad0 -> 0; Key.One, Key.NumPad1 -> 1; Key.Two, Key.NumPad2 -> 2
-                                Key.Three, Key.NumPad3 -> 3; Key.Four, Key.NumPad4 -> 4; Key.Five, Key.NumPad5 -> 5
-                                Key.Six, Key.NumPad6 -> 6; Key.Seven, Key.NumPad7 -> 7; Key.Eight, Key.NumPad8 -> 8
-                                Key.Nine, Key.NumPad9 -> 9; else -> -1
-                            }
-                            when {
-                                digit >= 0 -> { if (text.length < 4) text = (text + digit).trimStart('0'); true }
-                                e.key == Key.Backspace || e.key == Key.Delete -> { text = text.dropLast(1); true }
-                                e.key == Key.DirectionUp -> { bump(1); true }
-                                e.key == Key.DirectionDown -> { bump(-1); true }
-                                e.key == Key.DirectionRight -> { bump(10); true }
-                                e.key == Key.DirectionLeft -> { bump(-10); true }
-                                e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter -> {
-                                    val n = text.toIntOrNull()
-                                    if (n == null) onClear() else onSubmit(n)
-                                    true
+                if (typing) {
+                    BasicTextField(
+                        value = value,
+                        onValueChange = { next ->
+                            val digits = next.text.filter { it in '0'..'9' }.trimStart('0').take(4)
+                            value = if (digits == next.text) next else TextFieldValue(digits, TextRange(digits.length))
+                        },
+                        singleLine = true,
+                        textStyle = AnaloTheme.typography.display.copy(textAlign = TextAlign.Center),
+                        cursorBrush = SolidColor(c.accent),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { save() }),
+                        modifier = Modifier.focusRequester(focus).then(field),
+                    )
+                } else {
+                    Box(
+                        Modifier
+                            .focusRequester(focus)
+                            .onPreviewKeyEvent { e ->
+                                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                val digit = when (e.key) {
+                                    Key.Zero, Key.NumPad0 -> 0; Key.One, Key.NumPad1 -> 1; Key.Two, Key.NumPad2 -> 2
+                                    Key.Three, Key.NumPad3 -> 3; Key.Four, Key.NumPad4 -> 4; Key.Five, Key.NumPad5 -> 5
+                                    Key.Six, Key.NumPad6 -> 6; Key.Seven, Key.NumPad7 -> 7; Key.Eight, Key.NumPad8 -> 8
+                                    Key.Nine, Key.NumPad9 -> 9; else -> -1
                                 }
-                                else -> false
+                                when {
+                                    // A still fully selected number is replaced by the first digit.
+                                    digit >= 0 -> {
+                                        val kept = if (value.selection.collapsed) text else ""
+                                        if (kept.length < 4) set((kept + digit).trimStart('0'))
+                                        true
+                                    }
+                                    e.key == Key.Backspace || e.key == Key.Delete -> { set(text.dropLast(1)); true }
+                                    e.key == Key.DirectionUp -> { bump(1); true }
+                                    e.key == Key.DirectionDown -> { bump(-1); true }
+                                    e.key == Key.DirectionRight -> { bump(10); true }
+                                    e.key == Key.DirectionLeft -> { bump(-10); true }
+                                    e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter -> { save(); true }
+                                    else -> false
+                                }
                             }
-                        }
-                        .background(c.surfaceElevated, RoundedCornerShape(16.dp))
-                        .border(3.dp, c.focusRing, RoundedCornerShape(16.dp))
-                        .clickable { val n = text.toIntOrNull(); if (n == null) onClear() else onSubmit(n) }
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText(text.ifEmpty { "–" }, style = AnaloTheme.typography.display, modifier = Modifier.semantics { contentDescription = text })
+                            // A tap turns the number into a text field; the remote's OK is handled above.
+                            .clickable { typing = true }
+                            .then(field),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BasicText(text.ifEmpty { "–" }, style = AnaloTheme.typography.display, modifier = Modifier.semantics { contentDescription = text })
+                    }
                 }
-                BasicText(stringResource(R.string.organize_number_hint), style = AnaloTheme.typography.bodySecondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AnaloButton(stringResource(R.string.organize_number_save), { save() }, minHeight = 48.dp)
+                    AnaloButton(stringResource(R.string.organize_number_reset), onClear, minHeight = 48.dp)
+                    AnaloButton(stringResource(R.string.organize_cancel), onCancel, minHeight = 48.dp)
+                }
+                if (!typing) BasicText(stringResource(R.string.organize_number_hint), style = AnaloTheme.typography.bodySecondary)
             }
         }
     }

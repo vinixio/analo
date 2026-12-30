@@ -256,6 +256,6 @@ See [PRD](PRD.md).
 
 The household can hide, reorder and renumber live categories and channels, movie categories and movies, and series categories and series (Settings → Organize, administrator only, PIN when set). This is an overlay (`CatalogLayout` in `:core:domain`) stored separately from the catalog, so it survives every source refresh; items that are new in the source appear visible and at the end.
 
-`AnalogViewModel.apply` applies the layout to the raw catalog first and only then runs `Authorization`. A globally hidden item therefore cannot be allowed to any profile, while per-profile parental lists keep working on what remains. The overlay is global for the household (never per profile). Channel numbers are unique: assigning a number already in use offers to swap with its owner.
+`AnalogViewModel.apply` applies the layout to the raw catalog first and only then runs `Authorization`. A globally hidden item therefore cannot be allowed to any profile, while per-profile parental lists keep working on what remains. The overlay is global for the household (never per profile). Channel numbers are unique: assigning a number already in use offers to swap with its owner. The number editor is remote-driven (digits, arrows, OK, BACK); by touch, tapping a row's number opens it as a text field with the numeric keyboard and Save, Reset and Cancel buttons.
 
 The overlay never prunes itself: a partial or failed import must not erase the user's work. Not implemented yet: "move to position…" (reordering is one step at a time with UP/DOWN).

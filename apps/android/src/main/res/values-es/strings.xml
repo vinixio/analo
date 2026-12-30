@@ -304,4 +304,6 @@
     <string name="vod_subtitles_title">Subtítulos</string>
     <string name="vod_no_subtitles">Este video no tiene subtítulos.</string>
     <string name="menu_channels">Lista de canales</string>
+    <string name="organize_number_save">Guardar</string>
+    <string name="organize_number_reset">Usar el del proveedor</string>
 </resources>
