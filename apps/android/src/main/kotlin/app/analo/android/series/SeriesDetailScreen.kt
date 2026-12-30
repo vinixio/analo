@@ -1,5 +1,29 @@
 package app.analo.android.series
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import app.analo.android.ui.ArtworkLoader
+import app.analo.android.ui.CardRow
+import app.analo.designsystem.GlassPanel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -7,10 +31,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -68,11 +90,14 @@ fun SeriesDetailScreen(
     val detail = (page.load as? SeriesLoad.Loaded)?.detail
     val season = detail?.seasons?.firstOrNull { it.number == page.season }
     val restoreIndex = season?.episodes?.indexOfFirst { it.id == page.focusEpisode } ?: -1
+    // A new season starts at its first episode.
+    val episodeRow = remember(page.season) { LazyListState() }
 
     LaunchedEffect(page.load::class, page.series.id) {
         if (detail == null) { runCatching { fallback.requestFocus() }; return@LaunchedEffect }
         if (restoreIndex >= 0) {
-            listState.scrollToItem(FIXED_ITEMS + restoreIndex)
+            listState.scrollToItem(EPISODES_ITEM)
+            episodeRow.scrollToItem(restoreIndex)
             withFrameNanos { }
             if (runCatching { restore.requestFocus() }.isSuccess) return@LaunchedEffect
         }
@@ -99,7 +124,7 @@ fun SeriesDetailScreen(
                 BasicText(stringResource(R.string.series_no_episodes), style = AnaloTheme.typography.bodySecondary)
                 AnaloButton(stringResource(R.string.series_back), onBack, Modifier.focusRequester(fallback))
             } else {
-                LoadedContent(page, load, season?.number, listState, primary, restore, onPlayCard, onSelectSeason, onOpenEpisode, onRemoveFromContinue, isFavorite, onToggleFavorite, onBack)
+                LoadedContent(page, load, season?.number, listState, episodeRow, primary, restore, onPlayCard, onSelectSeason, onOpenEpisode, onRemoveFromContinue, isFavorite, onToggleFavorite)
             }
         }
     }
@@ -107,8 +132,10 @@ fun SeriesDetailScreen(
     }
 }
 
-/** Items before the first episode row: hero, seasons heading, seasons row, episodes heading. */
-private const val FIXED_ITEMS = 4
+/** Position of the episode strip in the page: after the hero and the heading with the season selector. */
+private const val EPISODES_ITEM = 2
+private val EpisodeWidth = 280.dp
+private val StillShape = RoundedCornerShape(12.dp)
 
 @Composable
 private fun LoadedContent(
@@ -116,6 +143,7 @@ private fun LoadedContent(
     load: SeriesLoad.Loaded,
     seasonNumber: Int?,
     listState: LazyListState,
+    episodeRow: LazyListState,
     primary: FocusRequester,
     restore: FocusRequester,
     onPlayCard: (Boolean) -> Unit,
@@ -124,8 +152,8 @@ private fun LoadedContent(
     onRemoveFromContinue: () -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
-    onBack: () -> Unit,
 ) {
+    var choosingSeason by remember { mutableStateOf(false) }
     val detail = load.detail
     val card = page.card
     val episodes = detail.seasons.firstOrNull { it.number == seasonNumber }?.episodes.orEmpty()
@@ -160,33 +188,109 @@ private fun LoadedContent(
                 },
             )
         }
-        item(key = "seasons-title") { BasicText(stringResource(R.string.series_seasons), style = AnaloTheme.typography.sectionTitle) }
-        item(key = "seasons") {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(detail.seasons, key = { it.number }) { s ->
-                    AnaloButton(stringResource(R.string.series_season_label, s.number), { onSelectSeason(s.number) }, selected = s.number == seasonNumber)
+        item(key = "episodes-title") {
+            // Kept on the left, under the primary action, so DOWN from it and UP from the episodes both reach the selector.
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(stringResource(R.string.series_episodes), style = AnaloTheme.typography.sectionTitle)
+                if (seasonNumber != null) {
+                    AnaloButton(stringResource(R.string.series_season_label, seasonNumber) + "  ▾", { choosingSeason = true })
                 }
             }
         }
-        item(key = "episodes-title") {
-            if (seasonNumber != null) BasicText(stringResource(R.string.series_episodes_heading, seasonNumber), style = AnaloTheme.typography.sectionTitle)
+        item(key = "episodes") {
+            CardRow(EpisodeWidth, episodeRow) {
+                items(episodes, key = { it.id.value }) { episode ->
+                    val modifier = if (episode.id == page.focusEpisode) Modifier.focusRequester(restore) else Modifier
+                    EpisodeCard(episode, page, { onOpenEpisode(episode.id) }, modifier)
+                }
+            }
         }
-        items(episodes, key = { it.id.value }) { episode ->
-            val modifier = Modifier.fillMaxWidth().let { if (episode.id == page.focusEpisode) it.focusRequester(restore) else it }
-            AnaloButton(episodeLine(episode, page), { onOpenEpisode(episode.id) }, modifier)
-        }
-        item(key = "back") { AnaloButton(stringResource(R.string.series_back), onBack, Modifier.widthIn(max = 640.dp)) }
+    }
+    if (choosingSeason) {
+        SeasonPicker(
+            seasons = detail.seasons.map { it.number },
+            current = seasonNumber,
+            onSelect = { choosingSeason = false; onSelectSeason(it) },
+            onDismiss = { choosingSeason = false },
+        )
     }
 }
 
+/** The season list opened from the selector. BACK closes it; focus starts on the current season. */
 @Composable
-private fun episodeLine(episode: Episode, page: SeriesPage): String {
+private fun SeasonPicker(seasons: List<Int>, current: Int?, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+    val selected = remember { FocusRequester() }
+    val state = remember { LazyListState(seasons.indexOf(current).coerceAtLeast(0)) }
+    Dialog(onDismissRequest = onDismiss) {
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            runCatching { selected.requestFocus() }
+        }
+        GlassPanel(tintAlpha = 0.96f) {
+            LazyColumn(Modifier.width(280.dp).heightIn(max = 420.dp), state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(seasons, key = { it }) { number ->
+                    val modifier = Modifier.fillMaxWidth().let { if (number == current) it.focusRequester(selected) else it }
+                    AnaloButton(stringResource(R.string.series_season_label, number), { onSelect(number) }, modifier, selected = number == current)
+                }
+            }
+        }
+    }
+}
+
+/** One episode as a landscape card: still, watched progress, number and title, duration and synopsis. */
+@Composable
+private fun EpisodeCard(episode: Episode, page: SeriesPage, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = AnaloTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val still by produceState<ImageBitmap?>(null, episode.artwork) { value = episode.artwork?.let { ArtworkLoader.load(it) } }
     val progress = page.progress[episode.id]
+    val completed = progress?.status == ProgressStatus.Completed
+    val total = episode.durationMs
+    val watched = when {
+        completed -> 1f
+        progress != null && total != null && total > 0 -> (progress.positionMs.toFloat() / total).coerceIn(0f, 1f)
+        else -> 0f
+    }
     val status = when {
-        progress?.status == ProgressStatus.Completed -> stringResource(R.string.series_episode_watched)
+        completed -> stringResource(R.string.series_episode_watched)
         progress != null && progress.positionMs > 0 -> stringResource(R.string.series_episode_progress, formatClock(progress.positionMs))
         else -> null
     }
-    val duration = episode.durationMs?.let { formatClock(it) }
-    return listOfNotNull(stringResource(R.string.series_episode_short, episode.number), episode.title, duration, status).joinToString(" · ")
+    Column(
+        modifier.width(EpisodeWidth).clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier.size(EpisodeWidth, 158.dp)
+                .clip(StillShape)
+                .background(c.surfaceElevated)
+                .border(if (focused) 4.dp else 1.dp, if (focused) c.focusRing else c.outline, StillShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            val bitmap = still
+            if (bitmap != null) {
+                Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                BasicText(stringResource(R.string.series_episode_short, episode.number), style = AnaloTheme.typography.sectionTitle)
+            }
+            if (watched > 0f) {
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(c.outline)) {
+                    Box(Modifier.fillMaxWidth(watched).height(4.dp).background(c.textPrimary))
+                }
+            }
+        }
+        BasicText(
+            "${episode.number}. ${episode.title}",
+            style = AnaloTheme.typography.body.copy(color = if (focused) c.onAccent else c.textPrimary),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.background(if (focused) c.accent else c.surface.copy(alpha = 0f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
+        )
+        val meta = listOfNotNull(total?.let { formatClock(it) }, status).joinToString(" · ")
+        if (meta.isNotEmpty()) BasicText(meta, style = AnaloTheme.typography.metadata, maxLines = 1)
+        episode.plot?.let {
+            BasicText(it, style = AnaloTheme.typography.metadata, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }

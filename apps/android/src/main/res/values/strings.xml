@@ -146,9 +146,7 @@
     <string name="series_no_episodes">This series has no episodes.</string>
     <string name="series_retry">Try again</string>
     <string name="series_back">Back to series</string>
-    <string name="series_seasons">Seasons</string>
     <string name="series_season_label">Season %1$d</string>
-    <string name="series_episodes_heading">Season %1$d episodes</string>
     <string name="series_episode_short">E%1$d</string>
     <string name="series_episode_code">S%1$d · E%2$d</string>
     <string name="series_card_subtitle">%1$s · %2$s</string>
@@ -299,4 +297,9 @@
     <string name="touch_digit_remove">Delete digit</string>
     <string name="touch_go">Go</string>
     <string name="touch_cancel">Cancel</string>
+    <string name="series_episodes">Episodes</string>
+    <string name="vod_track">Track</string>
+    <string name="vod_audio_title">Audio</string>
+    <string name="vod_subtitles_title">Subtitles</string>
+    <string name="vod_no_subtitles">This video has no subtitles.</string>
 </resources>

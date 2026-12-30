@@ -78,7 +78,7 @@ fun DetailScreen(
                 primaryFocus = first,
                 actions = listOf(
                     HeroAction(PlayerIcon.Star, stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add), isFavorite, onToggleFavorite),
-                    HeroAction(PlayerIcon.Check, stringResource(if (watched) R.string.detail_mark_unwatched else R.string.detail_mark_watched), watched) { onMarkWatched(!watched) },
+                    HeroAction(PlayerIcon.Eye, stringResource(if (watched) R.string.detail_mark_unwatched else R.string.detail_mark_watched), watched) { onMarkWatched(!watched) },
                 ),
                 extra = {
                     if (resume != null || canRemove) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

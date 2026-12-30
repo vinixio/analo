@@ -1,5 +1,9 @@
 package app.analo.android.playback
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -28,6 +32,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -55,24 +60,25 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
 import app.analo.android.R
 import app.analo.android.data.ProgressService
 import app.analo.android.ui.formatClock
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
-import app.analo.domain.preferences.LanguageOptions
 import app.analo.domain.preferences.MediaPreferences
 import app.analo.domain.profile.ProfileId
 import app.analo.domain.progress.FlushReason
 import app.analo.domain.progress.PlaybackSample
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 private const val SEEK_STEP_MS = 10_000L
 private const val OVERLAY_MS = 3_000L
@@ -108,6 +114,10 @@ fun VodScreen(
     var durationMs by remember { mutableLongStateOf(0L) }
     var sessionId by remember { mutableLongStateOf(0L) }
     var seekNotice by remember { mutableStateOf(false) }
+    var tracks by remember { mutableStateOf(Tracks.EMPTY) }
+    // The track type whose list is open, and the last one that was, so focus can go back to its button.
+    var picker by remember { mutableStateOf<Int?>(null) }
+    var closedPicker by remember { mutableStateOf<Int?>(null) }
 
     val player = remember {
         val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
@@ -160,6 +170,7 @@ fun VodScreen(
                 playing = isPlaying
                 if (!isPlaying) progress.flush(FlushReason.Pause)
             }
+            override fun onTracksChanged(current: Tracks) { tracks = current }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) { failed = true }
         }
         player.addListener(listener)
@@ -187,19 +198,51 @@ fun VodScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause(); progress.flush(FlushReason.Lifecycle) }
 
     // Overlay hides after a short delay while playing; while paused it stays so the state is visible.
-    LaunchedEffect(overlayVisible, overlayRevision, playing) {
-        if (overlayVisible && playing) { delay(OVERLAY_MS); overlayVisible = false }
+    LaunchedEffect(overlayVisible, overlayRevision, playing, picker) {
+        if (overlayVisible && playing && picker == null) { delay(OVERLAY_MS); overlayVisible = false }
     }
     LaunchedEffect(seekNotice) { if (seekNotice) { delay(2_000); seekNotice = false } }
 
     val rootFocus = remember { FocusRequester() }
     val seekFocus = remember { FocusRequester() }
     val firstButton = remember { FocusRequester() }
+    val subtitlesButton = remember { FocusRequester() }
+    val audioButton = remember { FocusRequester() }
     LaunchedEffect(overlayVisible) {
         runCatching { if (overlayVisible) seekFocus.requestFocus() else rootFocus.requestFocus() }
     }
 
+    fun closePicker() { closedPicker = picker; picker = null; reveal() }
+    LaunchedEffect(picker) {
+        if (picker != null) return@LaunchedEffect
+        withFrameNanos { } // the controls come back first
+        when (closedPicker) {
+            C.TRACK_TYPE_TEXT -> runCatching { subtitlesButton.requestFocus() }
+            C.TRACK_TYPE_AUDIO -> runCatching { audioButton.requestFocus() }
+        }
+    }
+
+    val ui = LocalLocale.current.platformLocale
+    val unnamedTrack = stringResource(R.string.vod_track)
+    val audioTracks = trackChoices(tracks, C.TRACK_TYPE_AUDIO, ui, unnamedTrack)
+    val subtitleTracks = trackChoices(tracks, C.TRACK_TYPE_TEXT, ui, unnamedTrack)
+
+    /** An explicit choice: applied to this video at once and its language saved for this profile only. */
+    fun choose(type: Int, choice: TrackChoice?) {
+        val text = type == C.TRACK_TYPE_TEXT
+        // A track without a language can be played but not remembered.
+        if (choice == null || choice.language != null) {
+            preferences = if (text) preferences.copy(subtitleLanguage = choice?.language) else preferences.copy(audioLanguage = choice?.language)
+            applyPreferences(preferences)
+            onPreferencesChanged(preferences)
+        }
+        val parameters = player.trackSelectionParameters.buildUpon().clearOverridesOfType(type).setTrackTypeDisabled(type, choice == null)
+        if (choice != null) parameters.setOverrideForType(TrackSelectionOverride(choice.group, choice.index))
+        player.trackSelectionParameters = parameters.build()
+    }
+
     BackHandler(enabled = overlayVisible) { overlayVisible = false }
+    BackHandler(enabled = picker != null) { closePicker() }
 
     Box(
         modifier
@@ -226,7 +269,12 @@ fun VodScreen(
                     this.player = player
                 }
             },
+            // Subtitles move above the controls while those are on screen.
+            update = { it.subtitleView?.setBottomPaddingFraction(if (overlayVisible) 0.34f else SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION) },
         )
+
+        // A finger shows or hides the controls; above the video view and below the controls, which take their own taps.
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { if (overlayVisible) overlayVisible = false else reveal() } })
 
         if (failed) {
             BasicText(stringResource(R.string.vod_error), Modifier.align(Alignment.Center), style = AnaloTheme.typography.sectionTitle)
@@ -234,13 +282,14 @@ fun VodScreen(
             BasicText(stringResource(R.string.vod_buffering), Modifier.align(Alignment.Center), style = AnaloTheme.typography.sectionTitle)
         }
 
-        if (overlayVisible) {
+        // Hidden while a track list is open, so that nothing behind it can take focus.
+        if (overlayVisible && picker == null) {
             var focusedIcon by remember { mutableStateOf<PlayerIcon?>(null) }
             fun focusChanged(icon: PlayerIcon, focused: Boolean) {
                 if (focused) { focusedIcon = icon; reveal() } else if (focusedIcon == icon) focusedIcon = null
             }
-            val audioLabel = stringResource(R.string.vod_audio, languageLabel(preferences.audioLanguage, true))
-            val subtitlesLabel = stringResource(R.string.vod_subtitles, languageLabel(preferences.subtitleLanguage, false))
+            val audioLabel = stringResource(R.string.vod_audio, audioTracks.firstOrNull { it.selected }?.label ?: stringResource(R.string.vod_default))
+            val subtitlesLabel = stringResource(R.string.vod_subtitles, subtitleTracks.firstOrNull { it.selected }?.label ?: stringResource(R.string.vod_off))
             val playLabel = stringResource(if (playing) R.string.vod_pause else R.string.vod_play)
             val back10 = stringResource(R.string.vod_back_10)
             val forward10 = stringResource(R.string.vod_forward_10)
@@ -258,6 +307,8 @@ fun VodScreen(
                     Modifier.focusRequester(seekFocus).focusProperties { down = firstButton },
                     onSeek = ::seekBy,
                     onToggle = ::togglePlay,
+                    onSeekTo = { fraction -> seekBy((fraction * durationMs).toLong() - player.currentPosition) },
+                    onTouch = ::reveal,
                 )
                 if (seekNotice || !seekable) BasicText(stringResource(R.string.vod_not_seekable), style = AnaloTheme.typography.metadata)
                 Box(Modifier.fillMaxWidth()) {
@@ -273,15 +324,8 @@ fun VodScreen(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Row(Modifier.align(Alignment.CenterEnd).focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PlayerIconButton(PlayerIcon.Subtitles, subtitlesLabel, {
-                            preferences = preferences.copy(subtitleLanguage = LanguageOptions.next(preferences.subtitleLanguage))
-                            applyPreferences(preferences); onPreferencesChanged(preferences); reveal()
-                        }, { focusChanged(PlayerIcon.Subtitles, it) })
-                        PlayerIconButton(PlayerIcon.Audio, audioLabel, {
-                            // An explicit choice: saved for this profile only.
-                            preferences = preferences.copy(audioLanguage = LanguageOptions.next(preferences.audioLanguage))
-                            applyPreferences(preferences); onPreferencesChanged(preferences); reveal()
-                        }, { focusChanged(PlayerIcon.Audio, it) })
+                        PlayerIconButton(PlayerIcon.Subtitles, subtitlesLabel, { picker = C.TRACK_TYPE_TEXT }, { focusChanged(PlayerIcon.Subtitles, it) }, Modifier.focusRequester(subtitlesButton))
+                        PlayerIconButton(PlayerIcon.Audio, audioLabel, { picker = C.TRACK_TYPE_AUDIO }, { focusChanged(PlayerIcon.Audio, it) }, Modifier.focusRequester(audioButton))
                     }
                 }
                 // The label (name and current value) is only shown for the focused icon; the line is always reserved.
@@ -300,18 +344,26 @@ fun VodScreen(
                 )
             }
         }
-    }
-}
 
-
-@Composable
-private fun languageLabel(code: String?, audio: Boolean): String = when {
-    code != null -> {
-        val ui = LocalLocale.current.platformLocale
-        Locale(code).getDisplayLanguage(ui).replaceFirstChar { it.titlecase(ui) }
+        when (picker) {
+            C.TRACK_TYPE_TEXT -> TrackPicker(
+                title = stringResource(R.string.vod_subtitles_title),
+                options = listOf(stringResource(R.string.vod_off)) + subtitleTracks.map { it.label },
+                selected = subtitleTracks.indexOfFirst { it.selected } + 1,
+                note = if (subtitleTracks.isEmpty()) stringResource(R.string.vod_no_subtitles) else null,
+                onSelect = { choose(C.TRACK_TYPE_TEXT, subtitleTracks.getOrNull(it - 1)); closePicker() },
+                onDismiss = ::closePicker,
+            )
+            C.TRACK_TYPE_AUDIO -> TrackPicker(
+                title = stringResource(R.string.vod_audio_title),
+                options = audioTracks.map { it.label }.ifEmpty { listOf(stringResource(R.string.vod_default)) },
+                selected = audioTracks.indexOfFirst { it.selected }.coerceAtLeast(0),
+                note = null,
+                onSelect = { i -> audioTracks.getOrNull(i)?.let { choose(C.TRACK_TYPE_AUDIO, it) }; closePicker() },
+                onDismiss = ::closePicker,
+            )
+        }
     }
-    audio -> stringResource(R.string.vod_default)
-    else -> stringResource(R.string.vod_off)
 }
 
 /**
@@ -326,11 +378,17 @@ private fun SeekBar(
     modifier: Modifier,
     onSeek: (Long) -> Unit,
     onToggle: () -> Unit,
+    onSeekTo: (Float) -> Unit,
+    onTouch: () -> Unit,
 ) {
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val fraction = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    // While a finger drags, the bar follows it; the player seeks once, on release.
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    val seekTo by rememberUpdatedState(onSeekTo)
+    val touched by rememberUpdatedState(onTouch)
+    val fraction = dragged ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val barHeight = if (focused) 10.dp else 4.dp
     val description = stringResource(R.string.vod_seek_bar)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -338,7 +396,18 @@ private fun SeekBar(
         Box(
             modifier
                 .weight(1f)
-                .height(24.dp)
+                .height(48.dp)
+                .pointerInput(Unit) { detectTapGestures { touched(); seekTo((it.x / size.width).coerceIn(0f, 1f)) } }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { dragged?.let { seekTo(it) }; dragged = null },
+                        onDragCancel = { dragged = null },
+                    ) { change, _ ->
+                        change.consume()
+                        dragged = (change.position.x / size.width).coerceIn(0f, 1f)
+                        touched()
+                    }
+                }
                 .onKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (e.key) {

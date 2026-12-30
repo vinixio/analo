@@ -1,9 +1,16 @@
 package app.analo.android.playback
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -32,12 +39,13 @@ import androidx.compose.ui.unit.sp
 import app.analo.designsystem.AnaloTheme
 
 /** Original, drawn-in-code player icons (no third-party artwork). */
-internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Check, Close, Dial, Search }
+internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Eye, Restart, Grid, Close, Dial, Search }
 
 /**
  * Round icon-only button. [label] is the accessibility description; the visible label is shown by the caller
- * only while the button has focus, reported through [onFocused].
+ * only while the button has focus, is hovered or was long pressed, reported through [onFocused].
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PlayerIconButton(
     icon: PlayerIcon,
@@ -51,13 +59,19 @@ internal fun PlayerIconButton(
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    LaunchedEffect(focused) { onFocused(focused) }
+    // Fingers have no hover: a long press shows the name for a moment without running the action.
+    val hovered by source.collectIsHoveredAsState()
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(held) { if (held) { delay(2_000); held = false } }
+    val named = focused || hovered || held
+    LaunchedEffect(named) { onFocused(named) }
     Box(
         modifier
             .size(56.dp)
             .background(if (focused) c.surfaceElevated else Color.Transparent, CircleShape)
             .border(if (focused) 3.dp else 0.dp, if (focused) c.focusRing else Color.Transparent, CircleShape)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
+            .hoverable(source)
+            .combinedClickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick, onLongClick = { held = true })
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
@@ -73,7 +87,9 @@ internal fun PlayerIconButton(
                     PlayerIcon.Pause -> drawPause(tint)
                     PlayerIcon.Subtitles -> drawSubtitles(tint)
                     PlayerIcon.Star -> drawStar(tint, active)
-                    PlayerIcon.Check -> drawCheck(tint, active)
+                    PlayerIcon.Eye -> drawEye(tint, active)
+                    PlayerIcon.Restart -> drawRestart(tint)
+                    PlayerIcon.Grid -> drawGrid(tint)
                     PlayerIcon.Close -> drawClose(tint)
                     PlayerIcon.Dial -> drawDial(tint)
                     PlayerIcon.Search -> drawSearch(tint)
@@ -162,16 +178,48 @@ private fun DrawScope.drawStar(color: Color, filled: Boolean) {
     if (filled) drawPath(p, color) else drawPath(p, color, style = Stroke(width = size.width * 0.07f, cap = StrokeCap.Round))
 }
 
-private fun DrawScope.drawCheck(color: Color, filled: Boolean) {
-    val stroke = Stroke(width = size.width * 0.09f, cap = StrokeCap.Round)
-    if (filled) drawCircle(color.copy(alpha = 0.25f))
-    drawCircle(color, size.width * 0.46f, style = Stroke(width = size.width * 0.06f))
-    val p = Path().apply {
-        moveTo(size.width * 0.28f, size.height * 0.52f)
-        lineTo(size.width * 0.44f, size.height * 0.67f)
-        lineTo(size.width * 0.73f, size.height * 0.36f)
+/** Open eye; filled once watched. */
+private fun DrawScope.drawEye(color: Color, filled: Boolean) {
+    val w = size.width
+    val h = size.height
+    val outline = Path().apply {
+        moveTo(w * 0.04f, h * 0.5f)
+        quadraticTo(w * 0.5f, h * 0.02f, w * 0.96f, h * 0.5f)
+        quadraticTo(w * 0.5f, h * 0.98f, w * 0.04f, h * 0.5f)
+        close()
+        if (filled) {
+            // The pupil is cut out of the filled shape.
+            addOval(androidx.compose.ui.geometry.Rect(Offset(w * 0.5f, h * 0.5f), w * 0.15f))
+            fillType = PathFillType.EvenOdd
+        }
     }
-    drawPath(p, color, style = stroke)
+    if (filled) {
+        drawPath(outline, color)
+    } else {
+        drawPath(outline, color, style = Stroke(width = w * 0.07f, cap = StrokeCap.Round))
+        drawCircle(color, w * 0.13f)
+    }
+}
+
+/** Bar and backwards triangle: play again from the beginning. */
+private fun DrawScope.drawRestart(color: Color) {
+    drawRect(color, Offset(size.width * 0.14f, size.height * 0.14f), Size(size.width * 0.13f, size.height * 0.72f))
+    val p = Path().apply {
+        moveTo(size.width * 0.86f, size.height * 0.14f)
+        lineTo(size.width * 0.33f, size.height * 0.5f)
+        lineTo(size.width * 0.86f, size.height * 0.86f)
+        close()
+    }
+    drawPath(p, color)
+}
+
+/** Four squares: the list of episodes. */
+private fun DrawScope.drawGrid(color: Color) {
+    val side = Size(size.width * 0.32f, size.height * 0.32f)
+    val corner = androidx.compose.ui.geometry.CornerRadius(size.width * 0.07f)
+    for (x in listOf(0.12f, 0.56f)) for (y in listOf(0.12f, 0.56f)) {
+        drawRoundRect(color, Offset(size.width * x, size.height * y), side, corner)
+    }
 }
 
 private fun DrawScope.drawClose(color: Color) {
