@@ -28,7 +28,7 @@ The [PRD](PRD.md) defines the feature scope; [DESIGN.md](DESIGN.md) defines visu
 | DOWN | Next authorized channel in current category | Navigate next channel candidates rapidly |
 | LEFT | Previous nonempty authorized category | Navigate previous category candidates |
 | RIGHT | Next nonempty authorized category | Navigate next category candidates |
-| OK / CENTER | Show or hide channel information | Long OK runs the action chosen in Settings (default: toggle favorite). Never required for an essential action |
+| OK / CENTER | Show channel information; OK again while it is visible opens the channel list | Long OK runs the action chosen in Settings (default: toggle favorite). Never required for an essential action |
 | BACK | Open quick menu | No repeated opening/closing |
 | PLAY / PAUSE | Toggle live time-shift only if supported and intentional; otherwise no destructive action | No repeated toggles |
 | Number keys (optional) | Type a channel number; tunes at once when unambiguous, after 1.5 s otherwise, or with OK | No special requirement |
@@ -58,11 +58,15 @@ The directional mapping holds while video or the passive channel information ove
 
 **Category banner.** Changing category with LEFT/RIGHT shows a translucent glass banner at the top centre with the category name in screen-title type and its position (for example `3 / 12`), together with the usual channel overlay, for the same 3 seconds. It sits away from the channel overlay at the bottom and the number panel at the top right, never takes focus, and has a content description for accessibility services.
 
+### Channel list (owner decision, 2026-12-29)
+
+A side panel over the running video with the authorized categories on the left and the browsed category's channels on the right (station logo and number as in the guide, name, current program, favorite mark). It opens with OK while the channel information is visible (on release, so long OK keeps its action) or from the list icon in the quick menu, which is also the touch path. Focus starts on the tuned channel. Browsing categories never retunes. OK or a tap on a channel tunes and closes; long OK or a long press toggles its favorite; BACK or a tap on the picture closes. Focus never leaves the panel. Information now hides only by timeout.
+
 ### Cinema Editorial information overlay
 
 Display the current channel number (if configured), name, category, and now/next information when available. On a switch, indicate the target channel and loading state until playback is confirmed. Distinguish candidate from playing channel.
 
-Initial overlay duration: 3 seconds (configurable per profile). While rapid navigation is ongoing, restart the dismissal timer after each relevant action; keep errors visible until acknowledged or navigation changes. OK toggles the information overlay; BACK opens the quick menu even when information is visible. When dismissed, live video is full-screen with no persistent navigation chrome. Text remains readable over real video.
+Initial overlay duration: 3 seconds (configurable per profile). While rapid navigation is ongoing, restart the dismissal timer after each relevant action; keep errors visible until acknowledged or navigation changes. OK shows the information overlay, and a second OK opens the channel list; BACK opens the quick menu even when information is visible. When dismissed, live video is full-screen with no persistent navigation chrome. Text remains readable over real video.
 
 ### Quick menu and channel actions
 
@@ -76,7 +80,8 @@ Directions move focus unless explicitly defined as direct channel tuning or time
 
 | Context | UP / DOWN | LEFT / RIGHT | OK | BACK |
 | --- | --- | --- | --- | --- |
-| Analog live (idle or passive info) | Previous / next channel | Previous / next category | Toggle info | Open quick menu |
+| Analog live (idle or passive info) | Previous / next channel | Previous / next category | Show info; with info visible, open channel list | Open quick menu |
+| Live channel list | Move within the list | Move between categories and channels | Tune the channel (hold: favorite) | Close without changing channel |
 | Quick menu / action sheet | Move across rows/items | Move to logical adjacent option where present | Activate focused action | Dismiss and restore underlying screen |
 | Simplified home | Previous / next row | Previous / next item in row | Open destination or title | Return to previous screen or safe launch/root behavior |
 | Complete home and catalogs | Move among rows/lists | Move within shelf or between adjacent navigation regions | Open item/destination | Return with focus restored |
@@ -151,7 +156,8 @@ Implement interaction state/reducer unit tests, Compose focus/input tests and re
 | I02 | Switch category and return; reorder channels and refresh catalog | Last authorized channel ID is restored; user order remains intact |
 | I03 | Test edge, one-item list, empty category, disabled wraparound | Predictable wrap or boundary; no duplicate tune or focus dead end |
 | I04 | Hold/repeat arrows while playback is connecting | Candidate moves quickly; latest request wins; stale callbacks cannot change active channel |
-| I05 | Toggle info with OK; wait for timeout; press BACK | Overlay disappears; idle content remains full screen; quick menu opens |
+| I05 | Show info with OK; wait for timeout; press BACK | Overlay disappears; idle content remains full screen; quick menu opens |
+| I05b | OK twice; browse categories; BACK; reopen and choose a channel | List opens on the tuned channel; browsing and BACK never retune; OK tunes; long OK still works with info visible |
 | I06 | Open channel actions using short-press navigation, then optional long OK | Both paths reach equivalent permitted actions; no double activation |
 | I07 | Traverse every interactive screen with four directions, OK and BACK only | All essential actions reachable; focus visible and modal behavior safe |
 | I08 | Open movie from Continue Watching, play/seek/exit, then return | Progress saved and original card/focus restored |

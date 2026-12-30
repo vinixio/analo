@@ -69,6 +69,12 @@ data class AnalogState(
         return select(category, channel)
     }
 
+    /** Tunes to [channel] within [category], as picked from a list. Nothing changes unless the pair is authorized. */
+    fun withChannelIn(category: CategoryId, channel: ContentId): AnalogState {
+        val target = eligible.firstOrNull { c -> c.id == category && c.channels.any { it.id == channel } } ?: return this
+        return select(target, channel)
+    }
+
     // ---- direct access ---------------------------------------------------------------------------
 
     /** Authorized channels that have a number, home categories first so Favorites never hides the real category. */

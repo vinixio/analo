@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +73,7 @@ private fun digitOf(code: Int): Int? = when (code) {
 class AnalogInput(
     val onAction: (AnalogAction) -> Unit,
     val onToggleInfo: () -> Unit,
+    val onOpenChannels: () -> Unit,
     val onLongPress: (RemoteLongPress) -> Unit,
     val onHideInfo: (Int) -> Unit,
     val onDigit: (Int) -> Unit,
@@ -112,6 +116,8 @@ fun AnalogScreen(
     val touchDial = entry?.dialing == true && LocalInputModeManager.current.inputMode == InputMode.Touch
 
     val channel = state.analog.currentChannel
+    // OK on visible information opens the channel list on release, so that holding OK still runs the long action.
+    var openListOnRelease by remember { mutableStateOf(false) }
     Box(
         modifier
             .fillMaxSize()
@@ -119,8 +125,13 @@ fun AnalogScreen(
             .focusable()
             .liveTouchGestures(inputEnabled && entry == null, input)
             .onKeyEvent { event ->
-                if (!inputEnabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val code = event.key.nativeKeyCode
+                if (inputEnabled && event.type == KeyEventType.KeyUp && isOk(code) && openListOnRelease) {
+                    openListOnRelease = false
+                    input.onOpenChannels()
+                    return@onKeyEvent true
+                }
+                if (!inputEnabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val nk = event.nativeKeyEvent
                 digitOf(code)?.let { if (nk.repeatCount == 0) input.onDigit(it); return@onKeyEvent true }
                 if (entry != null && entry.dialing) {
@@ -140,7 +151,12 @@ fun AnalogScreen(
                     action != null -> { input.onAction(action); true }
                     // Long OK runs the action chosen in Settings (favorite by default); key repeats never re-trigger.
                     isOk(code) -> {
-                        if (nk.isLongPress) input.onLongPress(longPress) else if (nk.repeatCount == 0) input.onToggleInfo()
+                        if (nk.isLongPress) {
+                            openListOnRelease = false
+                            input.onLongPress(longPress)
+                        } else if (nk.repeatCount == 0) {
+                            if (state.infoVisible) openListOnRelease = true else input.onToggleInfo()
+                        }
                         true
                     }
                     else -> false
@@ -151,7 +167,8 @@ fun AnalogScreen(
             EmptyState(state)
         } else {
             // The touch dial uses the lower part of the screen, so the channel lines step aside for it.
-            if ((state.infoVisible || state.playback == PlaybackStatus.Error) && !touchDial) {
+            // Nothing shows through the channel list while it is open.
+            if ((state.infoVisible || state.playback == PlaybackStatus.Error) && !touchDial && !state.channelPanel) {
                 val category = state.analog.currentCategory
                 val categoryName = if (category?.id == Favorites.FAVORITES_CATEGORY) stringResource(R.string.favorites_title) else category?.name.orEmpty()
                 ChannelInfoOverlay(
@@ -169,7 +186,7 @@ fun AnalogScreen(
             if (entry != null) {
                 NumberEntryOverlay(entry, entry.value?.let { state.analog.channelByNumber(it) }, Modifier.align(Alignment.TopEnd))
             }
-            if (state.playback == PlaybackStatus.Error) {
+            if (state.playback == PlaybackStatus.Error && !state.channelPanel) {
                 GlassPanel(Modifier.align(Alignment.Center), tintAlpha = 0.86f) {
                     BasicText(stringResource(R.string.playback_error), style = AnaloTheme.typography.body)
                 }
