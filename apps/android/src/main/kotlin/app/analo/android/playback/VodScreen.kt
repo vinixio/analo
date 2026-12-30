@@ -69,6 +69,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
+import app.analo.domain.playback.ReconnectPolicy
 import app.analo.android.R
 import app.analo.android.data.ProgressService
 import app.analo.android.ui.formatClock
@@ -83,6 +84,8 @@ import kotlinx.coroutines.delay
 private const val SEEK_STEP_MS = 10_000L
 private const val OVERLAY_MS = 3_000L
 private const val TICK_MS = 500L
+/** Media3 error codes 2000-2999: input and output, that is network and server trouble. */
+private val IO_ERRORS = 2000..2999
 
 /**
  * Full-screen VOD player (INTERACTION.md "VOD"). With controls hidden, directions only reveal them and OK toggles
@@ -132,6 +135,9 @@ fun VodScreen(
             .build()
     }
 
+    val reconnector = remember { Reconnector() }
+    var foreground by remember { mutableStateOf(true) }
+
     fun emitSample() {
         if (sessionId == 0L) return
         val state = player.playbackState
@@ -160,6 +166,8 @@ fun VodScreen(
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
+                reconnector.buffering = buffering
+                reconnector.ready = state == Player.STATE_READY
                 if (state == Player.STATE_READY || state == Player.STATE_ENDED) {
                     seekable = player.isCurrentMediaItemSeekable
                     durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
@@ -171,7 +179,10 @@ fun VodScreen(
                 if (!isPlaying) progress.flush(FlushReason.Pause)
             }
             override fun onTracksChanged(current: Tracks) { tracks = current }
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) { failed = true }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                // Network and server errors are retried; a file the device cannot decode will not improve.
+                if (error.errorCode in IO_ERRORS) reconnector.fail() else failed = true
+            }
         }
         player.addListener(listener)
         // Start position is passed with the media item, so the seek happens when the media is prepared and ready.
@@ -195,7 +206,11 @@ fun VodScreen(
         }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause(); progress.flush(FlushReason.Lifecycle) }
+    // Stop and prepare keep the position and whether it was paused, so it carries on from the same moment.
+    ReconnectEffects(reconnector, enabled = foreground && !failed) { player.stop(); player.prepare() }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { foreground = false; player.pause(); progress.flush(FlushReason.Lifecycle) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { foreground = true }
 
     // Overlay hides after a short delay while playing; while paused it stays so the state is visible.
     LaunchedEffect(overlayVisible, overlayRevision, playing, picker) {
@@ -270,16 +285,21 @@ fun VodScreen(
                 }
             },
             // Subtitles move above the controls while those are on screen.
-            update = { it.subtitleView?.setBottomPaddingFraction(if (overlayVisible) 0.34f else SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION) },
+            update = {
+                it.subtitleView?.setBottomPaddingFraction(if (overlayVisible) 0.34f else SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
+                it.keepScreenOn = playing || buffering || reconnector.failed
+            },
         )
 
         // A finger shows or hides the controls; above the video view and below the controls, which take their own taps.
         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { if (overlayVisible) overlayVisible = false else reveal() } })
 
+        val recovering = reconnector.failed || (reconnector.attempt > 0 && buffering)
         if (failed) {
             BasicText(stringResource(R.string.vod_error), Modifier.align(Alignment.Center), style = AnaloTheme.typography.sectionTitle)
-        } else if (buffering) {
-            BasicText(stringResource(R.string.vod_buffering), Modifier.align(Alignment.Center), style = AnaloTheme.typography.sectionTitle)
+        } else if (recovering || buffering) {
+            val description = stringResource(if (recovering) R.string.playback_reconnecting else R.string.vod_buffering)
+            PlaybackLoader(description, Modifier.align(Alignment.Center))
         }
 
         // Hidden while a track list is open, so that nothing behind it can take focus.

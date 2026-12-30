@@ -13,7 +13,6 @@
     <string name="no_source_title">Aún no hay una fuente IPTV</string>
     <string name="no_source_body">Añade tu cuenta Xtream Codes o tu lista M3U en Ajustes para empezar a ver.</string>
     <string name="no_source_open_settings">Abrir Ajustes</string>
-    <string name="playback_error">Este canal no se puede reproducir ahora. Pulsa arriba o abajo para cambiar de canal.</string>
     <string name="overlay_channel_description">Canal %1$s, %2$s, categoría %3$s</string>
     <string name="channel_number_format">%1$02d</string>
 
@@ -306,4 +305,5 @@
     <string name="menu_channels">Lista de canales</string>
     <string name="organize_number_save">Guardar</string>
     <string name="organize_number_reset">Usar el del proveedor</string>
+    <string name="playback_reconnecting">Reconectando…</string>
 </resources>

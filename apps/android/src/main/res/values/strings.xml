@@ -14,7 +14,6 @@
     <string name="no_source_title">No IPTV source yet</string>
     <string name="no_source_body">Add your Xtream Codes account or M3U list in Settings to start watching.</string>
     <string name="no_source_open_settings">Open Settings</string>
-    <string name="playback_error">This channel cannot be played right now. Press up or down to change channel.</string>
     <string name="overlay_channel_description">Channel %1$s, %2$s, category %3$s</string>
     <string name="channel_number_format">%1$02d</string>
 
@@ -305,4 +304,5 @@
     <string name="menu_channels">Channel list</string>
     <string name="organize_number_save">Save</string>
     <string name="organize_number_reset">Use provider number</string>
+    <string name="playback_reconnecting">Reconnecting…</string>
 </resources>

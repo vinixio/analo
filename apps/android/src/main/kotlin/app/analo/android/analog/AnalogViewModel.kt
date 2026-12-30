@@ -95,7 +95,7 @@ data class SeriesPage(
 
 data class EpisodePage(val episode: Episode, val series: Series, val progress: PlaybackProgress?)
 
-enum class PlaybackStatus { Idle, Loading, Playing, Error }
+enum class PlaybackStatus { Idle, Loading, Reconnecting, Playing, Error }
 
 /** What a successful PIN entry unlocks. */
 sealed interface PinPurpose {
