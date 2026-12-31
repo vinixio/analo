@@ -23,6 +23,7 @@ internal class Reconnector(
     /** "live" or "vod": all a log line says about what is playing, so that it never carries a title or an address. */
     private val kind: String,
 ) {
+    val stallMs: Long = if (kind == "vod") ReconnectPolicy.VOD_STALL_MS else ReconnectPolicy.STALL_MS
     private var openedAt = SystemClock.elapsedRealtime()
 
     private fun log(event: String) {
@@ -40,6 +41,8 @@ internal class Reconnector(
         set(value) {
             if (value && !readyState) log("ready")
             readyState = value
+            // It is playing: a retry still waiting its turn would only cut it off.
+            if (value) failed = false
         }
 
     /** Counts openings, so the stall timer restarts with each one. */
@@ -97,7 +100,7 @@ internal fun ReconnectEffects(reconnector: Reconnector, enabled: Boolean, reopen
     }
     LaunchedEffect(reconnector.buffering, reconnector.opens, enabled) {
         if (reconnector.buffering && enabled) {
-            delay(ReconnectPolicy.STALL_MS)
+            delay(reconnector.stallMs)
             reconnector.fail("stall")
         }
     }

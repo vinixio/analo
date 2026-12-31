@@ -4,6 +4,8 @@ package app.analo.domain.playback
 object ReconnectPolicy {
     /** Loading for this long without a picture counts as a dropped stream. */
     const val STALL_MS = 20_000L
+    /** A movie or episode file may take well over half a minute to start on a slow server; restarting it only delays it. */
+    const val VOD_STALL_MS = 60_000L
 
     /** Playing for this long after a reconnection counts as recovered, so the next drop starts over. */
     const val STABLE_MS = 30_000L
