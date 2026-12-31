@@ -230,3 +230,5 @@ Move: OK on **Move** picks the row up, UP/DOWN move it, OK drops it. Number: typ
 ## Other platforms
 
 Roku and later platforms follow this specification. How the Roku remote maps onto these semantic actions, and where Roku's own rules (for example BACK at the app root) need an owner decision, is in [ROKU.md](ROKU.md) section 5. Nothing in this document changes for them.
+
+Downloading the catalog waits up to 90 seconds for a slow server. If channels, movies or series fail, what was already there stays, and the download is tried again after 1, 2, 5 and then every 10 minutes (not when the credentials are rejected).

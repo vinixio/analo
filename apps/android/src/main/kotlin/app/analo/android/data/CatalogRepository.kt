@@ -13,6 +13,7 @@ import app.analo.providers.ImportFailureReason
 import app.analo.providers.ImportedCatalog
 import app.analo.providers.RecordedResponses
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -31,6 +32,8 @@ data class CatalogSnapshot(
 class CatalogRepository(
     private val store: SourceStore,
     private val fetcher: HttpFetcher,
+    /** Patient variant for whole-catalog downloads. */
+    private val catalogFetcher: HttpFetcher,
     private val cache: CatalogCache,
     private val fallback: () -> ImportedCatalog,
 ) {
@@ -58,22 +61,43 @@ class CatalogRepository(
         }
         if (kept != null) _snapshot.update { CatalogSnapshot(kept, true, false, null, it.revision + 1) }
 
-        val responses = RecordedResponses()
-        val result = withContext(Dispatchers.Default) { CatalogImporter(responses.recording(fetcher)).import(config) }
-        // The source may have been replaced or removed while this was downloading.
-        if (store.load() != config) return
-        result
-            .onSuccess { imported ->
-                // A section the source failed to deliver keeps what was there, on screen and in the kept copy.
-                val c = imported.keepingFrom(kept)
-                logCatalog(c)
-                // Publishing an identical catalog would only disturb whatever the viewer is doing.
-                if (kept == null || !c.sameContentAs(kept)) {
-                    _snapshot.update { CatalogSnapshot(c, true, false, null, it.revision + 1) }
+        // A source that is slow or failing is asked again until everything has arrived.
+        var shown = kept
+        var attempt = 0
+        while (true) {
+            val responses = RecordedResponses()
+            val result = withContext(Dispatchers.Default) { CatalogImporter(responses.recording(catalogFetcher)).import(config) }
+            // The source may have been replaced or removed while this was downloading.
+            if (store.load() != config) return
+            var done = false
+            result
+                .onSuccess { imported ->
+                    // A section the source failed to deliver keeps what was there, on screen and in the kept copy.
+                    val c = imported.keepingFrom(shown)
+                    logCatalog(c)
+                    // Publishing an identical catalog would only disturb whatever the viewer is doing.
+                    val previous = shown
+                    if (previous == null || !c.sameContentAs(previous)) {
+                        _snapshot.update { CatalogSnapshot(c, true, false, null, it.revision + 1) }
+                    } else {
+                        _snapshot.update { it.copy(loading = false, error = null) }
+                    }
+                    if (!imported.loses(previous)) withContext(Dispatchers.IO) { cache.save(config, responses) }
+                    shown = c
+                    done = imported.moviesError == null && imported.seriesError == null
                 }
-                if (!imported.loses(kept)) withContext(Dispatchers.IO) { cache.save(config, responses) }
-            }
-            .onFailure { e -> _snapshot.update { it.copy(loading = false, error = reasonOf(e)) } }
+                .onFailure { e ->
+                    val reason = reasonOf(e)
+                    Log.i("AnaloCatalog", "import failed ($reason)")
+                    _snapshot.update { it.copy(loading = false, error = reason) }
+                    // Rejected credentials do not fix themselves.
+                    done = reason == ImportFailureReason.Unauthorized
+                }
+            if (done) return
+            delay(RETRY_MS[attempt.coerceAtMost(RETRY_MS.lastIndex)])
+            attempt++
+            if (store.load() != config) return
+        }
     }
 
     /** Counts and error kinds only: no names, addresses or credentials. */
@@ -89,7 +113,7 @@ class CatalogRepository(
     suspend fun trySetSource(config: SourceConfig): Result<Int> {
         _snapshot.update { it.copy(loading = true) }
         val responses = RecordedResponses()
-        val result = withContext(Dispatchers.Default) { CatalogImporter(responses.recording(fetcher)).import(config) }
+        val result = withContext(Dispatchers.Default) { CatalogImporter(responses.recording(catalogFetcher)).import(config) }
         result.onSuccess { c ->
             store.save(config)
             withContext(Dispatchers.IO) { cache.save(config, responses) }
@@ -152,6 +176,9 @@ class CatalogRepository(
     fun locatorFor(id: ContentId): String? = _snapshot.value.catalog.locatorFor(id) ?: episodeLocators[id]
 
     companion object {
+        /** Waits between attempts while part of the catalog is missing; the last one repeats. */
+        private val RETRY_MS = longArrayOf(60_000, 120_000, 300_000, 600_000)
+
         fun reasonOf(e: Throwable) = (e as? ImportFailure)?.reason ?: ImportFailureReason.Network
     }
 }
