@@ -64,7 +64,7 @@ A side panel over the running video with the authorized categories on the left a
 
 ### Dropped streams (owner decision, 2026-12-30)
 
-A live channel that errors, ends or loads for 20 seconds is opened again automatically, after 1, 2, 4, 8, 15 and then every 30 seconds. A loader (no text) shows while a channel loads, stalls or is recovered; after the third one the channel information also appears, so the viewer knows which channel is failing. Changing channel starts over. Leaving the app closes the connection and returning opens it again. Movies and episodes retry network and server errors the same way, from the same position and keeping pause; after the third attempt the "could not be played" message joins the loader while attempts continue. The screen stays on while something is playing or being recovered.
+A live channel that errors, ends or loads for 20 seconds is opened again automatically, after 1, 2, 4, 8, 15 and then every 30 seconds. A loader (no text) shows while a channel loads, stalls or is recovered; after the third one the channel information also appears, so the viewer knows which channel is failing. Changing channel starts over. Leaving the app closes the connection and returning opens it again. Movies and episodes retry network and server errors the same way, from the same position and keeping pause; after the third attempt the "could not be played" message joins the loader while attempts continue. The screen stays on while something is playing or being recovered. Each opening, failure, reopening and ready state is written to the device log under `AnaloPlayback` with the kind (live or vod), the attempt, the elapsed time and the error code; never a title, an address or an exception message.
 
 ### Cinema Editorial information overlay
 
@@ -196,7 +196,8 @@ Household acceptance: a traditional viewer can launch the app, watch TV, switch 
 ## Movie player controls (compact layout)
 
 - Thin timeline (4 dp, grows to 10 dp while focused) with elapsed time at the left and total time at the right. LEFT/RIGHT seek 10 s only while it is focused; OK toggles play/pause.
-- Below it, an icon-only row: play/pause, back 10 s and forward 10 s on the left; the title in the centre; subtitles and audio on the right. DOWN from the timeline reaches the row.
+- Above the timeline, the title; for an episode, the series name and then `S1 · E1: episode title`. Below the timeline: play/pause, back 10 s and forward 10 s in the centre, subtitles and audio on the right and, for episodes only, an **Episodes** button on the left. DOWN from the timeline reaches the row.
+- Episodes (owner decision, 2026-12-31): the button opens one row of episode cards over the video, which keeps playing, with the season selector and a round close button. Focus starts on the playing episode and stays in the panel. Choosing another episode saves the current position and plays it; choosing the playing one, BACK, the close button or a tap on the picture closes the panel and returns focus to the **Episodes** button.
 - The label (name plus current value, for example "Subtitles: Off") appears only while an icon has focus. Every icon also has a localized content description.
 - Audio and subtitles each open a list of the tracks the video really has (subtitles also offer Off) while playback continues. The current one is focused; choosing or BACK closes the list and returns focus to its icon. The chosen language is remembered for the profile.
 - Playback speed and a fullscreen toggle are intentionally not offered.
@@ -204,10 +205,10 @@ Household acceptance: a traditional viewer can launch the app, watch TV, switch 
 
 ## Movie and series detail pages
 
-- Wide backdrop with a gradient (falls back to the blurred poster, then to the plain background), big title, a line with year, duration and rating, and a thin progress bar with "N of M min" when the item was started.
-- Primary button (Play, Resume or Play next episode) plus round icon actions: favorite and, for movies, mark watched. The label of an icon appears only while it has focus. A round close button sits at the top right; BACK also closes the page.
+- Wide backdrop with a gradient (falls back to the blurred poster, then to the plain background), big title, a line with year, duration and rating, and a thin red progress line with "N of M min" beside it when the item was started.
+- One row (owner decision, 2026-12-31): the primary button (Play, Resume or Play next episode), **Restart** only when there is a position to resume, and a round **+** button that adds the title to favorites (a tick once added). The name of the round button appears only while it has focus. A round close button sits at the top right; BACK also closes the page. Marking as watched and removing from Continue Watching are no longer offered on these pages.
 - Series episodes (owner decision, 2026-12-29): a season selector next to the "Episodes" heading opens the season list (BACK closes it, focus starts on the current season). The episodes of that season are one horizontal row of landscape cards (still, watched progress, number and title, duration, synopsis) that rests on whole cards. Without a still the card shows the episode number.
-- Episode page: series and episode title, season/episode, duration, progress and synopsis over the still, with icon actions: play or resume, start over (only when resumable), watched (open eye, filled once watched; movies use the same icon) and back to episodes. Names show while focused, hovered or long pressed.
+- Choosing an episode on the series page plays it at once, from its saved position (owner decision, 2026-12-31; it replaces the episode page). BACK from the player returns focus to that episode.
 - Synopsis on the left; cast, genre and director on the right. Fields the source does not provide are not drawn and leave no gap.
 - Metadata comes from `get_vod_info` (movies) and from the `info` block of `get_series_info` (series). It is requested only when the page opens, only for items the profile may access, is cached in memory until the next catalog import, and a failure leaves the page usable without it.
 

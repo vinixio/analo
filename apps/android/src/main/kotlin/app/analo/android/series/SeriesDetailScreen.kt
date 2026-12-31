@@ -49,11 +49,9 @@ import app.analo.android.R
 import app.analo.android.analog.SeriesLoad
 import app.analo.android.analog.SeriesPage
 import app.analo.android.ui.AnaloButton
-import app.analo.android.playback.PlayerIcon
 import app.analo.android.ui.DetailBackdrop
 import app.analo.android.ui.DetailCloseButton
 import app.analo.android.ui.DetailHero
-import app.analo.android.ui.HeroAction
 import app.analo.android.ui.detailMeta
 import app.analo.domain.catalog.MediaInfo
 import app.analo.android.ui.formatClock
@@ -61,22 +59,23 @@ import app.analo.android.ui.importErrorText
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.catalog.Episode
+import app.analo.domain.progress.PlaybackProgress
 import app.analo.domain.progress.ProgressStatus
 import app.analo.domain.progress.ResumeDecision
 import app.analo.domain.progress.ResumePolicy
 
 /**
- * Series page: one primary action (resume or next episode), seasons, then the episodes of the selected season.
+ * Series page: one primary action (resume or next episode), seasons, then the episodes of the selected season;
+ * choosing an episode plays it.
  * Initial focus is the primary action once episodes are loaded, or Retry/Back while loading or after an error.
- * Returning from an episode page restores focus to that episode.
+ * Returning from the player restores focus to the episode that was chosen.
  */
 @Composable
 fun SeriesDetailScreen(
     page: SeriesPage,
     onPlayCard: (startOver: Boolean) -> Unit,
     onSelectSeason: (Int) -> Unit,
-    onOpenEpisode: (ContentId) -> Unit,
-    onRemoveFromContinue: () -> Unit,
+    onPlayEpisode: (ContentId) -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     onRetry: () -> Unit,
@@ -124,7 +123,7 @@ fun SeriesDetailScreen(
                 BasicText(stringResource(R.string.series_no_episodes), style = AnaloTheme.typography.bodySecondary)
                 AnaloButton(stringResource(R.string.series_back), onBack, Modifier.focusRequester(fallback))
             } else {
-                LoadedContent(page, load, season?.number, listState, episodeRow, primary, restore, onPlayCard, onSelectSeason, onOpenEpisode, onRemoveFromContinue, isFavorite, onToggleFavorite)
+                LoadedContent(page, load, season?.number, listState, episodeRow, primary, restore, onPlayCard, onSelectSeason, onPlayEpisode, isFavorite, onToggleFavorite)
             }
         }
     }
@@ -134,7 +133,7 @@ fun SeriesDetailScreen(
 
 /** Position of the episode strip in the page: after the hero and the heading with the season selector. */
 private const val EPISODES_ITEM = 2
-private val EpisodeWidth = 280.dp
+internal val EpisodeWidth = 280.dp
 private val StillShape = RoundedCornerShape(12.dp)
 
 @Composable
@@ -148,8 +147,7 @@ private fun LoadedContent(
     restore: FocusRequester,
     onPlayCard: (Boolean) -> Unit,
     onSelectSeason: (Int) -> Unit,
-    onOpenEpisode: (ContentId) -> Unit,
-    onRemoveFromContinue: () -> Unit,
+    onPlayEpisode: (ContentId) -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
 ) {
@@ -164,28 +162,27 @@ private fun LoadedContent(
             val decision = ResumePolicy.decide(card?.progress, target.durationMs)
             val resume = decision as? ResumeDecision.Resume
             val info = detail.info
+            val length = card?.progress?.durationMs ?: target.durationMs
             DetailHero(
                 title = page.series.title,
                 meta = detailMeta(page.series.year ?: info.releaseDate?.take(4)?.toIntOrNull(), null, info.rating),
                 info = info,
-                progressFraction = if (resume != null && target.durationMs != null && target.durationMs!! > 0) resume.positionMs.toFloat() / target.durationMs!! else null,
-                progressText = resume?.let { stringResource(R.string.series_resume, code, formatClock(it.positionMs)) },
+                progressFraction = if (resume != null && length != null && length > 0) resume.positionMs.toFloat() / length else null,
+                progressText = resume?.let {
+                                        val watched = if (length != null) stringResource(R.string.detail_progress_min, (it.positionMs / 60_000).toInt(), (length / 60_000).toInt())
+                    else stringResource(R.string.detail_progress_only, formatClock(it.positionMs))
+                    stringResource(R.string.series_card_subtitle, code, watched)
+                },
                 primaryLabel = when {
-                    resume != null -> stringResource(R.string.series_resume, code, formatClock(resume.positionMs))
+                    resume != null -> stringResource(R.string.detail_resume)
                     card != null -> stringResource(R.string.series_play_next, code)
                     else -> stringResource(R.string.series_play_first, code)
                 },
                 onPrimary = { onPlayCard(false) },
                 primaryFocus = primary,
-                actions = listOf(
-                    HeroAction(PlayerIcon.Star, stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add), isFavorite, onToggleFavorite),
-                ),
-                extra = {
-                    if (resume != null || card != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (resume != null) AnaloButton(stringResource(R.string.series_start_over, code), { onPlayCard(true) })
-                        if (card != null) AnaloButton(stringResource(R.string.series_remove_continue), onRemoveFromContinue)
-                    }
-                },
+                onStartOver = if (resume != null) ({ onPlayCard(true) }) else null,
+                isFavorite = isFavorite,
+                onToggleFavorite = onToggleFavorite,
             )
         }
         item(key = "episodes-title") {
@@ -201,7 +198,7 @@ private fun LoadedContent(
             CardRow(EpisodeWidth, episodeRow) {
                 items(episodes, key = { it.id.value }) { episode ->
                     val modifier = if (episode.id == page.focusEpisode) Modifier.focusRequester(restore) else Modifier
-                    EpisodeCard(episode, page, { onOpenEpisode(episode.id) }, modifier)
+                    EpisodeCard(episode, page.progress[episode.id], { onPlayEpisode(episode.id) }, modifier)
                 }
             }
         }
@@ -218,7 +215,7 @@ private fun LoadedContent(
 
 /** The season list opened from the selector. BACK closes it; focus starts on the current season. */
 @Composable
-private fun SeasonPicker(seasons: List<Int>, current: Int?, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+internal fun SeasonPicker(seasons: List<Int>, current: Int?, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
     val selected = remember { FocusRequester() }
     val state = remember { LazyListState(seasons.indexOf(current).coerceAtLeast(0)) }
     Dialog(onDismissRequest = onDismiss) {
@@ -239,20 +236,27 @@ private fun SeasonPicker(seasons: List<Int>, current: Int?, onSelect: (Int) -> U
 
 /** One episode as a landscape card: still, watched progress, number and title, duration and synopsis. */
 @Composable
-private fun EpisodeCard(episode: Episode, page: SeriesPage, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EpisodeCard(
+    episode: Episode,
+    progress: PlaybackProgress?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    playing: Boolean = false,
+) {
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val still by produceState<ImageBitmap?>(null, episode.artwork) { value = episode.artwork?.let { ArtworkLoader.load(it) } }
-    val progress = page.progress[episode.id]
     val completed = progress?.status == ProgressStatus.Completed
-    val total = episode.durationMs
+    // The duration measured while playing is preferred: sources often omit it or get it wrong.
+    val total = progress?.durationMs ?: episode.durationMs
     val watched = when {
         completed -> 1f
         progress != null && total != null && total > 0 -> (progress.positionMs.toFloat() / total).coerceIn(0f, 1f)
         else -> 0f
     }
     val status = when {
+        playing -> stringResource(R.string.series_episode_playing)
         completed -> stringResource(R.string.series_episode_watched)
         progress != null && progress.positionMs > 0 -> stringResource(R.string.series_episode_progress, formatClock(progress.positionMs))
         else -> null
@@ -275,8 +279,10 @@ private fun EpisodeCard(episode: Episode, page: SeriesPage, onClick: () -> Unit,
                 BasicText(stringResource(R.string.series_episode_short, episode.number), style = AnaloTheme.typography.sectionTitle)
             }
             if (watched > 0f) {
-                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(c.outline)) {
-                    Box(Modifier.fillMaxWidth(watched).height(4.dp).background(c.textPrimary))
+                // Lifted above the focus border, which would otherwise cover it.
+                val inset = if (focused) Modifier.padding(start = 10.dp, end = 10.dp, bottom = 8.dp) else Modifier
+                Box(Modifier.align(Alignment.BottomStart).then(inset).fillMaxWidth().height(4.dp).background(c.outline)) {
+                    Box(Modifier.fillMaxWidth(watched).height(4.dp).background(c.progress))
                 }
             }
         }
@@ -288,9 +294,8 @@ private fun EpisodeCard(episode: Episode, page: SeriesPage, onClick: () -> Unit,
             modifier = Modifier.background(if (focused) c.accent else c.surface.copy(alpha = 0f), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
         )
         val meta = listOfNotNull(total?.let { formatClock(it) }, status).joinToString(" · ")
-        if (meta.isNotEmpty()) BasicText(meta, style = AnaloTheme.typography.metadata, maxLines = 1)
-        episode.plot?.let {
-            BasicText(it, style = AnaloTheme.typography.metadata, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
+        // Both lines are always reserved: a row is as tall as its tallest card, so it would jump while scrolling.
+        BasicText(meta, style = AnaloTheme.typography.metadata, maxLines = 1)
+        BasicText(episode.plot.orEmpty(), style = AnaloTheme.typography.metadata, minLines = 3, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -21,4 +21,6 @@ data class AnaloColors(
     val success: Color = Color(0xFFA6DBB0),
     val warning: Color = Color(0xFFF2C57C),
     val error: Color = Color(0xFFFFB4AB),
+    /** The line that says how much of a title was watched. */
+    val progress: Color = Color(0xFFE5383B),
 )

@@ -4,6 +4,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import android.util.Log
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -72,13 +73,17 @@ import androidx.media3.ui.SubtitleView
 import app.analo.domain.playback.ReconnectPolicy
 import app.analo.android.R
 import app.analo.android.data.ProgressService
+import app.analo.android.ui.AnaloButton
 import app.analo.android.ui.formatClock
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.preferences.MediaPreferences
 import app.analo.domain.profile.ProfileId
 import app.analo.domain.progress.FlushReason
+import app.analo.domain.progress.PlaybackProgress
 import app.analo.domain.progress.PlaybackSample
+import app.analo.domain.progress.ProgressKey
+import app.analo.domain.progress.ProgressStatus
 import kotlinx.coroutines.delay
 
 private const val SEEK_STEP_MS = 10_000L
@@ -104,6 +109,8 @@ fun VodScreen(
     initialPreferences: MediaPreferences,
     onPreferencesChanged: (MediaPreferences) -> Unit,
     modifier: Modifier = Modifier,
+    /** Set while playing an episode: offers the list of the series without leaving the player. */
+    episodes: VodEpisodes? = null,
 ) {
     val context = LocalContext.current
     var preferences by remember { mutableStateOf(initialPreferences) }
@@ -121,6 +128,8 @@ fun VodScreen(
     // The track type whose list is open, and the last one that was, so focus can go back to its button.
     var picker by remember { mutableStateOf<Int?>(null) }
     var closedPicker by remember { mutableStateOf<Int?>(null) }
+    var listingEpisodes by remember { mutableStateOf(false) }
+    var listedEpisodes by remember { mutableStateOf(false) }
 
     val player = remember {
         val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
@@ -135,7 +144,7 @@ fun VodScreen(
             .build()
     }
 
-    val reconnector = remember { Reconnector() }
+    val reconnector = remember { Reconnector("vod") }
     var foreground by remember { mutableStateOf(true) }
 
     fun emitSample() {
@@ -181,7 +190,11 @@ fun VodScreen(
             override fun onTracksChanged(current: Tracks) { tracks = current }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 // Network and server errors are retried; a file the device cannot decode will not improve.
-                if (error.errorCode in IO_ERRORS) reconnector.fail() else failed = true
+                if (error.errorCode in IO_ERRORS) reconnector.fail(failureReason(error))
+                else {
+                    failed = true
+                    Log.i("AnaloPlayback", "vod not playable (${failureReason(error)})")
+                }
             }
         }
         player.addListener(listener)
@@ -213,8 +226,8 @@ fun VodScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_START) { foreground = true }
 
     // Overlay hides after a short delay while playing; while paused it stays so the state is visible.
-    LaunchedEffect(overlayVisible, overlayRevision, playing, picker) {
-        if (overlayVisible && playing && picker == null) { delay(OVERLAY_MS); overlayVisible = false }
+    LaunchedEffect(overlayVisible, overlayRevision, playing, picker, listingEpisodes) {
+        if (overlayVisible && playing && picker == null && !listingEpisodes) { delay(OVERLAY_MS); overlayVisible = false }
     }
     LaunchedEffect(seekNotice) { if (seekNotice) { delay(2_000); seekNotice = false } }
 
@@ -223,6 +236,7 @@ fun VodScreen(
     val firstButton = remember { FocusRequester() }
     val subtitlesButton = remember { FocusRequester() }
     val audioButton = remember { FocusRequester() }
+    val episodesButton = remember { FocusRequester() }
     LaunchedEffect(overlayVisible) {
         runCatching { if (overlayVisible) seekFocus.requestFocus() else rootFocus.requestFocus() }
     }
@@ -235,6 +249,13 @@ fun VodScreen(
             C.TRACK_TYPE_TEXT -> runCatching { subtitlesButton.requestFocus() }
             C.TRACK_TYPE_AUDIO -> runCatching { audioButton.requestFocus() }
         }
+    }
+
+    fun closeEpisodes() { listingEpisodes = false; reveal() }
+    LaunchedEffect(listingEpisodes) {
+        if (listingEpisodes || !listedEpisodes) return@LaunchedEffect
+        withFrameNanos { } // the controls come back first
+        runCatching { episodesButton.requestFocus() }
     }
 
     val ui = LocalLocale.current.platformLocale
@@ -258,6 +279,7 @@ fun VodScreen(
 
     BackHandler(enabled = overlayVisible) { overlayVisible = false }
     BackHandler(enabled = picker != null) { closePicker() }
+    BackHandler(enabled = listingEpisodes) { closeEpisodes() }
 
     Box(
         modifier
@@ -310,8 +332,8 @@ fun VodScreen(
             }
         }
 
-        // Hidden while a track list is open, so that nothing behind it can take focus.
-        if (overlayVisible && picker == null) {
+        // Hidden while a list is open, so that nothing behind it can take focus.
+        if (overlayVisible && picker == null && !listingEpisodes) {
             var focusedIcon by remember { mutableStateOf<PlayerIcon?>(null) }
             fun focusChanged(icon: PlayerIcon, focused: Boolean) {
                 if (focused) { focusedIcon = icon; reveal() } else if (focusedIcon == icon) focusedIcon = null
@@ -330,6 +352,18 @@ fun VodScreen(
                     .padding(horizontal = 48.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                BasicText(
+                    episodes?.seriesTitle ?: title,
+                    style = AnaloTheme.typography.sectionTitle,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                episodes?.current?.let {
+                    BasicText(
+                        stringResource(R.string.series_episode_code, it.seasonNumber, it.number) + ": " + it.title,
+                        style = AnaloTheme.typography.body,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 SeekBar(
                     positionMs, durationMs, seekable,
                     Modifier.focusRequester(seekFocus).focusProperties { down = firstButton },
@@ -340,17 +374,19 @@ fun VodScreen(
                 )
                 if (seekNotice || !seekable) BasicText(stringResource(R.string.vod_not_seekable), style = AnaloTheme.typography.metadata)
                 Box(Modifier.fillMaxWidth()) {
-                    Row(Modifier.align(Alignment.CenterStart).focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (episodes != null) {
+                        AnaloButton(
+                            stringResource(R.string.series_episodes),
+                            { listedEpisodes = true; listingEpisodes = true },
+                            Modifier.align(Alignment.CenterStart).focusRequester(episodesButton),
+                            minHeight = 48.dp,
+                        )
+                    }
+                    Row(Modifier.align(Alignment.Center).focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PlayerIconButton(if (playing) PlayerIcon.Pause else PlayerIcon.Play, playLabel, ::togglePlay, { focusChanged(PlayerIcon.Play, it) }, Modifier.focusRequester(firstButton))
                         PlayerIconButton(PlayerIcon.Back10, back10, { seekBy(-SEEK_STEP_MS) }, { focusChanged(PlayerIcon.Back10, it) })
                         PlayerIconButton(PlayerIcon.Forward10, forward10, { seekBy(SEEK_STEP_MS) }, { focusChanged(PlayerIcon.Forward10, it) })
                     }
-                    BasicText(
-                        title,
-                        Modifier.align(Alignment.Center).padding(horizontal = 280.dp),
-                        style = AnaloTheme.typography.sectionTitle.copy(textAlign = TextAlign.Center),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
                     Row(Modifier.align(Alignment.CenterEnd).focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PlayerIconButton(PlayerIcon.Subtitles, subtitlesLabel, { picker = C.TRACK_TYPE_TEXT }, { focusChanged(PlayerIcon.Subtitles, it) }, Modifier.focusRequester(subtitlesButton))
                         PlayerIconButton(PlayerIcon.Audio, audioLabel, { picker = C.TRACK_TYPE_AUDIO }, { focusChanged(PlayerIcon.Audio, it) }, Modifier.focusRequester(audioButton))
@@ -371,6 +407,13 @@ fun VodScreen(
                     maxLines = 1,
                 )
             }
+        }
+
+        if (listingEpisodes && episodes != null) {
+            val live = if (positionMs > 0 && durationMs > 0) {
+                PlaybackProgress(ProgressKey(profile, content), positionMs, positionMs, durationMs, ProgressStatus.InProgress, 0L)
+            } else null
+            EpisodePanel(episodes, live ?: episodes.progress[content], ::closeEpisodes)
         }
 
         when (picker) {

@@ -38,11 +38,13 @@ import app.analo.android.parental.ParentalScreen
 import app.analo.android.ui.FavoriteNoticeBanner
 import androidx.compose.ui.Alignment
 import app.analo.android.movies.MoviesScreen
+import app.analo.android.analog.SeriesLoad
+import app.analo.android.playback.VodEpisodes
 import app.analo.android.playback.VodScreen
+import androidx.compose.runtime.key
 import app.analo.android.playback.PlayerSurface
 import app.analo.android.profiles.ProfilesScreen
 import app.analo.android.security.PinDialog
-import app.analo.android.series.EpisodeScreen
 import app.analo.android.series.SeriesDetailScreen
 import app.analo.android.series.SeriesScreen
 import app.analo.android.search.SearchScreen
@@ -147,21 +149,10 @@ class MainActivity : ComponentActivity() {
                                     page,
                                     onPlayCard = viewModel::playSeriesCard,
                                     onSelectSeason = viewModel::selectSeason,
-                                    onOpenEpisode = viewModel::openEpisode,
-                                    onRemoveFromContinue = viewModel::removeSeriesFromContinueWatching,
+                                    onPlayEpisode = viewModel::playSeriesEpisode,
                                     isFavorite = page.series.id in state.favorites,
                                     onToggleFavorite = viewModel::toggleSeriesFavorite,
                                     onRetry = viewModel::retrySeries,
-                                    onBack = viewModel::back,
-                                )
-                            }
-                        }
-                        Destination.Episode -> state.episodePage?.let { page ->
-                            MidnightBackground {
-                                EpisodeScreen(
-                                    page,
-                                    onPlay = viewModel::playOpenEpisode,
-                                    onMarkWatched = viewModel::markEpisodeWatched,
                                     onBack = viewModel::back,
                                 )
                             }
@@ -171,10 +162,8 @@ class MainActivity : ComponentActivity() {
                                 DetailScreen(
                                     detail,
                                     onPlay = viewModel::playMovie,
-                                    onMarkWatched = viewModel::markWatched,
                                     isFavorite = detail.movie.id in state.favorites,
                                     onToggleFavorite = viewModel::toggleMovieFavorite,
-                                    onRemoveFromContinue = viewModel::removeFromContinueWatching,
                                     onBack = viewModel::back,
                                 )
                             }
@@ -183,16 +172,25 @@ class MainActivity : ComponentActivity() {
                             // The locator is resolved here, after re-checking authorization for the current profile.
                             val url = remember(request) { viewModel.playbackUrl(request.contentId, request.seriesId) }
                             if (url != null) {
-                                VodScreen(
-                                    title = request.title,
-                                    url = url,
-                                    startMs = request.startMs,
-                                    profile = state.profile.id,
-                                    content = request.contentId,
-                                    progress = container.progress,
-                                    initialPreferences = request.preferences,
-                                    onPreferencesChanged = viewModel::saveMediaPreferences,
-                                )
+                                val page = state.seriesPage?.takeIf { it.series.id == request.seriesId }
+                                val all = (page?.load as? SeriesLoad.Loaded)?.detail?.episodes.orEmpty()
+                                val episodes = all.firstOrNull { it.id == request.contentId }?.let { current ->
+                                    VodEpisodes(request.title, current, all, page?.progress.orEmpty(), viewModel::switchEpisode)
+                                }
+                                // A different episode is a different player: nothing of the previous one carries over.
+                                key(request) {
+                                    VodScreen(
+                                        title = request.title,
+                                        url = url,
+                                        startMs = request.startMs,
+                                        profile = state.profile.id,
+                                        content = request.contentId,
+                                        progress = container.progress,
+                                        initialPreferences = request.preferences,
+                                        onPreferencesChanged = viewModel::saveMediaPreferences,
+                                        episodes = episodes,
+                                    )
+                                }
                             }
                         }
                         else -> if (!state.hasSource && !state.catalogLoading && (state.destination == Destination.Live || state.destination == Destination.Menu)) {

@@ -79,7 +79,7 @@ fun SeriesScreen(
                         itemsIndexed(state.seriesContinue, key = { _, c -> c.detail.series.id.value }) { index, c ->
                             val code = episodeCode(c.episode)
                             val badge = if (c.progress != null) stringResource(R.string.series_card_subtitle, code, formatClock(c.progress!!.positionMs)) else code
-                            val total = c.episode.durationMs
+                            val total = c.progress?.durationMs ?: c.episode.durationMs
                             PosterCard(
                                 c.detail.series.title, c.detail.series.artwork, { onOpen(c.detail.series.id) }, if (index == 0) Modifier.focusRequester(first) else Modifier,
                                 badge = badge, progress = c.progress?.let { p -> total?.takeIf { it > 0 }?.let { p.positionMs.toFloat() / it } },
