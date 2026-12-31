@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">ANALO</string>
     <string name="menu_movies">Movies</string>
     <string name="nav_live_tv">Live TV</string>
@@ -14,7 +14,8 @@
     <string name="no_source_title">No IPTV source yet</string>
     <string name="no_source_body">Add your Xtream Codes account or M3U list in Settings to start watching.</string>
     <string name="no_source_open_settings">Open Settings</string>
-    <string name="playback_error">This channel cannot be played right now. Press up or down to change channel.</string>
+    <!-- Shown by the Roku app, which takes it from here through shared/localization. Android shows a loader. -->
+    <string name="playback_error" tools:ignore="UnusedResources">This channel cannot be played right now. Press up or down to change channel.</string>
     <string name="overlay_channel_description">Channel %1$s, %2$s, category %3$s</string>
     <string name="channel_number_format">%1$02d</string>
 
@@ -305,4 +306,5 @@
     <string name="menu_channels">Channel list</string>
     <string name="organize_number_save">Save</string>
     <string name="organize_number_reset">Use provider number</string>
+    <string name="playback_reconnecting">Reconnecting…</string>
 </resources>

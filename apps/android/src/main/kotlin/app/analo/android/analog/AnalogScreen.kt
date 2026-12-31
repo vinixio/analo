@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.analo.android.playback.PlaybackLoader
 import app.analo.android.R
 import app.analo.android.epg.nowNextLines
 import app.analo.android.epg.rememberNowMs
@@ -186,10 +187,11 @@ fun AnalogScreen(
             if (entry != null) {
                 NumberEntryOverlay(entry, entry.value?.let { state.analog.channelByNumber(it) }, Modifier.align(Alignment.TopEnd))
             }
-            if (state.playback == PlaybackStatus.Error && !state.channelPanel) {
-                GlassPanel(Modifier.align(Alignment.Center), tintAlpha = 0.86f) {
-                    BasicText(stringResource(R.string.playback_error), style = AnaloTheme.typography.body)
-                }
+            // Loading covers a new channel and a picture that stalls; the other two, a stream being recovered.
+            val waiting = state.playback == PlaybackStatus.Loading || state.playback == PlaybackStatus.Reconnecting ||
+                state.playback == PlaybackStatus.Error
+            if (waiting && !state.channelPanel) {
+                PlaybackLoader(stringResource(R.string.playback_reconnecting), Modifier.align(Alignment.Center))
             }
             if (touchDial) TouchDialControls(input, Modifier.align(Alignment.BottomCenter))
         }
