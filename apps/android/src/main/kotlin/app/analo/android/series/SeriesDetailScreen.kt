@@ -174,7 +174,7 @@ private fun LoadedContent(
                     stringResource(R.string.series_card_subtitle, code, watched)
                 },
                 primaryLabel = when {
-                    resume != null -> stringResource(R.string.detail_resume)
+                    resume != null -> stringResource(R.string.detail_resume_action)
                     card != null -> stringResource(R.string.series_play_next, code)
                     else -> stringResource(R.string.series_play_first, code)
                 },

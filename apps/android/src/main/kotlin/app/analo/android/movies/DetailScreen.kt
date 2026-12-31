@@ -63,7 +63,7 @@ fun DetailScreen(
                     if (durationMs != null) stringResource(R.string.detail_progress_min, (it.positionMs / 60_000).toInt(), (durationMs / 60_000).toInt())
                     else stringResource(R.string.detail_progress_only, formatClock(it.positionMs))
                 },
-                primaryLabel = if (resume != null) stringResource(R.string.detail_resume) else stringResource(R.string.detail_play),
+                primaryLabel = if (resume != null) stringResource(R.string.detail_resume_action) else stringResource(R.string.detail_play),
                 onPrimary = { onPlay(false) },
                 primaryFocus = first,
                 onStartOver = if (resume != null) ({ onPlay(true) }) else null,

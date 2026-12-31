@@ -94,7 +94,7 @@ internal fun DetailHero(
         }
         Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             AnaloButton(primaryLabel, onPrimary, Modifier.focusRequester(primaryFocus), primary = true, playIcon = true)
-            if (onStartOver != null) AnaloButton(stringResource(R.string.detail_start_over), onStartOver)
+            if (onStartOver != null) AnaloButton(stringResource(R.string.detail_restart), onStartOver)
             PlayerIconButton(
                 if (isFavorite) PlayerIcon.Check else PlayerIcon.Plus,
                 listLabel, onToggleFavorite, { listFocused = it }, outlined = true,
