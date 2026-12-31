@@ -1,5 +1,6 @@
 package app.analo.android.data
 
+import android.util.Log
 import app.analo.domain.catalog.ContentId
 import app.analo.domain.catalog.MediaInfo
 import app.analo.domain.catalog.SeriesDetail
@@ -62,14 +63,26 @@ class CatalogRepository(
         // The source may have been replaced or removed while this was downloading.
         if (store.load() != config) return
         result
-            .onSuccess { c ->
+            .onSuccess { imported ->
+                // A section the source failed to deliver keeps what was there, on screen and in the kept copy.
+                val c = imported.keepingFrom(kept)
+                logCatalog(c)
                 // Publishing an identical catalog would only disturb whatever the viewer is doing.
                 if (kept == null || !c.sameContentAs(kept)) {
                     _snapshot.update { CatalogSnapshot(c, true, false, null, it.revision + 1) }
                 }
-                withContext(Dispatchers.IO) { cache.save(config, responses) }
+                if (!imported.loses(kept)) withContext(Dispatchers.IO) { cache.save(config, responses) }
             }
             .onFailure { e -> _snapshot.update { it.copy(loading = false, error = reasonOf(e)) } }
+    }
+
+    /** Counts and error kinds only: no names, addresses or credentials. */
+    private fun logCatalog(c: ImportedCatalog) {
+        Log.i(
+            "AnaloCatalog",
+            "channels ${c.categories.sumOf { it.channels.size }}, movies ${c.movies.sumOf { it.movies.size }}" +
+                " (${c.moviesError ?: "ok"}), series ${c.series.sumOf { it.series.size }} (${c.seriesError ?: "ok"})",
+        )
     }
 
     /** Validates by importing first, and replaces the saved source only when that succeeds. */

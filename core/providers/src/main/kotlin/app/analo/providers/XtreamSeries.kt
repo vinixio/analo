@@ -22,7 +22,7 @@ import java.net.URLEncoder
  * derived from a URL. The list is imported with the catalog; seasons and episodes are fetched per series on demand.
  */
 internal class XtreamSeries(private val fetcher: HttpFetcher) {
-    class ListResult(val categories: List<SeriesCategory>)
+    class ListResult(val categories: List<SeriesCategory>, val error: String? = null)
 
     /** Series are optional: any failure yields an empty list so live TV and movies still import. */
     suspend fun importList(config: SourceConfig.XtreamCodes): ListResult = try {
@@ -30,14 +30,14 @@ internal class XtreamSeries(private val fetcher: HttpFetcher) {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        ListResult(emptyList())
+        ListResult(emptyList(), errorLabel(e))
     }
 
     private suspend fun loadList(config: SourceConfig.XtreamCodes): ListResult {
         val auth = auth(config)
         val base = base(config)
-        val cats = array(fetcher.get("$base/player_api.php?$auth&action=get_series_categories"))
-        val list = array(fetcher.get("$base/player_api.php?$auth&action=get_series"))
+        val cats = list(fetcher.get("$base/player_api.php?$auth&action=get_series_categories"))
+        val list = list(fetcher.get("$base/player_api.php?$auth&action=get_series"))
         val names = cats.mapNotNull { it as? JsonObject }.associate { (it.str("category_id") ?: "") to (it.str("category_name") ?: "") }
         val grouped = LinkedHashMap<String, MutableList<Series>>()
         for (element in list) {
@@ -99,6 +99,9 @@ internal class XtreamSeries(private val fetcher: HttpFetcher) {
     private fun base(c: SourceConfig.XtreamCodes) = c.server.trim().trimEnd('/')
     private fun auth(c: SourceConfig.XtreamCodes) = "username=${enc(c.username)}&password=${enc(c.password)}"
     private fun artwork(raw: String?): String? = raw?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+
+    /** Anything but a list is the server refusing or failing, not an empty catalog. */
+    private fun list(body: String): JsonArray = Json.parseToJsonElement(body) as? JsonArray ?: throw java.io.IOException("not a list")
 
     private fun array(body: String): JsonArray = Json.parseToJsonElement(body) as? JsonArray ?: JsonArray(emptyList())
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

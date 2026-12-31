@@ -13,11 +13,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import java.io.IOException
 import java.net.URLEncoder
 
 /** Movies from an Xtream-compatible source. Stable ids are `xt:vod:<stream_id>`, never derived from the URL. */
 internal class XtreamVod(private val fetcher: HttpFetcher) {
-    class Result(val categories: List<MovieCategory>, val locators: Map<ContentId, String>)
+    class Result(val categories: List<MovieCategory>, val locators: Map<ContentId, String>, val error: String? = null)
 
     /** VOD is optional: any failure yields an empty result so live TV still imports. */
     suspend fun import(config: SourceConfig.XtreamCodes): Result = try {
@@ -25,7 +26,7 @@ internal class XtreamVod(private val fetcher: HttpFetcher) {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Result(emptyList(), emptyMap())
+        Result(emptyList(), emptyMap(), errorLabel(e))
     }
 
     private suspend fun load(config: SourceConfig.XtreamCodes): Result {
@@ -65,8 +66,13 @@ internal class XtreamVod(private val fetcher: HttpFetcher) {
 
     private fun artwork(raw: String?): String? = raw?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 
-    private fun array(body: String): JsonArray = Json.parseToJsonElement(body) as? JsonArray ?: JsonArray(emptyList())
+    /** Anything but a list is the server refusing or failing, not an empty catalog. */
+    private fun array(body: String): JsonArray = Json.parseToJsonElement(body) as? JsonArray ?: throw IOException("not a list")
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
     private fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
     private fun pathEnc(v: String) = enc(v).replace("+", "%20")
 }
+
+/** Safe to log: the kind of failure and the HTTP status, never a message, which may carry the address. */
+internal fun errorLabel(e: Exception): String =
+    if (e is HttpStatusException) "HTTP ${e.code}" else e.javaClass.simpleName
