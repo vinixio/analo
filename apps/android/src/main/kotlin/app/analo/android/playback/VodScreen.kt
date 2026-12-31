@@ -300,6 +300,14 @@ fun VodScreen(
         } else if (recovering || buffering) {
             val description = stringResource(if (recovering) R.string.playback_reconnecting else R.string.vod_buffering)
             PlaybackLoader(description, Modifier.align(Alignment.Center))
+            // A movie the server cannot deliver would otherwise turn for ever without a word.
+            if (recovering && ReconnectPolicy.showsError(reconnector.attempt)) {
+                BasicText(
+                    stringResource(R.string.vod_error),
+                    Modifier.align(Alignment.Center).padding(top = 144.dp),
+                    style = AnaloTheme.typography.sectionTitle,
+                )
+            }
         }
 
         // Hidden while a track list is open, so that nothing behind it can take focus.

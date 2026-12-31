@@ -64,7 +64,7 @@ A side panel over the running video with the authorized categories on the left a
 
 ### Dropped streams (owner decision, 2026-12-30)
 
-A live channel that errors, ends or loads for 20 seconds is opened again automatically, after 1, 2, 4, 8, 15 and then every 30 seconds. A loader (no text) shows while attempts continue; after the third one the channel information also appears, so the viewer knows which channel is failing. Changing channel starts over. Leaving the app closes the connection and returning opens it again. Movies and episodes retry network and server errors the same way, from the same position and keeping pause. The screen stays on while something is playing or being recovered.
+A live channel that errors, ends or loads for 20 seconds is opened again automatically, after 1, 2, 4, 8, 15 and then every 30 seconds. A loader (no text) shows while a channel loads, stalls or is recovered; after the third one the channel information also appears, so the viewer knows which channel is failing. Changing channel starts over. Leaving the app closes the connection and returning opens it again. Movies and episodes retry network and server errors the same way, from the same position and keeping pause; after the third attempt the "could not be played" message joins the loader while attempts continue. The screen stays on while something is playing or being recovered.
 
 ### Cinema Editorial information overlay
 

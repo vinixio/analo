@@ -187,8 +187,10 @@ fun AnalogScreen(
             if (entry != null) {
                 NumberEntryOverlay(entry, entry.value?.let { state.analog.channelByNumber(it) }, Modifier.align(Alignment.TopEnd))
             }
-            val recovering = state.playback == PlaybackStatus.Reconnecting || state.playback == PlaybackStatus.Error
-            if (recovering && !state.channelPanel) {
+            // Loading covers a new channel and a picture that stalls; the other two, a stream being recovered.
+            val waiting = state.playback == PlaybackStatus.Loading || state.playback == PlaybackStatus.Reconnecting ||
+                state.playback == PlaybackStatus.Error
+            if (waiting && !state.channelPanel) {
                 PlaybackLoader(stringResource(R.string.playback_reconnecting), Modifier.align(Alignment.Center))
             }
             if (touchDial) TouchDialControls(input, Modifier.align(Alignment.BottomCenter))

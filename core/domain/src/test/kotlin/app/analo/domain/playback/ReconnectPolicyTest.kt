@@ -15,7 +15,7 @@ class ReconnectPolicyTest {
     }
 
     @Test
-    fun `the error is shown only after the quick attempts`() {
+    fun `the viewer is told only after the quick attempts`() {
         assertFalse(ReconnectPolicy.showsError(2))
         assertTrue(ReconnectPolicy.showsError(3))
     }
