@@ -17,7 +17,30 @@ class ImportedCatalog(
     val series: List<SeriesCategory> = emptyList(),
     /** Episodes already known without a network call (fixtures); real sources load them on demand. */
     val seriesDetails: Map<app.analo.domain.catalog.ContentId, SeriesDetail> = emptyMap(),
+    /** Set when the source failed to deliver that section: an empty list then means "unknown", not "none". */
+    val moviesError: String? = null,
+    val seriesError: String? = null,
 ) {
+    /** True when a failed section has something in [previous] that this import would lose. */
+    fun loses(previous: ImportedCatalog?): Boolean = previous != null &&
+        ((moviesError != null && previous.movies.isNotEmpty()) || (seriesError != null && previous.series.isNotEmpty()))
+
+    /** This import, with the sections the source failed to deliver taken from [previous]. */
+    fun keepingFrom(previous: ImportedCatalog?): ImportedCatalog {
+        if (previous == null || !loses(previous)) return this
+        val keepMovies = moviesError != null
+        val movieIds = if (keepMovies) previous.movies.flatMap { c -> c.movies.map { it.id } } else emptyList()
+        return ImportedCatalog(
+            categories,
+            locators + movieIds.mapNotNull { id -> previous.locators[id]?.let { id to it } },
+            if (keepMovies) previous.movies else movies,
+            if (seriesError != null) previous.series else series,
+            seriesDetails,
+            moviesError,
+            seriesError,
+        )
+    }
+
     fun locatorFor(id: ContentId): String? = locators[id]
 
     /** True when nothing a viewer can see or play differs. */

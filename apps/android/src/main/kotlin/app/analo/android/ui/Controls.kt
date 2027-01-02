@@ -45,14 +45,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.analo.android.R
+import app.analo.android.playback.drawPlay
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.source.SourceIssue
 import app.analo.providers.ImportFailureReason
 
 private val FieldShape = RoundedCornerShape(12.dp)
-private val PillShape = RoundedCornerShape(50)
+private val ButtonShape = RoundedCornerShape(8.dp)
 
-/** Remote-friendly button. Focus = fill + 3dp ring; [selected] adds a marker so it is not color-only. */
+/**
+ * Remote-friendly button: rounded rectangle with an opaque fill. Focus = Ivory fill + 3dp ring; [selected] adds a
+ * marker so it is not color-only. [primary] is the Ivory-filled main action, whose focus ring stands apart from the fill.
+ */
 @Composable
 fun AnaloButton(
     label: String,
@@ -61,25 +65,41 @@ fun AnaloButton(
     selected: Boolean = false,
     enabled: Boolean = true,
     minHeight: androidx.compose.ui.unit.Dp = 56.dp,
+    primary: Boolean = false,
+    playIcon: Boolean = false,
 ) {
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val text = when {
-        focused -> c.onAccent
+        focused || primary -> c.onAccent
         enabled -> c.textPrimary
         else -> c.textMuted
     }
+    val fill = if (focused || primary) c.accent else c.surfaceElevated
+    // An Ivory ring on an Ivory button would be invisible, so the primary one keeps a gap between ring and fill.
+    val frame = if (primary) {
+        Modifier
+            .border(3.dp, if (focused) c.focusRing else Color.Transparent, RoundedCornerShape(12.dp))
+            .padding(5.dp)
+            .background(fill, ButtonShape)
+    } else {
+        Modifier
+            .background(fill, ButtonShape)
+            .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, ButtonShape)
+    }
     Box(
         modifier
-            .heightIn(min = minHeight)
-            .background(if (focused) c.accent else c.surfaceElevated, PillShape)
-            .border(if (focused) 3.dp else 1.dp, if (focused) c.focusRing else c.outline, PillShape)
             .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 28.dp, vertical = 12.dp),
+            .then(frame)
+            .heightIn(min = if (primary) minHeight - 10.dp else minHeight)
+            .padding(horizontal = if (primary) 24.dp else 28.dp, vertical = if (primary) 8.dp else 12.dp),
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
     ) {
-        BasicText((if (selected) "● " else "") + label, style = AnaloTheme.typography.body.copy(color = text))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (playIcon) Canvas(Modifier.size(18.dp)) { drawPlay(text) }
+            BasicText((if (selected) "● " else "") + label, style = AnaloTheme.typography.body.copy(color = text))
+        }
     }
 }
 

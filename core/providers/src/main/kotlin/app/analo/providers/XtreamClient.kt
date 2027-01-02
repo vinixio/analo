@@ -44,7 +44,10 @@ class XtreamClient(private val fetcher: HttpFetcher) {
         }
         val vod = XtreamVod(fetcher).import(config)
         val series = XtreamSeries(fetcher).importList(config)
-        return ImportedCatalog(categories, locators + vod.locators, vod.categories, series.categories)
+        return ImportedCatalog(
+            categories, locators + vod.locators, vod.categories, series.categories,
+            moviesError = vod.error, seriesError = series.error,
+        )
     }
 
     /** Seasons and episodes of one series, fetched when the user opens it. */

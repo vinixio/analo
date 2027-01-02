@@ -52,7 +52,7 @@ fun PlayerSurface(
         ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(http)).build()
     }
 
-    val reconnector = remember { Reconnector() }
+    val reconnector = remember { Reconnector("live") }
     var foreground by remember { mutableStateOf(true) }
 
     fun open(stream: String) {
@@ -81,7 +81,7 @@ fun PlayerSurface(
                     }
                     // The provider closed the connection: for live television that is a drop, not an ending.
                     Player.STATE_ENDED -> {
-                        reconnector.fail()
+                        reconnector.fail("ended")
                         latestStatus(recovering())
                     }
                     else -> Unit
@@ -89,7 +89,7 @@ fun PlayerSurface(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                reconnector.fail()
+                reconnector.fail(failureReason(error))
                 latestStatus(recovering())
             }
         }

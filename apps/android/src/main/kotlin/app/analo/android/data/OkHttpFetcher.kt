@@ -24,6 +24,17 @@ class OkHttpFetcher(
     private val maxBytes: Long = 64L * 1024 * 1024,
 ) : HttpFetcher {
 
+    companion object {
+        /** A large catalog list can take a slow server well over half a minute to start sending. */
+        fun forCatalog() = OkHttpFetcher(
+            OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(90, TimeUnit.SECONDS)
+                .callTimeout(5, TimeUnit.MINUTES)
+                .build(),
+        )
+    }
+
     override suspend fun get(url: String): String = suspendCancellableCoroutine { cont ->
         val call = client.newCall(Request.Builder().url(url).build())
         cont.invokeOnCancellation { call.cancel() }

@@ -1,7 +1,6 @@
 package app.analo.android.playback
 
 import kotlinx.coroutines.delay
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -39,7 +38,7 @@ import androidx.compose.ui.unit.sp
 import app.analo.designsystem.AnaloTheme
 
 /** Original, drawn-in-code player icons (no third-party artwork). */
-internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Eye, Restart, Grid, Close, Dial, Search, ChannelList }
+internal enum class PlayerIcon { Play, Pause, Back10, Forward10, Subtitles, Audio, Star, Plus, Check, Close, Dial, Search, ChannelList }
 
 /**
  * Round icon-only button. [label] is the accessibility description; the visible label is shown by the caller
@@ -53,8 +52,10 @@ internal fun PlayerIconButton(
     onClick: () -> Unit,
     onFocused: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    /** Filled state for toggles such as favorite and watched. */
+    /** Filled state for toggles such as favorite. */
     active: Boolean = false,
+    /** Solid circle with a border also while unfocused, for an icon that stands next to text buttons. */
+    outlined: Boolean = false,
 ) {
     val c = AnaloTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -68,14 +69,18 @@ internal fun PlayerIconButton(
     Box(
         modifier
             .size(56.dp)
-            .background(if (focused) c.surfaceElevated else Color.Transparent, CircleShape)
-            .border(if (focused) 3.dp else 0.dp, if (focused) c.focusRing else Color.Transparent, CircleShape)
+            .background(if (focused || outlined) c.surfaceElevated else Color.Transparent, CircleShape)
+            .border(
+                if (focused) 3.dp else if (outlined) 2.dp else 0.dp,
+                if (focused) c.focusRing else if (outlined) c.textMuted else Color.Transparent,
+                CircleShape,
+            )
             .hoverable(source)
             .combinedClickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick, onLongClick = { held = true })
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (active) c.accent else if (focused) c.textPrimary else c.textSecondary
+        val tint = if (active) c.accent else if (focused || outlined) c.textPrimary else c.textSecondary
         when (icon) {
             PlayerIcon.Back10, PlayerIcon.Forward10 -> {
                 Canvas(Modifier.size(32.dp)) { drawSeekArrow(tint, forward = icon == PlayerIcon.Forward10) }
@@ -87,9 +92,8 @@ internal fun PlayerIconButton(
                     PlayerIcon.Pause -> drawPause(tint)
                     PlayerIcon.Subtitles -> drawSubtitles(tint)
                     PlayerIcon.Star -> drawStar(tint, active)
-                    PlayerIcon.Eye -> drawEye(tint, active)
-                    PlayerIcon.Restart -> drawRestart(tint)
-                    PlayerIcon.Grid -> drawGrid(tint)
+                    PlayerIcon.Plus -> drawPlus(tint)
+                    PlayerIcon.Check -> drawCheck(tint)
                     PlayerIcon.Close -> drawClose(tint)
                     PlayerIcon.Dial -> drawDial(tint)
                     PlayerIcon.ChannelList -> drawChannelList(tint)
@@ -101,7 +105,7 @@ internal fun PlayerIconButton(
     }
 }
 
-private fun DrawScope.drawPlay(color: Color) {
+internal fun DrawScope.drawPlay(color: Color) {
     val p = Path().apply {
         moveTo(size.width * 0.22f, size.height * 0.12f)
         lineTo(size.width * 0.88f, size.height * 0.5f)
@@ -179,48 +183,17 @@ private fun DrawScope.drawStar(color: Color, filled: Boolean) {
     if (filled) drawPath(p, color) else drawPath(p, color, style = Stroke(width = size.width * 0.07f, cap = StrokeCap.Round))
 }
 
-/** Open eye; filled once watched. */
-private fun DrawScope.drawEye(color: Color, filled: Boolean) {
-    val w = size.width
-    val h = size.height
-    val outline = Path().apply {
-        moveTo(w * 0.04f, h * 0.5f)
-        quadraticTo(w * 0.5f, h * 0.02f, w * 0.96f, h * 0.5f)
-        quadraticTo(w * 0.5f, h * 0.98f, w * 0.04f, h * 0.5f)
-        close()
-        if (filled) {
-            // The pupil is cut out of the filled shape.
-            addOval(androidx.compose.ui.geometry.Rect(Offset(w * 0.5f, h * 0.5f), w * 0.15f))
-            fillType = PathFillType.EvenOdd
-        }
-    }
-    if (filled) {
-        drawPath(outline, color)
-    } else {
-        drawPath(outline, color, style = Stroke(width = w * 0.07f, cap = StrokeCap.Round))
-        drawCircle(color, w * 0.13f)
-    }
+private fun DrawScope.drawPlus(color: Color) {
+    val w = size.width * 0.09f
+    drawLine(color, Offset(size.width * 0.5f, size.height * 0.14f), Offset(size.width * 0.5f, size.height * 0.86f), w, StrokeCap.Round)
+    drawLine(color, Offset(size.width * 0.14f, size.height * 0.5f), Offset(size.width * 0.86f, size.height * 0.5f), w, StrokeCap.Round)
 }
 
-/** Bar and backwards triangle: play again from the beginning. */
-private fun DrawScope.drawRestart(color: Color) {
-    drawRect(color, Offset(size.width * 0.14f, size.height * 0.14f), Size(size.width * 0.13f, size.height * 0.72f))
-    val p = Path().apply {
-        moveTo(size.width * 0.86f, size.height * 0.14f)
-        lineTo(size.width * 0.33f, size.height * 0.5f)
-        lineTo(size.width * 0.86f, size.height * 0.86f)
-        close()
-    }
-    drawPath(p, color)
-}
-
-/** Four squares: the list of episodes. */
-private fun DrawScope.drawGrid(color: Color) {
-    val side = Size(size.width * 0.32f, size.height * 0.32f)
-    val corner = androidx.compose.ui.geometry.CornerRadius(size.width * 0.07f)
-    for (x in listOf(0.12f, 0.56f)) for (y in listOf(0.12f, 0.56f)) {
-        drawRoundRect(color, Offset(size.width * x, size.height * y), side, corner)
-    }
+/** Tick: already in the list. */
+private fun DrawScope.drawCheck(color: Color) {
+    val w = size.width * 0.09f
+    drawLine(color, Offset(size.width * 0.14f, size.height * 0.52f), Offset(size.width * 0.4f, size.height * 0.76f), w, StrokeCap.Round)
+    drawLine(color, Offset(size.width * 0.4f, size.height * 0.76f), Offset(size.width * 0.86f, size.height * 0.26f), w, StrokeCap.Round)
 }
 
 private fun DrawScope.drawClose(color: Color) {

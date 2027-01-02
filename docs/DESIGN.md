@@ -40,6 +40,7 @@ The owner originally selected the hybrid Cinema Editorial / Immersive Glass dire
 | onAccent | #17202D | Dark foreground ONLY on light accent fills |
 | outline | #48566A | Nonessential borders and separators |
 | focusRing | #F5F1E7 | High-contrast remote focus outline |
+| progress | #E5383B | Watched-progress lines on posters, episode stills and detail pages |
 | success | #A6DBB0 | Successful state |
 | warning | #F2C57C | Recoverable issue |
 | error | #FFB4AB | Failure; pair with icon/text |
@@ -236,3 +237,11 @@ This amends the earlier rule that kept floating navigation off the guide, settin
 - The active destination is marked by an underline and weight, never by color alone. Focus uses the Ivory fill and ring.
 - Labels stay on one line; the destinations scroll horizontally at large font scales.
 - The palette stays Midnight & Ivory. The structure is inspired by a reference app's navigation pattern; no third-party logo, icon, artwork or color is reused.
+
+## Buttons (owner decision, 2026-12-31)
+
+This replaces the earlier pill-shaped buttons.
+
+- Buttons are rounded rectangles (8 dp corners) with an opaque fill, never translucent.
+- The main action of a detail page is Ivory-filled with a play mark; its focus ring stands apart from the fill. Other buttons use the raised surface and fill with Ivory while focused.
+- "Add to my list" (favorites) is a round **+** button with a solid fill and border; it shows a tick once added.

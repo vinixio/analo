@@ -96,14 +96,10 @@
     <string name="favorite_notice_added">Añadido a favoritos</string>
     <string name="favorite_notice_removed">Quitado de favoritos</string>
     <string name="detail_play">Reproducir</string>
-    <string name="detail_resume">Continuar desde %1$s</string>
-    <string name="detail_start_over">Empezar de nuevo</string>
-    <string name="detail_mark_watched">Marcar como vista</string>
-    <string name="detail_mark_unwatched">Marcar como no vista</string>
-    <string name="detail_remove_continue">Quitar de Seguir viendo</string>
+    <string name="detail_resume_action">Reanudar</string>
+    <string name="detail_restart">Reiniciar</string>
     <string name="detail_progress_of">%1$s de %2$s vistos</string>
     <string name="detail_progress_only">%1$s vistos</string>
-    <string name="detail_watched">Vista</string>
     <string name="detail_cast">Reparto</string>
     <string name="detail_genre">Género</string>
     <string name="detail_director">Director</string>
@@ -153,12 +149,8 @@
     <string name="series_card_subtitle">%1$s · %2$s</string>
     <string name="series_play_first">Reproducir %1$s</string>
     <string name="series_play_next">Reproducir siguiente: %1$s</string>
-    <string name="series_resume">Continuar %1$s desde %2$s</string>
-    <string name="series_start_over">Empezar de nuevo %1$s</string>
-    <string name="series_remove_continue">Quitar de Seguir viendo</string>
     <string name="series_episode_watched">Visto</string>
     <string name="series_episode_progress">%1$s vistos</string>
-    <string name="series_back_to_episodes">Volver a episodios</string>
     <string name="parental_new_group">Contenido nuevo</string>
     <plurals name="parental_new_count">
         <item quantity="one">%1$d nuevo</item>
@@ -308,4 +300,10 @@
     <string name="organize_number_save">Guardar</string>
     <string name="organize_number_reset">Usar el del proveedor</string>
     <string name="playback_reconnecting">Reconectando…</string>
+    <string name="series_episode_playing">Reproduciendo</string>
+    <!-- Shown by the Roku app, which keeps this action; its tests compare it with this value. -->
+    <string name="detail_remove_continue" tools:ignore="UnusedResources">Quitar de Seguir viendo</string>
+    <!-- Also shown by the Roku app, with these values. -->
+    <string name="detail_resume" tools:ignore="UnusedResources">Continuar desde %1$s</string>
+    <string name="detail_start_over" tools:ignore="UnusedResources">Empezar de nuevo</string>
 </resources>

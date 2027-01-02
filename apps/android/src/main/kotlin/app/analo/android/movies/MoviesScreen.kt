@@ -52,7 +52,7 @@ fun MoviesScreen(
                 item(key = "continue") {
                     Shelf(stringResource(R.string.movies_continue)) {
                         itemsIndexed(state.continueItems, key = { _, c -> c.movie.id.value }) { index, c ->
-                            val total = c.movie.durationMs
+                            val total = c.progress.durationMs ?: c.movie.durationMs
                             val badge = if (total != null) "${formatClock(c.progress.positionMs)} / ${formatClock(total)}" else formatClock(c.progress.positionMs)
                             PosterCard(
                                 c.movie.label(), c.movie.artwork, { onOpen(c.movie.id) }, if (index == 0) Modifier.focusRequester(first) else Modifier,

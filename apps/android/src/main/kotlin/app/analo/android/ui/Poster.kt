@@ -131,7 +131,7 @@ fun PosterCard(
                     if (badge != null) BasicText(badge, style = AnaloTheme.typography.metadata.copy(color = c.textPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (progress != null) {
                         Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.outline)) {
-                            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(4.dp).background(c.textPrimary))
+                            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(4.dp).background(c.progress))
                         }
                     }
                 }

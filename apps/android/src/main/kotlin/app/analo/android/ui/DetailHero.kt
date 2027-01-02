@@ -39,9 +39,6 @@ import app.analo.android.playback.PlayerIconButton
 import app.analo.designsystem.AnaloTheme
 import app.analo.domain.catalog.MediaInfo
 
-/** One round icon action of the detail hero (favorite, watched…). The label shows only while it has focus. */
-internal class HeroAction(val icon: PlayerIcon, val label: String, val active: Boolean = false, val onClick: () -> Unit)
-
 /**
  * Wide backdrop with a gradient. Falls back to the blurred poster, then to the plain background. Artwork is only
  * requested for items the profile may already see; a failed download leaves the plain background.
@@ -63,8 +60,8 @@ fun DetailBackdrop(backdrop: String?, poster: String?, modifier: Modifier = Modi
 }
 
 /**
- * Netflix-style detail header shared by movies and series: title, thin progress, primary button plus round icons,
- * then synopsis on the left and cast, genre and director on the right. Missing fields are simply not drawn.
+ * Detail header shared by movies and series: title, thin progress, one row with the main action, start over (when
+ * there is something to resume) and the round "my list" button, then synopsis on the left and cast, genre and director on the right. Missing fields are simply not drawn.
  */
 @Composable
 internal fun DetailHero(
@@ -76,31 +73,34 @@ internal fun DetailHero(
     primaryLabel: String,
     onPrimary: () -> Unit,
     primaryFocus: FocusRequester,
-    actions: List<HeroAction>,
+    onStartOver: (() -> Unit)?,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
-    extra: @Composable () -> Unit = {},
 ) {
     val c = AnaloTheme.colors
-    var focusedLabel by remember { mutableStateOf<String?>(null) }
+    var listFocused by remember { mutableStateOf(false) }
+    val listLabel = stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         BasicText(title, Modifier.widthIn(max = 900.dp), style = AnaloTheme.typography.display, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (!meta.isNullOrEmpty()) BasicText(meta, style = AnaloTheme.typography.bodySecondary)
         if (progressFraction != null) {
-            Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.fillMaxWidth().height(4.dp).background(c.surfaceElevated, RoundedCornerShape(2.dp))) {
-                    Box(Modifier.fillMaxWidth(progressFraction.coerceIn(0f, 1f)).height(4.dp).background(c.accent, RoundedCornerShape(2.dp)))
+            Row(Modifier.widthIn(max = 640.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).height(4.dp).background(c.surfaceElevated, RoundedCornerShape(2.dp))) {
+                    Box(Modifier.fillMaxWidth(progressFraction.coerceIn(0f, 1f)).height(4.dp).background(c.progress, RoundedCornerShape(2.dp)))
                 }
                 if (progressText != null) BasicText(progressText, style = AnaloTheme.typography.metadata)
             }
         }
         Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            AnaloButton(primaryLabel, onPrimary, Modifier.focusRequester(primaryFocus))
-            actions.forEach { a ->
-                PlayerIconButton(a.icon, a.label, a.onClick, { f -> if (f) focusedLabel = a.label else if (focusedLabel == a.label) focusedLabel = null }, active = a.active)
-            }
-            focusedLabel?.let { BasicText(it, style = AnaloTheme.typography.body) }
+            AnaloButton(primaryLabel, onPrimary, Modifier.focusRequester(primaryFocus), primary = true, playIcon = true)
+            if (onStartOver != null) AnaloButton(stringResource(R.string.detail_restart), onStartOver)
+            PlayerIconButton(
+                if (isFavorite) PlayerIcon.Check else PlayerIcon.Plus,
+                listLabel, onToggleFavorite, { listFocused = it }, outlined = true,
+            )
+            if (listFocused) BasicText(listLabel, style = AnaloTheme.typography.body)
         }
-        extra()
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
             Column(Modifier.weight(2f)) {
                 info.plot?.let { BasicText(it, style = AnaloTheme.typography.body, maxLines = 6, overflow = TextOverflow.Ellipsis) }

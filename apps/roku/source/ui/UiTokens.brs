@@ -26,6 +26,7 @@ function AnaloUi_tokens() as Object
             success: "0xA6DBB0FF"
             warning: "0xF2C57CFF"
             error: "0xFFB4ABFF"
+            progress: "0xE5383BFF"
         }
         spacing: { xs: 8, s: 16, m: 24, l: 32, xl: 48 }
         type: {
